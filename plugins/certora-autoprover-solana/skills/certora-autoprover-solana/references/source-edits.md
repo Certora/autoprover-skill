@@ -12,8 +12,7 @@ shape of each edit the recipes send you to for a timeout, and what each one cost
   and which compiles only that component's build. The original stays byte for byte under
   `#[cfg(not(feature = "certora_unit_<module>"))]`, and the replacement goes under
   `#[cfg(feature = "certora_unit_<module>")]`. Gate on `certora` only an edit every component
-  needs. A narrowed type under `certora` would change what every component's rules prove. This
-  overrides the line in `reference/README.md` that says to make every edit behind `certora`.
+  needs. A narrowed type under `certora` would change what every component's rules prove.
 - **An edit inside a local library crate is the exception.** The unit features exist only in the
   program's own manifest, and `setup` forwards only `certora` to the libraries, so a
   `certora_unit_<module>` gate in a library compiles and never turns on. Gate such an edit on
