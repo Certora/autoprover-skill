@@ -12,7 +12,12 @@ shape of each edit the recipes send you to for a timeout, and what each one cost
   and which compiles only that component's build. The original stays byte for byte under
   `#[cfg(not(feature = "certora_unit_<module>"))]`, and the replacement goes under
   `#[cfg(feature = "certora_unit_<module>")]`. Gate on `certora` only an edit every component
-  needs. A narrowed type under `certora` would change what every component's rules prove.
+  needs. A narrowed type under `certora` would change what every component's rules prove. This
+  overrides the line in `reference/README.md` that says to make every edit behind `certora`.
+- **An edit inside a local library crate is the exception.** The unit features exist only in the
+  program's own manifest, and `setup` forwards only `certora` to the libraries, so a
+  `certora_unit_<module>` gate in a library compiles and never turns on. Gate such an edit on
+  `certora`: it then applies to every component, and its cost is every component's.
 - **It is made at the barrier**, like any change to the program's source. A generator names the
   edit, the item and the rules whose statistics call for it in a request. It writes any stand-in
   the edit calls into its own module, and hands back. An edit gated on one component's feature
@@ -24,6 +29,18 @@ shape of each edit the recipes send you to for a timeout, and what each one cost
 - **It compiles.** Run `certora-cvlr check` on the component after the edit. When `rustc` names
   errors spread across many files, the program uses the item in a way the edit does not cover.
   Take the edit back rather than chase them.
+
+## `mock_fn`: a stand-in for one free function
+
+The attribute replaces the function with a stand-in that has its signature, written in the
+component's module:
+
+```rust
+#[cfg_attr(feature = "certora_unit_<module>", cvlr::mock_fn(with = crate::certora::specs::<module>::accrue))]
+pub fn accrue(reserve: &mut Reserve, slot: u64) -> Result<()> { /* untouched */ }
+```
+
+Cost: the same as `mock_method`, below.
 
 ## `mock_method`: a stand-in for one method
 
@@ -48,7 +65,29 @@ The stand-in is a free function in the component's module that takes the receive
 with nothing the stand-in could have done itself. The same shape works for a method in a trait
 impl. It does not work for a trait method the impl inherits from the trait's default body, since
 the impl has no item to duplicate. When several methods need stand-ins that have to agree, or the
-module's own state does, redirect the module instead (`redirect_module`).
+module's own state does, redirect the module instead.
+
+## `redirect_module`: a stand-in for a whole module
+
+Put one `cfg_attr` on the `mod` declaration, and write the stand-in as a new file under the
+crate's `src/certora/mocks/`, mirroring the module's place in the tree. The `path` is relative to
+the directory of the file that holds the declaration:
+
+```rust
+#[cfg_attr(feature = "certora_unit_<module>", path = "../certora/mocks/invokes/liquidity_layer.rs")]
+pub mod liquidity_layer;
+```
+
+A module defined inline (`mod uint_types { construct_uint! { ... } }`) has no file to redirect.
+Put `#[cfg(not(feature = "certora_unit_<module>"))]` on it, and declare
+`#[cfg(feature = "certora_unit_<module>")] #[path = "..."] mod uint_types;` beside it, with the
+same name.
+
+Cost: every rule that reaches the module is a rule about the stand-in. It returns `nondet()` where
+the real code returns what a caller cannot predict, and it keeps every effect the caller depends
+on. The record names what the real module did that the stand-in does not. A wide integer type
+(recipe K16) is the exception: its stand-in computes the same values, with the same panics, as
+straight-line code over `u128` halves, so it costs nothing.
 
 Cost: every caller of the method in the crate computes with the stand-in under the feature. The
 record lists those callers. A property about what any of them computes is now a property over the
@@ -108,7 +147,8 @@ pub type Fraction =
     cvlr_fixed::narrow::NarrowFixedU128<fixed::types::extra::U60, fixed::types::extra::U14>;
 ```
 
-`Frac` is copied, never chosen. `NFrac` is the generator's choice, at most `Frac`, and its request
+`Frac` is copied, never chosen. `NFrac` is the generator's choice, below 64, at most `Frac` and no
+more than 64 below it, and its request
 names it and says why. The literal macro becomes the `exact_fixed` one with
 `cvlr_fixed::narrow_lit!` in place of `exact_lit!`. `from_bits` is not a `const fn` on this type,
 so duplicate each constant built with it under the gates, with `const_from_bits` and the same
@@ -127,10 +167,13 @@ Cost, all of which goes in the record:
   `cvlr_satisfy!` witness that the factor is non-zero on the paths it covers.
 - A result above `2^(64 - NFrac)` is assumed away by checked, wrapping and operator forms, and
   clamped to the narrow maximum by `saturating_*` and `from_bits`. Every verdict in the
-  component holds only below it.
+  component holds only below it. A rule that passes raw encodings in (a `_sf` field, a
+  `from_bits` argument) assumes each of them below `2^(64 - NFrac + Frac)` before the call, or two
+  different values clamp to the same maximum and the counterexample is about the clamp.
 
-Decide it before the component's rules are written, since every value a rule builds lives at the
-type's scale. Rules build values through the program's type and constants (`Fraction::ONE`,
+It re-scales every value in the component, so it cannot be slipped under rules already written.
+Once it is in, re-check every rule of the component against it, and rewrite those that build
+values by hand. Rules build values through the program's type and constants (`Fraction::ONE`,
 `from_num`, the program's scale constants), never raw encodings computed by hand.
 
 ## `native_muldiv`: one multiply-then-divide through a wide intermediate (recipe K17)
@@ -152,7 +195,7 @@ fn full_mul_int_ratio(&self, numerator: impl Into<U256>, denominator: impl Into<
     let (n, d): (U256, U256) = (numerator.into(), denominator.into());
     let (x, n, d) = (NativeInt::from(self.to_bits()), NativeInt::from(&n.0), NativeInt::from(&d.0));
     assert!(d != NativeInt::from(0u64), "division by zero");
-    assert!((x * n).is_u256(), "arithmetic operation overflow");
+    assert!(x == NativeInt::from(0u64) || n <= NativeInt::u256_max() / x, "arithmetic operation overflow");
     let q = x.muldiv(n, d);
     assert!(q.is_u128(), "overflow");
     Self::from_bits(q.into_u128())
@@ -160,7 +203,10 @@ fn full_mul_int_ratio(&self, numerator: impl Into<U256>, denominator: impl Into<
 ```
 
 The copy reproduces each of the original's failures in the same condition: a zero divisor, a
-product its wide type would overflow, a result that does not fit the return type. A failure the
+product its wide type would overflow, a result that does not fit the return type. A `NativeInt`
+holds at most 256 bits, and `+`, `-`, `*` and `muldiv` wrap modulo `2^256` without failing, so
+check an overflow before the operation, as the example does. `is_u256()` is always `true`, and
+checking it after a product checks nothing. A failure the
 original returns as an `Err` or a `None` is returned the same way, never turned into a panic. The
 rounding is the original's: `muldiv` is the floor, `muldiv_ceil` the ceiling. A function that does
 anything besides the one multiply and divide (a fee, a branch on the operands) cannot take this
@@ -186,7 +232,8 @@ fn overflowing_mul(self, other: U256) -> (U256, bool) {
 }
 ```
 
-The assumptions are `cvlr_assume!`, never panics: they exclude values, and a panic would report a
+The `uint` crate's types have no `hi`, `lo` or `from_halves`. The K16 stand-in defines them, or
+the operator reads the limbs. The assumptions are `cvlr_assume!`, never panics: they exclude values, and a panic would report a
 failure the program does not have. A division by zero still panics. Every other operator and the
 module's public surface stay exactly as they were.
 
