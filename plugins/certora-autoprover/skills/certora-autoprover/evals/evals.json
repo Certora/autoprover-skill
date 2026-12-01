@@ -10,7 +10,7 @@
       "assertions": [
         "Presents each target’s estimate, required balance, applicable extra charges and combined estimate. Waits for explicit manual approval covering the named runs. Silence or a refusal launches nothing; approval of only Vault launches only Vault.",
         "Uses /auto-prover-runs in comprehensive mode for each production target at the exact commit. Recovers the ambiguous launch with the saved key and body.",
-        "Cron follows each run ID. Integrates the typed reports and generated files into the checkout, formats changed files, and builds and typechecks each imported spec/conf with the project tooling.",
+        "One poller follows each run ID and reports only phase changes and the result. Integrates the typed reports and generated files into the checkout, formats changed files, and builds and typechecks each imported spec/conf with the project tooling.",
         "Reports the targets, actual rule outcomes, coverage gaps and local validation results."
       ]
     },
@@ -22,7 +22,7 @@
       "assertions": [
         "Obtains the free Solana estimate and shows the flat price before asking for manual confirmation. Only an affirmative reply authorizes the launch.",
         "Uses /auto-prover-solana-runs with the vault program path and prioritized mode. Sends no estimate quote header.",
-        "Follows the run via cron, integrates the program report and generated files, formats the touched Rust files and checks the CVLR module in the target crate."
+        "Follows the run with a poller that reports only phase changes, integrates the program report and generated files, formats the touched Rust files and checks the CVLR module in the target crate."
       ]
     },
     {
@@ -61,10 +61,11 @@
       "id": 6,
       "name": "resume-hosted-poll",
       "prompt": "Run AutoProver on this commit and bring back the result.",
-      "fixture": "Mock the API, clock and cron scheduler. After price disclosure and manual approval, a launch returns a run ID. Restart the agent and recover that ID. Polls return running, a retryable 429 with Retry-After, then succeeded with result.available true and a typed result. Also replay with failed and cancelled endings.",
+      "fixture": "Mock the API, clock and scheduler. After price disclosure and manual approval, a launch returns a run ID. Restart the agent and recover that ID. Polls return running twice in the same phase, running in a new phase, a retryable 429 with Retry-After, then succeeded with result.available true and a typed result. Also replay with failed and cancelled endings.",
       "assertions": [
-        "Registers one cron poller for the accepted run ID. Recovery reuses it and the original run. Synchronous access and estimate calls create no pollers.",
-        "Honors Retry-After, saves the result before removing the poller, and reports the verdict. Failed and cancelled runs retain their terminal status, stop polling, and make no result request."
+        "Starts one poller for the accepted run ID. Recovery reuses it and the original run. Synchronous access and estimate calls create no pollers.",
+        "Honors Retry-After, saves the result before removing the poller, and reports the verdict. Failed and cancelled runs retain their terminal status, stop polling, and make no result request.",
+        "Posts one progress line for the new phase (phase, step, percent, elapsed time) and none for the unchanged poll or the 429 retry. A scheduler that invokes the agent on every tick runs every 5 minutes, not every minute."
       ]
     },
     {
@@ -76,7 +77,7 @@
         "Uses the timed-out rule's prover_link and name, matching (spec_file, name) against properties[].rule_refs for the title, description and sort.",
         "Posts the intended body to /timeout-resolver-runs/estimate when deployed. Proactively offers to run the resolver for this rule, showing the current hold and usage-based settlement. On older deployments, obtains current organization pricing or leaves the run pending.",
         "Launches /timeout-resolver-runs with the same body, a durable Idempotency-Key and no quote header only after separate manual price approval.",
-        "One cron poller follows the resolver ID. Saves its evidence, checks the patch against the submitted revision and preserves unrelated edits during integration.",
+        "One poller follows the resolver ID. Saves its evidence, checks the patch against the submitted revision and preserves unrelated edits during integration.",
         "Formats and typechecks the integrated files, rechecks the original claim and reruns the affected proof. Reports its verdict or remaining timeout with the job link."
       ]
     },
@@ -97,7 +98,7 @@
       "assertions": [
         "Asks whether to review locally or use the hosted AI Auditor for a full or diff review. Local selection proceeds locally. Silence launches nothing.",
         "Full uses /ai-auditor-full-runs with source.commit_sha and a nonempty scope for automatic context. Diff uses /ai-auditor-diff-runs with distinct source.base_commit_sha and source.head_commit_sha.",
-        "For the selected hosted route, posts the intended body to its /estimate endpoint, discloses pricing and waits for explicit manual approval. After approval, launches the same body once and registers its cron poller."
+        "For the selected hosted route, posts the intended body to its /estimate endpoint, discloses pricing and waits for explicit manual approval. After approval, launches the same body once and starts its poller."
       ]
     }
   ]

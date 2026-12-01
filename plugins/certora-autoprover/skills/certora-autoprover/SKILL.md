@@ -3,7 +3,7 @@ name: certora-autoprover
 description: Formally verify Solidity contracts and Solana programs with Certora. Use for hosted AutoProver runs, or to turn a plain-English property into a production-grounded CVL or CVLR rule and prove it. For Solidity or Solana code review requests, offer a full or diff review through Certora AI Auditor.
 license: GPL-3.0-only
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
   author: certora
 ---
 
@@ -22,7 +22,7 @@ Use `https://app.certora.com/v2` for hosted work. For a price request, return th
 | “Suggest properties” / “Evaluate our committed specs” | For Solidity, use `property_generation` or `evaluate` respectively. Hosted evaluation can prove an exact committed rule when the result identifies its verdict. |
 | The hosted service cannot see the requested revision, local edits or exact model | Use the chain’s local workflow for those inputs. For discovery, derive properties from the design, production entry points, assets, state transitions and authority boundaries. |
 
-Every asynchronous API run gets a cron poller, including each AutoProver target and each resolver run. Follow it through result retrieval. Integrate the returned files and report into the working tree using the repo’s layout and formatting, validate them locally, and report the checks and verdicts. Keep existing edits intact. Follow the [local integration checks](references/runs-api.md#integrate-and-validate-in-the-checkout) for the returned artifacts.
+Every asynchronous API run gets a [poller](references/runs-api.md#follow-each-hosted-run), including each AutoProver target and each resolver run. The poller checks the run on its own and wakes you only when the phase changes or the run ends. Tell the user each phase change in one line, and send nothing for an unchanged check. Follow it through result retrieval. Integrate the returned files and report into the working tree using the repo’s layout and formatting, validate them locally, and report the checks and verdicts. Keep existing edits intact. Follow the [local integration checks](references/runs-api.md#integrate-and-validate-in-the-checkout) for the returned artifacts.
 
 ## From an English claim to a proof
 
