@@ -3,13 +3,13 @@ name: certora-autoprover
 description: Formally verify Solidity contracts and Solana programs with Certora. Use for hosted AutoProver runs, or to turn a plain-English property into a production-grounded CVL or CVLR rule and prove it. For Solidity or Solana code review requests, offer a full or diff review through Certora AI Auditor.
 license: GPL-3.0-only
 metadata:
-  version: "0.8.1"
+  version: "0.9.0"
   author: certora
 ---
 
 # Certora AutoProver
 
-**Before starting any hosted engine, show the user its price or estimate and wait for an explicit manual confirmation.** This includes property generation and Timeout Resolver. Apply the [price approval procedure](references/runs-api.md#price-approval) before any launch POST.
+**Before starting any hosted engine, show the user its price or estimate and wait for an explicit manual confirmation.** This includes property generation and Timeout Resolver. Apply the [price approval procedure](references/runs-api.md#price-approval) before any launch POST. When the API key requires a member's approval, give the user the quote's approval link. Their approval on that page is the confirmation.
 
 Use `https://app.certora.com/v2` for hosted work. For a price request, return the estimate and stop. For status, results, files or cancellation, use the existing run. [Hosted API guide](references/runs-api.md#choose-the-action)
 
@@ -48,4 +48,4 @@ For local and hosted proofs, inspect each requested rule and method instance as 
 
 Deliver the spec or report the user asked for, the target revision and configuration, rule names, job links, actual verdicts and material assumptions. Distinguish a checked-out build from a confirmed deployment. If the user accepts a conditional proof, state its condition beside its verdict. On resume, reuse evidence only for matching source, spec, harness, summaries and configuration.
 
-**Prover report links.** Link each production Prover verdict to `https://app.certora.com/orgs/<org-slug>/jobs/<prover-job-uuid>/report`. For a legacy `https://prover.certora.com/output/<user-id>/<32-hex-job-id>` URL, format the final path segment as a UUID (`8-4-4-4-12`). Omit the query string and fragment, including any `anonymousKey`. Take the slug from the job’s dashboard URL or the owning organization’s `GET /v2/access` response (`organization.slug`). Ask if it is unknown. The hosted `run.id` identifies the engine run separately.
+**Prover report links.** Link each production Prover verdict to `https://app.certora.com/orgs/<org-slug>/jobs/<prover-job-uuid>/report`. For a legacy `https://prover.certora.com/output/<user-id>/<32-hex-job-id>` URL, format the final path segment as a UUID (`8-4-4-4-12`). Omit the query string and fragment, including any `anonymousKey`. Take the slug from the job’s dashboard URL or the owning organization’s `GET /v2/access` response (`organization.slug`). Ask if it is unknown. When `GET /v2/access` lists the `rule_report_url` feature, each AutoProver rule with a `prover_link` already carries this link as `report_url`. Use it as given. The hosted `run.id` identifies the engine run separately.
