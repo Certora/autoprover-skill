@@ -54,7 +54,7 @@ An English rule has no dedicated input field on the contract/program routes. Aut
 
 ## Estimate and launch
 
-Before launching, verify that a cron scheduler can run an authenticated status check for the lifetime of the job. Use the agent runtime’s recurring-job tool or a user crontab with a local polling command. If neither is available, surface the blocker before starting paid work.
+Before launching, verify that a [poller](#follow-each-hosted-run) can run an authenticated status check for the lifetime of the job. If the runtime offers none, surface the blocker before starting paid work.
 
 Example Solidity body, using repository-relative paths:
 
@@ -81,16 +81,29 @@ For private repos use authorized repository access, e.g. `organization_github_ap
 
 Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved_usd`. To recover an ambiguous approved launch, reuse its endpoint, credential, idempotency key and body. Recovery and polling of the same run need no new approval. A new billable attempt, including a resolver run following an approved proof, needs its own price approval. Accepted, reservation-backed and unresolved launches have no time-based expiry. Only completed pre-dispatch client failures with no run or reservation may expire after 24 hours. Use `GET /runs` with `client_reference` and follow `next_cursor`. An empty page alone cannot establish that a launch failed. For HTTP failures retry only when `retryable` is true, honor `Retry-After`, and report `code` and `request_id`.
 
-## Schedule one cron poller per hosted run
+## Follow each hosted run
 
-Immediately after a launch returns `run.id`, or recovery finds it, register a recurring job for that ID. Schedule it every minute (`* * * * *`). Name it `certora-run-<run_id>` and persist its scheduler handle beside the launch record. On resume, look up the name, reuse an existing job, or recreate a missing one for an unfinished run. Verify registration. If it fails, keep the run ID and recover monitoring for that same run. Synchronous requests such as access checks and estimates return their answer inline.
+Immediately after a launch returns `run.id`, or recovery finds it, start one poller for that ID. Name it `certora-run-<run_id>` and persist its handle beside the launch record. On resume, look up the name, reuse a live poller, or restart a missing one for an unfinished run. If starting it fails, keep the run ID and recover monitoring for that same run. Synchronous requests such as access checks and estimates return their answer inline and get no poller.
 
-Give the cron worker the run ID, private output directory and this task. Supply credentials through the scheduler's secret environment or credential store. Keep the key out of the crontab, task text and output files.
+The poller is a local command that calls the API every 60 seconds on its own. It wakes the agent only when the phase or status changes, the run ends, or monitoring is blocked. A poller that wakes the agent on every check fills the conversation with "no change" messages. Use the first mechanism the runtime offers:
 
-1. Take a per-run lock. Skip overlapping ticks and ticks before a stored retry deadline. Fetch `GET /runs/{run_id}` and atomically save the status. During `queued`, `running`, `finalizing` or `cancelling`, leave the job scheduled.
-2. On `succeeded`, fetch `GET /runs/{run_id}/result` when `run.result.available` is true. Save the full result atomically before marking complete. While availability is pending, check again on the next tick. On `failed` or `cancelled`, record the status and any `run.failure`.
-3. After a transport failure or retryable HTTP error, keep the poller and honor `Retry-After`. On a permanent refusal, save the error and alert the caller that monitoring is blocked. The poller only reads the existing run.
-4. Once the result, terminal failure, or monitoring blocker is durable, notify the calling agent and unregister this job by its handle. A replay after a crash should finish cleanup from the saved record. The calling agent waits for that record and integrates the successful result below. A cancellation request keeps the same poller until shutdown completes.
+1. A background command that re-invokes the agent when it exits. It exits on a change. Start it again after reporting.
+2. A watcher that turns each output line into a notification. It prints only changes. Re-arm it when it expires.
+3. A recurring-job tool or user crontab. If each tick invokes the agent, schedule it every 5 minutes, not every minute, and end an unchanged tick without a message.
+
+Supply credentials through the environment or the scheduler's credential store. Keep the key out of command lines, task text and output files.
+
+1. Take a per-run lock so only one poller reads the run. Fetch `GET /runs/{run_id}` and atomically save the status. Send an ordinary `User-Agent`, such as curl's: the API's edge refuses some library defaults, for example Python `urllib`, with `403` and Cloudflare error 1010. During `queued`, `running`, `finalizing` or `cancelling`, keep polling and report only a new `progress.phase` or `status`.
+2. On `succeeded`, fetch `GET /runs/{run_id}/result` when `run.result.available` is true. Save the full result atomically before marking complete. While availability is pending, check again on the next poll. On `failed` or `cancelled`, record the status and any `run.failure`.
+3. After a transport failure or retryable HTTP error, keep polling and honor `Retry-After`. On a permanent refusal, save the error and alert the caller that monitoring is blocked. The poller only reads the existing run.
+4. Once the result, terminal failure, or monitoring blocker is durable, notify the calling agent and stop this poller by its handle. A replay after a crash should finish cleanup from the saved record. The calling agent waits for that record and integrates the successful result below. A cancellation request keeps the same poller until shutdown completes.
+
+### What the user sees
+
+- **At launch:** one message with the engine and target, the run ID, `run.dashboard_url` for live progress, the amount held, and a note that you will report each phase change and the result.
+- **On each phase change:** one line, for example `AI Auditor 3f2a9c1d: Deep dive (iteration 1/6) · step 2/18 (13.9%) · 41 min elapsed`. Take the elapsed time from `run.started_at`. After the first completed step you may add the time left at the current pace, labeled rough. With several runs, start each line with its target.
+- **Nothing else while it runs.** An unchanged poll or a retried request produces no message.
+- **At the end:** the terminal status, then the result or `run.failure`, and `run.billing.charged_usd` once it is settled.
 
 ## Integrate and validate in the checkout
 
