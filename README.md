@@ -8,7 +8,7 @@ Formally verify a Solidity contract or Solana program. Give the agent a project,
 
 Install the `certora-autoprover` plugin for either chain. [Installation](INSTALL.md) · [Skill instructions](plugins/certora-autoprover/skills/certora-autoprover/SKILL.md)
 
-<a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.8.1-blue?style=flat" alt="version 0.8.1"></a>
+<a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.9.0-blue?style=flat" alt="version 0.9.0"></a>
 
 ## License
 
