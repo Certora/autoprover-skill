@@ -59,9 +59,9 @@ inputs in a small host test.
 
 The generated `<Ctx as Accounts>::try_accounts` of an accounts struct is where most whole-struct
 rules (recipe K14) stop. Two changes to the code generator of Certora's Anchor fork, made in a
-patched copy (*Patching a dependency*), remove the main causes. Check the fork first: if its
-generated `try_accounts` already panics on a failed constraint and has no `HashSet`, there is
-nothing to patch.
+patched copy (*Patching a dependency*), remove the main causes. No published branch of the fork
+fails fast, so the first change is always a patch; the `HashSet` is generated only from Anchor 1.x
+(below).
 
 ### `try_accounts` times out: fail-fast constraints
 
@@ -184,6 +184,13 @@ nothing to patch.
   [target.sbpf-solana-solana]
   rustflags = ["-C", "llvm-args=-enable-tail-merge=false"]
   ```
+
+  The flag has to reach both the build `prove` runs and the prover's rerun of it, which gets only
+  the toolchain's environment, so `RUSTFLAGS` in your shell does not work, and `[build] rustflags`
+  is ignored because `cargo certora-sbf` sets `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` itself. The
+  `[target.<triple>]` table above removed the error on the runs this was validated on; cargo's
+  merging of it with that variable is not documented, so if the error stays, the flag did not
+  reach the build.
 
   It applies to every SBF build of the workspace: make it at a barrier, record it in
   `certora/analysis/source_edits.json`, and say in the report that the verdicts are about that
