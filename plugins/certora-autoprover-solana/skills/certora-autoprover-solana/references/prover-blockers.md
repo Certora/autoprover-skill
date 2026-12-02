@@ -188,9 +188,9 @@ fails fast, so the first change is always a patch; the `HashSet` is generated on
   The flag has to reach both the build `prove` runs and the prover's rerun of it, which gets only
   the toolchain's environment, so `RUSTFLAGS` in your shell does not work, and `[build] rustflags`
   is ignored because `cargo certora-sbf` sets `CARGO_TARGET_<TRIPLE>_RUSTFLAGS` itself. The
-  `[target.<triple>]` table above removed the error on the runs this was validated on; cargo's
-  merging of it with that variable is not documented, so if the error stays, the flag did not
-  reach the build.
+  `[target.<triple>]` table above does reach `rustc`, beside `cargo certora-sbf`'s own flags, and
+  the prover's rerun reads the same file. Check that it applies: `CARGO_TERM_VERBOSE=true cargo
+  certora-sbf ...` prints the `rustc` command line, which should carry `-enable-tail-merge=false`.
 
   It applies to every SBF build of the workspace: make it at a barrier, record it in
   `certora/analysis/source_edits.json`, and say in the report that the verdicts are about that
