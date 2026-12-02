@@ -88,13 +88,13 @@ The generator's components are its own. Phases 4-6 work on the Phase 2 component
 
 Then run one round of your own per component, working `property-classes.md` against the generated list as the record of what was considered, and add what it missed. The structural invariants batch (slug `invariants`) is still yours: those invariants exist to rule out infeasible starting states, which is not what the generator formulates.
 
-Record the provenance in `certora/propgen/assignment.json`, one entry per generated property. Assign a dropped property to a component too, and set `dropped` to the reason:
+Record the provenance in `certora/propgen/assignment.json`, one entry per generated property, with `component` null and `dropped` set when it was dropped:
 
 ```json
 [{"title": "<title>", "rank": 1, "generator_component": "<its component>", "component": "<Phase 2 component>", "dropped": null}]
 ```
 
-Write every generated property, dropped ones included, into its component's `<slug>.property-suite.json` with `"source": "property_generator"` (SKILL.md, Phase 4); the rank and the drop reasons stay in `assignment.json`. When the prover budget is short in Phase 6, spend it on the properties with the smallest rank numbers first. Phase 7 states which properties came from the generator and which from the local round.
+Write `<slug>.properties.json` in its usual shape, `[{title, sort, description}]`; the provenance stays in `assignment.json`. When the prover budget is short in Phase 6, spend it on the properties with the smallest rank numbers first. Phase 7 states which properties came from the generator and which from the local round.
 
 ## Cost
 

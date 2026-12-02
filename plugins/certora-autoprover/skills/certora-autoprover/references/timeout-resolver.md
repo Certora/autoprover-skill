@@ -15,7 +15,7 @@ Do not use it for `VIOLATED`, `SANITY_FAILED`, or `ERROR`. Those have their own 
 
 - The organization API key in `CERTORAKEY` (`runs-api.md`, *The key*). Five permissions matter here: "Use Certora Prover", so that the same key runs `certoraRun`, and for the resolver "Create runs", "Read runs and results", "Cancel runs", and "Download artifacts". A key without "Download artifacts" completes the paid run and then cannot fetch one file. If the variable is empty, or the key lacks these permissions, stop and ask the user for a key that has them.
 - The run link that `certoraRun` printed. Both shapes work. Send an app link (`<base>/orgs/<org>/jobs/<uuid>/report`) as it is, when its host is the API host. Send a legacy link (`https://prover.certora.com/output/<user>/<job>/`) without the `anonymousKey` part. The service strips that part in any case. The run and the key must belong to the same environment. A key from `app.certora.com` resolves runs on `prover.certora.com` and nothing else.
-- The rule name, and the property the rule formalizes: its `id`, `description`, and `sort` from `certora/properties/<slug>.property-suite.json`. The `rules` list in `certora/properties/<slug>.property_rules.json` maps the property to its rules.
+- The rule name, and the property the rule formalizes: its `title`, `description`, and `sort` from `certora/properties/<slug>.properties.json`. The `rules` list in `certora/properties/<slug>.property_rules.json` maps the property to its rules.
 
 You must own the run, or be a member of the owner's organization with read access to it. The service checks this before it starts anything, and the job reads the run with your identity. An anonymous key grants nothing. In this flow you submitted the run yourself, so this holds.
 
