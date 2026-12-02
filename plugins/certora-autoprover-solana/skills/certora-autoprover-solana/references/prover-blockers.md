@@ -82,9 +82,10 @@ fails fast, so the first change is always a patch; the `HashSet` is generated on
 
   Then state the property success-implies, one rule per struct, with the account data lengths
   pinned to the sizes the program uses.
-- **Also removes `[6002]`** (recipe K19): no `Error` value is built or carried, so the frame of
-  `try_accounts` shrinks. Rebuild and check that the build log no longer prints "overwrites values in
-  the frame" on a `try_accounts` symbol.
+- **Also shrinks the frame behind `[6002]`** (recipe K19): no `Error` value is built or carried, so
+  the frame of `try_accounts` shrinks. Rebuild and check that the build log no longer prints
+  "overwrites values in the frame" on a `try_accounts` symbol. On a current Prover `[6002]` is a
+  warning and the rules are still checked, so this matters when K19 says the frame broke a rule.
 - **Soundness:** exact for success-implies rules: the accepted inputs are the same, and `.unwrap()`
   already discarded every `Err` path. On chain a panic and an `Err` both abort the instruction. A
   rule of the form "this input is rejected, `is_err()`" loses every path and is vacuous; restate it
