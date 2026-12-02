@@ -65,7 +65,7 @@ Create the artifact directories up front: `mkdir -p certora/analysis certora/pro
 | `toolchain` | checks the Rust and Solana tools, and prints the command that installs each missing one |
 | `setup <project> --component M ...` | scaffolds the crate, declares the rule modules, compiles, writes the reference text |
 | `check <project> --component M` | type-checks one module for the SBF target, in seconds |
-| `prove <project> --component M --group-id G [--rule R] [--loop-iter N] [--optimistic-loop WHY] [--precise-bitwise WHY] [--heap-size BYTES] [--unsat-core]` | builds one module, submits its rules in the run's job group (*Prover budget* in Phase 6), prints the job link |
+| `prove <project> --component M --group-id G [--rule R] [--loop-iter N] [--optimistic-loop WHY] [--precise-bitwise] [--heap-size BYTES] [--unsat-core]` | builds one module, submits its rules in the run's job group (*Prover budget* in Phase 6), prints the job link |
 | `wait <link> --for S` | waits at most `S` seconds, then prints `RUNNING`, or `FINISHED` and every rule's verdict, or `FAILED` |
 | `cex <link> --rule R` | prints the counterexample of each violated instance of a rule: the call trace and the values the rule logged with `clog!` |
 | `vacuity <link> --rule R` | prints the unsat core of a `prove --unsat-core` job, and whether the rule's assertion is in it |
@@ -255,7 +255,7 @@ Read `reference/cvlr.md` before the first rule, and `reference/author.md` by sec
     The word order of a `String` or `Vec` depends on the Rust toolchain the crate builds with: `{ptr, cap, len}` (pointer at `+0`, as above) on older ones, `{cap, ptr, len}` (pointer at `+8`) on recent platform-tools. When a summary of a function returning one clears nothing, the pointer's offset is the first suspect: type the other word as `ptr_heap` and the rest as `num`.
   - **Prover errors, wrong values and their workarounds** are in `references/prover-blockers.md`, beside this file: pointer-analysis errors, Anchor account validation and `init`, counterexamples with values the program cannot produce, memory and parsing limits, math libraries, and the rule shapes that keep verdicts honest. Match the error code or the symptom there before you improvise. The ones met most often:
     - **`[6001]` heap bound:** summarize the `#[error_code]` enum's `name()` as a `String`; if the error stays, rerun the rule with `prove ... --rule <rule> --heap-size <BYTES>`, above the size the error names.
-    - **"Imprecision detected: BWAnd / BWOr / BWXOr" in a counterexample's call trace:** the counterexample is spurious. Rerun that rule alone with `--precise-bitwise "<the imprecision line>"`, never a whole component.
+    - **"Imprecision detected: BWAnd / BWOr / BWXOr" in a counterexample's call trace:** the counterexample is spurious. Rerun that rule alone with `--precise-bitwise`, never a whole component, and quote the imprecision line in its commentary.
     - **Rejections:** state them success-implies (`.unwrap()`, then assert), never as `is_err()` on a check that panics; give every "never returns `Err`" claim a `cvlr_satisfy!(r.is_err())` probe on an input where the code fails.
     - **Stand-ins:** a runtime switch hides no code from the pointer analysis, and a `static mut` starts arbitrary at rule entry. Gate stand-ins at compile time.
     - **After removing a blocker,** read the rule's sanity verdict before its assertions'. A rule that first gets past an error is often vacuous for a second reason further in.

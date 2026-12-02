@@ -334,8 +334,8 @@ Before you call a counterexample a finding, check that the program can produce i
 - **Cause:** the default integer encoding approximates bitwise operations; the counterexample is
   spurious. It never makes a rule pass wrongly.
 - **Recipe:** rerun that rule alone with the exact bit-vector encoding: `prove ... --rule <rule>
-  --precise-bitwise "<the imprecision line>"`. It is slow on non-linear arithmetic, so never on a
-  whole component. If the rule then times out, record it as a `prover limitation`, quoting the
+  --precise-bitwise`, and quote the imprecision line in the rule's commentary. It is slow on
+  non-linear arithmetic, so never on a whole component. If the rule then times out, record it as a `prover limitation`, quoting the
   imprecision line; never as a genuine issue.
 - **Soundness:** exact.
 
