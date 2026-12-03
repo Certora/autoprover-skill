@@ -192,4 +192,4 @@ Keep a per-component commentary file (`certora/properties/<slug>.commentary.md`)
 
 ## Outcome mapping for the report
 
-VERIFIED→GOOD, VIOLATED→BAD, ERROR→ERROR, TIMEOUT→TIMEOUT, anything else→UNKNOWN. Record the report link per run, in the shape certoraRun printed it, so verdicts remain auditable.
+VERIFIED→GOOD, VIOLATED→BAD, ERROR→ERROR, TIMEOUT→TIMEOUT, anything else→UNKNOWN, and NOT RUN for a rule no prover job ran. Record the report link per run, in the shape certoraRun printed it, so verdicts remain auditable.
