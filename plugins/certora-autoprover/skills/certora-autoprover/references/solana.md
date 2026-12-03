@@ -27,7 +27,7 @@ cvlr prove . --component "$module"
 
 ### Follow the Prover jobs
 
-Save the returned report link and start waiting automatically. For an existing job or an interrupted wait, use its saved link.
+Save the returned report link and start monitoring automatically. Use the [monitoring snapshot](runs-api.md#monitor-work-for-the-current-key) with the key that launched the job when available. Run the wait below with the saved link to retrieve the verdict when ready, or to monitor the job directly when the snapshot cannot follow it. Resume with the saved link for an existing job or an interrupted wait.
 
 ```bash
 cvlr wait "$report_url" --for 20

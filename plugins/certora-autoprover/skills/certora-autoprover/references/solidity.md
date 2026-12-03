@@ -59,7 +59,7 @@ Use a fresh group ID for an existing setup if none exists. Save the job ID and r
 
 ### Follow the Prover jobs
 
-Start the wait automatically for each accepted or existing job. Use the job ID from the report link. If the submission was interrupted, first recover the ID from the submission log or the matching entry in `.certora_internal/.certora_recent_jobs.json`.
+Start or resume monitoring automatically for each accepted or existing job. Use the [monitoring snapshot](runs-api.md#monitor-work-for-the-current-key) with the key that launched it when available. Run the wait below to retrieve the verdict when ready, or to monitor the job directly when the snapshot cannot follow it. Use the job ID from the report link. If the submission was interrupted, recover the ID from the submission log, the matching entry in `.certora_internal/.certora_recent_jobs.json`, or a snapshot row matching the task's group ID.
 
 ```bash
 "$(uv tool dir)"/ai-composer/bin/prover-cli --wait "$job_id" --timeout 45
