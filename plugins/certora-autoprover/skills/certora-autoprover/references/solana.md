@@ -23,8 +23,14 @@ After the three production reviews in the main skill, run the exact authored mod
 cvlr check . --component "$module"
 # After a successful check:
 cvlr prove . --component "$module"
-# Use the returned job link and repeat while RUNNING:
+```
+
+### Follow the Prover jobs
+
+Save the returned report link and start waiting automatically. For an existing job or an interrupted wait, use its saved link.
+
+```bash
 cvlr wait "$report_url" --for 20
 ```
 
-Match submitted rule names and per-instance verdicts against the intended properties. For a violation use `cvlr cex "$report_url" --rule "$rule"`. For vacuity, rerun that rule with `--unsat-core` and read `cvlr vacuity "$new_report_url" --rule "$rule"`. Inspect external-call and loop warnings. Record unmodeled CPI effects, any optimistic loop bounds and deployment assumptions with the verdict.
+Repeat the bounded wait while the job is queued or running. When it ends, match submitted rule names and per-instance verdicts against the intended properties. For a violation use `cvlr cex "$report_url" --rule "$rule"`. For vacuity, rerun that rule with `--unsat-core` and read `cvlr vacuity "$new_report_url" --rule "$rule"`. Inspect external-call and loop warnings. Record unmodeled CPI effects, any optimistic loop bounds and deployment assumptions with the verdict.
