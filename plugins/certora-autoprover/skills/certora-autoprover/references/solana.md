@@ -27,10 +27,19 @@ cvlr prove . --component "$module"
 
 ### Follow the Prover jobs
 
-Save the returned report link and start monitoring automatically. Use the [monitoring snapshot](runs-api.md#monitor-work-for-the-current-key) with the key that launched the job when available. Run the wait below with the saved link to retrieve the verdict when ready, or to monitor the job directly when the snapshot cannot follow it. Resume with the saved link for an existing job or an interrupted wait.
+Save the returned report link and job ID. Start monitoring automatically with the [monitoring snapshot](runs-api.md#monitor-work-for-the-current-key) and the key that launched the job when available. Use the original Prover report link for the CVLR commands. Resume with the same link for an existing job or an interrupted wait.
 
 ```bash
 cvlr wait "$report_url" --for 20
 ```
+
+If you recovered only the job ID, keep following it in the snapshot and look for the original link in the saved submission output. With `prover-cli` available from the [installed AutoProver tools](solidity.md#build-the-scene) and the launching key in `CERTORAKEY`, you can monitor and read rule verdicts by ID.
+
+```bash
+"$(uv tool dir)"/ai-composer/bin/prover-cli --wait "$job_id" --timeout 45
+"$(uv tool dir)"/ai-composer/bin/prover-cli --job-id "$job_id" --verdicts --chain solana
+```
+
+If report access is blocked, record the terminal job status and the missing rule verdict. A finished job status alone gives no rule verdict.
 
 Repeat the bounded wait while the job is queued or running. When it ends, match submitted rule names and per-instance verdicts against the intended properties. For a violation use `cvlr cex "$report_url" --rule "$rule"`. For vacuity, rerun that rule with `--unsat-core` and read `cvlr vacuity "$new_report_url" --rule "$rule"`. Inspect external-call and loop warnings. Record unmodeled CPI effects, any optimistic loop bounds and deployment assumptions with the verdict.
