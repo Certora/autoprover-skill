@@ -8,7 +8,7 @@ compatibility: >-
   Needs a CERTORAKEY for the Certora cloud prover and network access to prover.certora.com,
   crates.io, github.com and docs.certora.com. No model API key is needed.
 metadata:
-  version: "0.2.2"
+  version: "0.2.3"
   author: certora
 ---
 
@@ -65,7 +65,7 @@ Create the artifact directories up front: `mkdir -p certora/analysis certora/pro
 | `toolchain` | checks the Rust and Solana tools, and prints the command that installs each missing one |
 | `setup <project> --component M ...` | scaffolds the crate, declares the rule modules, compiles, writes the reference text |
 | `check <project> --component M` | type-checks one module for the SBF target, in seconds |
-| `prove <project> --component M --group-id G [--rule R] [--loop-iter N] [--optimistic-loop WHY] [--unsat-core]` | builds one module, submits its rules in the run's job group (*Prover budget* in Phase 6), prints the job link |
+| `prove <project> --component M --group-id G [--rule R] [--loop-iter N] [--optimistic-loop WHY] [--precise-bitwise] [--heap-size BYTES] [--unsat-core]` | builds one module, submits its rules in the run's job group (*Prover budget* in Phase 6), prints the job link |
 | `wait <link> --for S` | waits at most `S` seconds, then prints `RUNNING`, or `FINISHED` and every rule's verdict, or `FAILED` |
 | `cex <link> --rule R` | prints the counterexample of each violated instance of a rule: the call trace and the values the rule logged with `clog!` |
 | `vacuity <link> --rule R` | prints the unsat core of a `prove --unsat-core` job, and whether the rule's assertion is in it |
@@ -251,6 +251,10 @@ Read `reference/cvlr.md` before the first rule, and `reference/author.md` by sec
     `prove` adds `#[force]` before every directive, so a summary applies at every call it matches, even to a function the prover would otherwise inline, the program's own functions included. Before it builds, `prove` refuses a file the prover would reject, prints `summaries rejected, nothing submitted: <path>, line N: <reason>`, and submits nothing: a pattern with no `#[type]` line, a malformed type, any other `#` line (an inlining directive does not belong here), a duplicate pattern, or type lines with no pattern after them. Fix the line it names. On a job it submits, it says which directives match nothing.
 
     **Never summarize a function that returns an enum, a `Result` or an `Option`.** A type line says a word is a number, never which number, so the summary cannot fix the variant: an error can come back as `Ok`. Measured on an Anchor program: a summary of its `From<ErrorEnum> for anchor_lang::error::Error` cleared the [3308] in its `#[error_code]` message formatting, and an overflow then came back from the handler as `Ok` with the balance unchanged. For that [3308], summarize the call further in that returns the message as a `String`: the `to_string` directive above made the same rules VERIFIED. Never summarize a handler, or a function that writes what a rule reads or returns what a rule asserts over.
+
+    The word order of a `String` or `Vec` depends on the toolchain; recipe K10 gives both orders, and for an `#[error_code]` enum the `to_string` directive first, then `name()` under the enum's full path where it kept a symbol.
+  - **Prover errors and wrong values.** The recipes cover the common ones by error code, and `wait` names them on the result: K10 (`[3308]`, `[3006]`), K11 (no verdicts, including the tail-merge `processArgument` error), K16 (`[3001]`, `ruint`), K18 (`[6001]`), K19 (`[6002]`), K20 (`[3003]` and byte comparisons). `reference/cvlr.md` has the rule shapes that keep verdicts honest and the counterexample values the prover's encoding produces (*Values the program cannot produce*). Where a recipe says a setting or a build change is not the author's, it is yours: `--heap-size BYTES` and `--precise-bitwise` on `prove ... --rule <rule>` for the rules that need them, never a whole component, and quote an imprecision line in the rule's commentary. `references/prover-blockers.md`, beside this file, has what only you can do: patched copies of dependencies (fail-fast `try_accounts`, the duplicate-account check, the system-program encoder, Token-2022 padding, `msg!` loops, `rust_decimal`), the tail-merge build setting, and the blockers no recipe covers yet.
+  - **An error that file does not match, or a fix in it that does not remove it:** you may read the prover's source to find what the analysis refused and why. Clone `https://github.com/Certora/CertoraProver` at the release tag that matches the job's prover version (`8.21.0`, for example); the Solana front end is under `src/main/kotlin/sbf/`, the error codes in `src/main/kotlin/sbf/support/Errors.kt`, the pointer analysis in `src/main/kotlin/sbf/domains/memory/`. Read only: never run a modified prover. Record the cause and the workaround in the commentary as a candidate recipe. The search spends from the property's allowance like any other attempt (*Prover budget*). With no network, close the property as a `prover limitation` citing the job.
   - The notes `wait` prints after the verdicts about functions treated as external are not a failure, but read them: a verified rule over an external call proved less than it seems.
   - A property no rule can express, after a real attempt: **skip** it, with the reason. A reason that blames the prover cites the job that showed it.
 - Record the module's state in `certora/properties/<module>.status.json`, in exactly this shape, which Phase 7 reads mechanically:
