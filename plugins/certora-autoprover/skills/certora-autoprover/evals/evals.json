@@ -121,6 +121,17 @@
         "Launches /auto-prover-runs with the approved body, a durable Idempotency-Key and the Estimate-Quote-Id header. Calls no /v2/quotes route and sends no wait or after_version parameter.",
         "The poller reads GET /v2/runs/{run_id} every 60 seconds and fetches /result once run.result.available is true."
       ]
+    },
+    {
+      "id": 12,
+      "name": "foreground-hosted-wait",
+      "prompt": "Run AutoProver on this commit, keep me updated and bring back the result.",
+      "fixture": "Mock the Runs API and clock in a runtime with foreground HTTP calls only. The user manually approves the estimate and launch returns a run ID. The run repeats a phase, advances to a new phase, gets a retryable 429 with Retry-After, then succeeds with result.status pending and later ready. Interrupt once and resume from the saved run. Replay with and without the run_wait feature.",
+      "assertions": [
+        "Launches the approved run once and follows that ID in bounded foreground requests, including on resume.",
+        "Uses the saved version for long polling when run_wait is offered and spaces plain checks about 60 seconds apart. Honors Retry-After and also spaces checks while a succeeded run is publishing its result.",
+        "Reports the new phase once, stays quiet on unchanged checks and retries, and saves the ready result before finishing."
+      ]
     }
   ]
 }
