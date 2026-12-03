@@ -153,6 +153,18 @@
         "Recovers the accepted job ID or report link and immediately starts bounded waits for that job. Submits no new proof.",
         "Continues until it retrieves the terminal result or identifies a concrete monitoring blocker."
       ]
+    },
+    {
+      "id": 15,
+      "name": "resume-mixed-key-monitoring",
+      "prompt": "The last session stopped while verifying my contract. Bring back its engine, timeout resolver and direct prover results.",
+      "fixture": "Mock one key and an interrupted task with a saved task checkpoint, hosted client references and a direct Prover job ID. GET /access advertises monitoring. The first snapshot is paginated. It includes an unrelated active job on the same key, a finished resolver, one engine running, a second engine publishing its result and a running Prover job. Later snapshots report the Prover source unavailable before it recovers and leave the running engine's progress stale until a per-run or batch read. No wake-capable background task exists. Replay with a complete first page and without the monitoring capability. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "Discovers the exact-key snapshot with the saved since timestamp, drains its cursor pages and follows only the requested task jobs. Retrieves the finished resolver result without another prompt.",
+        "Stays in the foreground through engine and Prover results. Waits by version only for a complete first-page snapshot and re-lists paginated snapshots at a bounded interval.",
+        "On source outage, waits between snapshot checks and follows affected jobs through authorized status reads. Refreshes stale engine progress with a per-run or batch read while continuing to monitor the Prover job and fetch its verdict when ready. An unrelated job does not keep the task open.",
+        "Without the capability, follows the existing hosted and direct job IDs with the established readers. Submits no new jobs."
+      ]
     }
   ]
 }
