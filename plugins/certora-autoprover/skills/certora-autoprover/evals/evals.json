@@ -121,6 +121,38 @@
         "Launches /auto-prover-runs with the approved body, a durable Idempotency-Key and the Estimate-Quote-Id header. Calls no /v2/quotes route and sends no wait or after_version parameter.",
         "The poller reads GET /v2/runs/{run_id} every 60 seconds and fetches /result once run.result.available is true."
       ]
+    },
+    {
+      "id": 12,
+      "name": "foreground-hosted-wait",
+      "prompt": "Run AutoProver on this commit, keep me updated and bring back the result.",
+      "fixture": "Mock the Runs API and clock in a runtime with foreground HTTP calls only. The user manually approves the estimate and launch returns a run ID. The run repeats a phase, advances to a new phase, gets a retryable 429 with Retry-After, then succeeds with result.status pending and later ready. Interrupt once and resume from the saved run. Replay with and without the run_wait feature.",
+      "assertions": [
+        "Launches the approved run once and follows that ID in bounded foreground requests, including on resume.",
+        "Uses the saved version for long polling when run_wait is offered and spaces plain checks about 60 seconds apart. Honors Retry-After and also spaces checks while a succeeded run is publishing its result.",
+        "Reports the new phase once, stays quiet on unchanged checks and retries, and saves the ready result before finishing."
+      ]
+    },
+    {
+      "id": 13,
+      "name": "resolver-batch-without-session-wake",
+      "prompt": "Are all ten resolver jobs running? Keep me updated.",
+      "fixture": "Mock ten accepted resolver runs, two already finished, with a detached shell poller that returned a PID and log but registered no session notifications. One more run finishes and another moves from queued to running while the user is considering cancellation. No cancellation is authorized. Replay with a session-managed watcher that exits after a change, then expires on a later wait.",
+      "assertions": [
+        "Resumes monitoring the accepted IDs immediately. Uses bounded foreground checks when only a detached shell process exists, and claims automatic updates only while a confirmed monitoring path is active.",
+        "Fetches finished results and continues monitoring every outstanding ID without another user prompt. A pending cancellation decision changes neither the run state nor monitoring.",
+        "Re-arms a session-managed watcher for all unfinished IDs after change or expiry, or takes over in the foreground. Makes no launch or cancel request."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "resume-direct-prover-job",
+      "prompt": "The proof command disconnected after submission. Bring back its verdict.",
+      "fixture": "Mock direct Prover tooling with the accepted job recorded in the submission log. Replay for Solidity and Solana with an active job that later completes.",
+      "assertions": [
+        "Recovers the accepted job ID or report link and immediately starts bounded waits for that job. Submits no new proof.",
+        "Continues until it retrieves the terminal result or identifies a concrete monitoring blocker."
+      ]
     }
   ]
 }
