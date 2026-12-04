@@ -12,8 +12,8 @@ Start with the requested deliverable. A run ID, dashboard link or saved launch r
 | --- | --- |
 | “Can this key run it? What balance is available?” | `GET /access`. Read the scopes and balance. |
 | “What would it cost?” | Return the selected engine’s estimate. Stop before launch. |
-| “Where is my run?” / “Is it finished?” | With an ID, `GET /runs/{run_id}`. Otherwise list `GET /runs` with known filters such as commit or client reference. Return progress or terminal status. |
-| “Show me the report” / “Download the generated spec” | Check the run status. For a ready report, `GET /runs/{run_id}/result`. For files after success, `GET /runs/{run_id}/artifacts`. If the user wants the eventual result, attach to the existing poller or restore it. |
+| “Where is my run?” / “Is it finished?” | With an ID, `GET /runs/{run_id}`. Otherwise list `GET /runs` with known filters such as commit or client reference and identify the intended run. Report its status and [follow it automatically](#follow-each-hosted-run) if it is still active. Honor an explicit request for a one-time check. |
+| “Show me the report” / “Download the generated spec” | Check the run status. For a ready report, `GET /runs/{run_id}/result`. For files after success, `GET /runs/{run_id}/artifacts`. If the run or its result is still pending, [resume monitoring that run](#follow-each-hosted-run). |
 | “Stop this run” / “Commit its files to the PR” | For cancellation, `POST /runs/{run_id}/cancel`. For explicitly requested delivery to the PR bound at launch, `POST /runs/{run_id}/generated-files/commit`. Retry interrupted delivery on that same ID. |
 | A rule times out | [Identify and price the timed-out rule](#timeout-resolver). After separate approval, launch and monitor it. Reuse its run ID on resume. Record an unresolved verdict if the patch fails verification. |
 | “Formally prove this system” | Identify the in-scope Solidity contracts or Solana programs at the requested revision and price each target before launching the approved AutoProver runs with explicit `run_mode: "comprehensive"` for each target. Track each run ID and report cross-contract or cross-program claims separately where individual target proofs leave gaps. |
@@ -50,7 +50,7 @@ For a general code review, offer local review, hosted full review, or hosted dif
 - **Full:** send `source.commit_sha` and a nonempty `scope` of repo-relative paths or globs for automatic context.
 - **Diff:** send distinct `source.base_commit_sha` and `source.head_commit_sha`. For a PR, use its base and head. If relevant changes exist only in the working tree, offer to review those locally.
 
-Use the matching estimate and launch routes below. Show the estimate for the selected scope and [obtain manual price approval](#price-approval). An explicit yes to that priced review triggers the launch immediately. Follow the run with cron, save the returned audit report in the checkout and present its findings.
+Use the matching estimate and launch routes below. Show the estimate for the selected scope and [obtain manual price approval](#price-approval). An explicit yes to that priced review triggers the launch immediately. [Follow the run](#follow-each-hosted-run), save the returned audit report in the checkout and present its findings.
 
 | Other requests | Launch (POST) | Estimate (POST) |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ An English rule has no dedicated input field on the contract/program routes. Aut
 
 ## Estimate and launch
 
-Before launching, verify that a [poller](#follow-each-hosted-run) can run an authenticated status check for the lifetime of the job. If the runtime offers none, surface the blocker before starting paid work.
+Before launching, choose how to [follow the run](#follow-each-hosted-run). A runtime that can make authenticated status requests can use the foreground fallback. Surface any blocker to those requests before starting paid work.
 
 Example Solidity body, using repository-relative paths:
 
@@ -95,22 +95,32 @@ Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved
 
 ## Follow each hosted run
 
-Immediately after a launch returns `run.id`, or recovery finds it, start one poller for that ID. Name it `certora-run-<run_id>` and persist its handle beside the launch record. On resume, look up the name, reuse a live poller, or restart a missing one for an unfinished run. If starting it fails, keep the run ID and recover monitoring for that same run. Synchronous requests such as access checks and estimates return their answer inline and get no poller.
+Save and start monitoring each accepted `run.id` as soon as you have it. Do the same for existing active runs identified in the task. Use one monitor per run and resume from the saved ID and state. Keep every unfinished run covered when another run ends or while the user is deciding whether to cancel. Honor an explicit request to pause or stop monitoring. Access checks and estimates return their results inline.
 
-The poller is a local command that calls the API every 60 seconds on its own. It wakes the agent only when the phase or status changes, the run ends, or monitoring is blocked. A poller that wakes the agent on every check fills the conversation with "no change" messages. Use the first mechanism the runtime offers:
+### Background monitoring
 
-1. A background command that re-invokes the agent when it exits. It exits on a change. Start it again after reporting.
-2. A watcher that turns each output line into a notification. It prints only changes. Re-arm it when it expires.
-3. A recurring-job tool or user crontab. If each tick invokes the agent, schedule it every 5 minutes, not every minute, and end an unchanged tick without a message.
+Use a background task or watcher when the client confirms that changes, exits and expiry will resume this session. Name the poller `certora-run-<run_id>` and save its session task handle beside the launch record. A detached shell command can keep checking while the session stays idle. If you have only a PID, a log, or an unconfirmed notification path, use the foreground fallback. If each scheduler tick invokes the agent, schedule it every 5 minutes and stay quiet on unchanged ticks.
 
-*(feature `run_wait`)* Instead of sleeping, the poller sends `GET /runs/{run_id}?wait=60&after_version=<saved run.version>` again as soon as each response returns. The server holds the request until the run's `version` changes or the run is terminal, for up to 60 seconds. A change therefore reaches the poller within seconds, at no more requests than plain polling. Give the HTTP client a timeout above 60 seconds, such as curl's `--max-time 90`. *(feature `run_batch_wait`)* When the runtime limits background jobs, one poller may follow up to 20 runs with `GET /runs?ids=<id>,<id>&wait=60&after_version=<saved set version>`. It returns `runs` in the order asked and a set `version`. Keep one saved record and one lock per run.
+Handle each wake-up in the same turn. Read the changed statuses, retrieve any ready results, and re-arm monitoring for all outstanding IDs before returning control. Do this after a poller exit or expiry too. If re-arming fails or session resumption becomes uncertain, continue in the foreground. Tell the user monitoring will continue without their input only while one of these paths is active.
+
+*(feature `run_batch_wait`)* One monitor can wait on up to 20 active runs with `GET /runs?ids=<id>,<id>&wait=60&after_version=<saved set version>`. Match entries by run ID and keep one saved record and lock per run. Omit `after_version` on the first request for a changed set of IDs and save the newly returned version. Poll terminal runs with pending results separately on the plain polling interval.
+
+### Foreground fallback
+
+Keep the session active and issue one bounded status request per tool call. If replacing a detached poller you started, stop that polling process and take over the same run IDs. Continue until each result, terminal failure, or monitoring blocker has been saved. Resume an interrupted wait using the saved run IDs and last observed states.
+
+### Polling and results
+
+Fetch `GET /runs/{run_id}` immediately if there is no saved status. With plain polling, space subsequent status checks about 60 seconds apart. For several runs in the foreground, use batch wait if available. Otherwise, check each ID in turn with short status requests and apply that interval per run.
+
+*(feature `run_wait`)* For a single active run with a saved `run.version`, use `GET /runs/{run_id}?wait=60&after_version=<saved run.version>`. The server holds the request until the version changes, the run becomes terminal, or 60 seconds elapse. Set the HTTP and tool timeouts above the wait, or use plain polling if the tool cannot hold the request. When a succeeded run is still publishing its result, space status checks as in plain polling. A terminal long poll returns immediately.
 
 Supply credentials through the environment or the scheduler's credential store. Keep the key out of command lines, task text and output files.
 
-1. Take a per-run lock so only one poller reads the run. Fetch `GET /runs/{run_id}` and atomically save the status, and `run.version` when present. Send an ordinary `User-Agent`, such as curl's: the API's edge refuses some library defaults, for example Python `urllib`, with `403` and Cloudflare error 1010. During `queued`, `running`, `finalizing` or `cancelling`, keep polling and report only a new `progress.phase` or `status`.
+1. Take a per-run lock so only one monitor reads the run. After each status check, atomically save the status and `run.version` when present. Send an ordinary `User-Agent`, such as curl's: the API's edge refuses some library defaults, for example Python `urllib`, with `403` and Cloudflare error 1010. During `queued`, `running`, `finalizing` or `cancelling`, keep polling and report only a new `progress.phase` or `status`.
 2. On `succeeded`, fetch `GET /runs/{run_id}/result` when `run.result.available` is true. Save the full result atomically before marking complete. While availability is pending, check again on the next poll. *(feature `result_status`)* `run.result.status` tells these cases apart: `ready` means fetch the result, `pending` means check again, and `unavailable` means no result will come. For `unavailable`, record that and stop. On `failed` or `cancelled`, record the status and any `run.failure`.
-3. After a transport failure or retryable HTTP error, keep polling and honor `Retry-After`. On a permanent refusal, save the error and alert the caller that monitoring is blocked. The poller only reads the existing run.
-4. Once the result, terminal failure, or monitoring blocker is durable, notify the calling agent and stop this poller by its handle. A replay after a crash should finish cleanup from the saved record. The calling agent waits for that record and integrates the successful result below. A cancellation request keeps the same poller until shutdown completes.
+3. After a transport failure or retryable HTTP error, keep polling and honor `Retry-After`. On a permanent refusal, save the error and alert the caller that monitoring is blocked. Keep monitoring read-only and use the accepted run ID.
+4. Once a run's result, terminal failure, or monitoring blocker is saved, process its outcome and finish monitoring that ID. For background monitoring, notify the calling agent and stop a shared poller only once every ID it tracks is settled or handed back to the session. On resume, finish any pending cleanup from the saved record. A cancellation request keeps the same monitor until shutdown completes.
 
 ### What the user sees
 

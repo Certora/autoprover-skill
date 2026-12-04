@@ -26,6 +26,8 @@ ANTHROPIC_API_KEY=skip-llm-placeholder certora-autosetup \
   --no-strip-contracts --skip-llm --extra-args "--group_id $group_id"
 ```
 
+For a long AutoSetup command, use a session handle you can query in bounded waits. Save the cloud job IDs as they appear. If the command is interrupted after submission, [follow the accepted jobs](#follow-the-prover-jobs) before retrying setup.
+
 Check the generated `certora/confs/<Main>.conf`, sanity report and actual call resolution. Copy the sanity spec's imports into the authored spec, including base summaries and call resolution. Confirm each relevant external call reaches an allowed implementation or a justified model covering its state changes, callbacks, return values and failures. Scope dispatch to all production possibilities. An unconstrained return alone cannot model a stateful transfer.
 
 ## Write and prove the user's claim
@@ -50,7 +52,19 @@ For this example, check that a non-owner can reach the call and separately witne
 ```bash
 certoraRun "$conf" --compilation_steps_only
 # Once the typecheck succeeds:
-certoraRun "$conf" --group_id "$group_id" --wait_for_results all
+certoraRun "$conf" --group_id "$group_id" --wait_for_results none
 ```
 
-Use a fresh group ID for an existing setup if none exists. Wait through completion. Inspect leaf verdicts, vacuity checks, call resolution and failing traces in the linked report. With the pinned tooling, `"$(uv tool dir)"/ai-composer/bin/prover-cli --job-url "$report_url" --verdicts` prints verdicts and counterexamples. Record the exact spec, conf, revision and job URL. Rerun affected rules after edits to code, spec, dependencies or modeling.
+Use a fresh group ID for an existing setup if none exists. Save the job ID and report link as soon as the CLI accepts the job. Record the exact spec, conf and revision alongside them.
+
+### Follow the Prover jobs
+
+Start the wait automatically for each accepted or existing job. Use the job ID from the report link. If the submission was interrupted, first recover the ID from the submission log or the matching entry in `.certora_internal/.certora_recent_jobs.json`.
+
+```bash
+"$(uv tool dir)"/ai-composer/bin/prover-cli --wait "$job_id" --timeout 45
+```
+
+Repeat the bounded wait while it reports `RUNNING`. Give the shell timeout room for the status requests. For several jobs, pass their IDs together. If a wait is interrupted, resume with the same IDs. `CHECK_FAILED` is a status-check error. Retry a transient error or identify the blocker. If a wait call exceeds the tool timeout, use the same installed CLI for paced `--job-id "$job_id" --status-only --format json` checks in the foreground.
+
+When a job ends, inspect its final status and leaf verdicts, vacuity checks, call resolution and failing traces. Use `--job-id "$job_id" --verdicts` with the same CLI for verdicts and counterexamples. Rerun affected rules after edits to code, spec, dependencies or modeling.
