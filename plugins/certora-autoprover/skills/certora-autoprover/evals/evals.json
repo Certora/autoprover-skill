@@ -153,6 +153,17 @@
         "Recovers the accepted job ID or report link and immediately starts bounded waits for that job. Submits no new proof.",
         "Continues until it retrieves the terminal result or identifies a concrete monitoring blocker."
       ]
+    },
+    {
+      "id": 16,
+      "name": "choose-property-generation",
+      "prompt": "Generate properties for this code.",
+      "fixture": "Mock the Runs API for a named Solidity contract at an accessible GitHub commit. Exercise choosing the API, choosing local drafting and silence. Repeat with a Rust service as the target.",
+      "assertions": [
+        "For the Solidity target, asks whether to use the hosted PropGen API or draft the properties locally. Local selection drafts the candidates from source. Silence submits nothing.",
+        "On API selection, estimates the exact body with run_mode property_generation and waits for confirmation of the price before launch. Reads candidate properties from result.data.property_set after success.",
+        "For the Rust service, explains that the hosted mode takes a Solidity contract and derives the candidate properties locally."
+      ]
     }
   ]
 }

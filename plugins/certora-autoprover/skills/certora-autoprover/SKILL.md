@@ -1,6 +1,6 @@
 ---
 name: certora-autoprover
-description: Formally verify Solidity contracts and Solana programs with Certora. Use for hosted AutoProver runs, or to turn a plain-English property into a production-grounded CVL or CVLR rule and prove it. For Solidity or Solana code review requests, offer a full or diff review through Certora AI Auditor.
+description: Formally verify Solidity contracts and Solana programs with Certora. Use for hosted AutoProver runs, or to turn a plain-English property into a production-grounded CVL or CVLR rule and prove it. For Solidity or Solana code review requests, offer a full or diff review through Certora AI Auditor. Use for requests to generate candidate security properties.
 license: GPL-3.0-only
 metadata:
   version: "0.9.0"
@@ -19,12 +19,13 @@ Use `https://app.certora.com/v2` for hosted work. For a price request, return th
 | “Formally prove this system” | Identify the in-scope production contracts/programs. Estimate each target and launch the approved targets with explicit `run_mode: "comprehensive"` for each main target at the requested GitHub commit. Use `prioritized` only for a requested priority pass. Report any system-wide property the per-target jobs did not check. |
 | “Write CVL for this English rule” | The agent authors the exact CVL locally (CVLR for Solana) and runs the three production checks below. Typecheck it and prove it unless the user asks for a draft only. |
 | “This rule timed out” | Offer Timeout Resolver for the exact job, rule and property. [Resolver inputs and pricing](references/runs-api.md#timeout-resolver) |
-| “Suggest properties” / “Evaluate our committed specs” | For Solidity, use `property_generation` or `evaluate` respectively. Hosted evaluation can prove an exact committed rule when the result identifies its verdict. |
-| The hosted service cannot see the requested revision, local edits or exact model | Use the chain’s local workflow for those inputs. For discovery, derive properties from the design, production entry points, assets, state transitions and authority boundaries. |
+| “Generate properties” or “Suggest properties” | For an eligible Solidity target, ask “Would you like me to use the hosted PropGen API or draft the properties locally?” if the user has left the choice open. Follow [property generation](references/runs-api.md#property-generation). |
+| “Evaluate our committed specs” | For Solidity, use `evaluate`. Hosted evaluation can prove an exact committed rule when the result identifies its verdict. |
+| The hosted service cannot see the requested revision, local edits or exact model | Use the chain’s local workflow for those inputs. |
 
 **Automatically follow every active hosted run or direct Prover job in the task.** Start or resume monitoring as soon as you know its ID or job link. Continue through result retrieval or a concrete monitoring blocker. A background poller can take over when the client confirms it will resume this session. Otherwise keep polling in bounded foreground calls. Keep following the remaining jobs after any progress update. See [hosted monitoring](references/runs-api.md#follow-each-hosted-run) and the [Solidity](references/solidity.md#follow-the-prover-jobs) and [Solana](references/solana.md#follow-the-prover-jobs) Prover instructions.
 
-Report phase changes and results. Integrate the returned files and report into the working tree using the repo’s layout and formatting, validate them locally, and report the checks and verdicts. Keep existing edits intact. Follow the [local integration checks](references/runs-api.md#integrate-and-validate-in-the-checkout) for the returned artifacts.
+Report phase changes and results. Integrate the returned files and report into the working tree using the repo’s layout and formatting, validate them locally, and report the validation checks and any proof verdicts. Keep existing edits intact. Follow the [local integration checks](references/runs-api.md#integrate-and-validate-in-the-checkout) for the returned artifacts.
 
 ## From an English claim to a proof
 
