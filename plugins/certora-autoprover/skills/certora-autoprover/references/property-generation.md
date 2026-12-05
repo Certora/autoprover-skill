@@ -64,7 +64,7 @@ Launch right after Phase 1, so the run overlaps Phases 2 and 3. Do not wait for 
 
 When Phase 4 starts, wait for the run in the foreground, as `runs-api.md` (*Waiting*) describes. Phases 2 and 3 usually cover most of the wait.
 
-A `failed` or `cancelled` run has no property set. Quote `run.failure.code` and `run.failure.detail`, and draft locally. Do not launch a second run.
+A `failed` or `cancelled` run has no property set. Quote `run.failure.code` and `run.failure.detail`. Do not launch a second run. If the user said, in any wording, not to draft the properties locally, that also covers a run that fails after launch: write the failure where the user asked, or tell them, and stop. Do not draft. Otherwise, draft locally. The same holds for every local-drafting fallback on this page (*When something blocks it*, `409 result_unavailable`): it applies only when the user has not ruled out local drafting.
 
 ## Reading the property set
 
