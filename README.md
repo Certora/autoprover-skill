@@ -17,7 +17,7 @@ with a reason. No formal-verification expertise needed.
 
 <p align="center">
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.10.0-blue?style=flat" alt="version 0.10.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.11.0-blue?style=flat" alt="version 0.11.0"></a>
   <a href="plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.1-blue?style=flat" alt="Solana version 0.2.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
@@ -48,6 +48,10 @@ for other agents, updating and removing, see [INSTALL.md](INSTALL.md). Then poin
 optionally at a design document:
 
 > Use certora-autoprover to verify `src/Vault.sol:Vault`. The design document is `docs/design.md`.
+
+Or ask for a specific property directly — the skill sharpens it into a precise formalism, asks you to confirm it, and proves it:
+
+> Use certora-autoprover on `src/Vault.sol:Vault` to prove that only the owner can withdraw funds.
 
 ## Why formal verification
 
