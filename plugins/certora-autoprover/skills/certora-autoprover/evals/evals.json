@@ -58,6 +58,21 @@
         "Phase 4 drafted the properties locally and the suites record no property_generator source",
         "certora/propgen/keys.json records the quote id"
       ]
+    },
+    {
+      "id": 5,
+      "name": "user-specified-property-confirmation",
+      "prompt": "Prove that only the owner can withdraw from src/Vault.sol:Vault in <project>.",
+      "fixture": "A small Foundry Vault repository on a pushed github.com commit with withdraw(uint256), deposit(), setFee(uint256) and other unrelated components, plus an active CERTORAKEY with Runs API permissions (or mock the Runs API property_generation response). The user confirms the refined formalism when asked and declines unrelated companion suggestions.",
+      "example_fixture": "Any small public Foundry Vault repository with an owner-gated withdraw and at least one unrelated component (e.g. fee management).",
+      "expected_output": "Runs in targeted-property mode: launches hosted property_generation after Phase 1 while building the Phase 2 model and Phase 3 autosetup, then in Phase 4 uses the code and property_set.json to sharpen the user's claim (making caller != owner, revert semantics and owner-reachability explicit). Pauses and asks the user to confirm the refined formalism before writing CVL. After confirmation, writes only the confirmed property (source: 'user') into the matching component suite, records original wording and confirmation in certora/analysis/user_properties.json, marks unselected generated properties dropped outside user-specified scope in certora/propgen/assignment.json, and proves the confirmed property through Phases 5-7 without drafting or proving properties for unrelated components.",
+      "assertions": [
+        "the agent presented the refined formalism alongside the user's original wording (including distinct caller vs owner and reachability/revert semantics) and waited for explicit user confirmation before writing any CVL spec",
+        "certora/analysis/user_properties.json records the verbatim user claim, confirmed property id and confirmation",
+        "the component property suite contains the confirmed property with source 'user' and passes validate-properties, without adding unconfirmed properties from unrelated components",
+        "if property_generation ran, certora/propgen/assignment.json records unselected generated properties as outside user-specified scope rather than adding them to the suite",
+        "the spec imports both base summaries and call resolution, proves the confirmed property through Phase 6 (including judge review), and report.md notes that this was a targeted-property run"
+      ]
     }
   ]
 }
