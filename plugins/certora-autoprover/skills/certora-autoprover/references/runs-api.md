@@ -6,18 +6,18 @@ Read `capabilities.features` from the same `GET /access` response once per sessi
 
 ## Choose the action
 
-Start with the requested deliverable. A run ID, dashboard link or saved launch record identifies existing work. If several runs match and the choice matters, ask which one the user means.
+Start with the requested deliverable. Route every new end-to-end system proof to the `certora-autoprover` plugin. Use its Solidity or Solana E2E skill to author rules and submit direct Prover jobs. A run ID, dashboard link or saved launch record identifies existing work. If several runs match and the choice matters, ask which one the user means.
 
 | When the user asks… | Next call or action |
 | --- | --- |
 | “Can this key run it? What balance is available?” | `GET /access`. Read the scopes and balance. |
-| “What would it cost?” | Return the selected engine’s estimate. Stop before launch. |
+| “What would this hosted operation cost?” | For a supported operation below, return its estimate. Stop before launch. |
 | “Where is my run?” / “Is it finished?” | With an ID, `GET /runs/{run_id}`. Otherwise list `GET /runs` with known filters such as commit or client reference and identify the intended run. Report its status and [follow it automatically](#follow-each-hosted-run) if it is still active. Honor an explicit request for a one-time check. |
 | “Show me the report” / “Download the generated spec” | Check the run status. For a ready report, `GET /runs/{run_id}/result`. For files after success, `GET /runs/{run_id}/artifacts`. If the run or its result is still pending, [resume monitoring that run](#follow-each-hosted-run). |
 | “Stop this run” / “Commit its files to the PR” | For cancellation, `POST /runs/{run_id}/cancel`. For explicitly requested delivery to the PR bound at launch, `POST /runs/{run_id}/generated-files/commit`. Retry interrupted delivery on that same ID. |
 | A rule times out | [Identify and price the timed-out rule](#timeout-resolver). After separate approval, launch and monitor it. Reuse its run ID on resume. Record an unresolved verdict if the patch fails verification. |
-| “Run hosted verification for this system” | Identify the in-scope Solidity contracts or Solana programs at the requested revision and price each target before launching the approved AutoProver runs with explicit `run_mode: "comprehensive"` for each target. Track each run ID and report cross-contract or cross-program claims separately where individual target proofs leave gaps. |
-| “Start new work on this revision” | Pick the engine below by the requested evidence. A lost launch response goes through [launch recovery](#estimate-and-launch) using the original key. |
+| “Prove this system end to end” | Use the chain’s E2E skill. System proof requests, including requests that name a legacy run mode, go directly to that workflow. |
+| “Run a supported hosted operation on this revision” | Pick the engine below by the requested evidence. A lost launch response goes through [launch recovery](#estimate-and-launch) using the original key. |
 
 ## Choose the engine
 
@@ -25,9 +25,10 @@ Paths are relative to the production v2 base. Consult the [production OpenAPI sc
 
 | Formal verification | Launch (POST) | Estimate (POST) | Inputs and modes |
 | --- | --- | --- | --- |
-| Solidity | `/auto-prover-runs` | `/auto-prover-runs/estimate` | `contract: {path, name}`. `prioritized` attempts the top-ranked cluster, `comprehensive` attempts all candidates, `evaluate` runs committed specs and confs. [`property_generation`](#property-generation) returns the inferred property set. |
-| Solana | `/auto-prover-solana-runs` | `/auto-prover-solana-runs/estimate` | `program.path` is the crate's `src/lib.rs`. `program.name` is optional. Modes are `prioritized` and `comprehensive`. |
+| Solidity | `/auto-prover-runs` | `/auto-prover-runs/estimate` | `contract: {path, name}`. Set `run_mode` explicitly to `evaluate` for committed specs and confs or [`property_generation`](#property-generation) for candidate properties. |
 | Timeout Resolver | `/timeout-resolver-runs` | `/timeout-resolver-runs/estimate` when deployed | `run_url`, `rule`, `property: {title, description, sort}`. Optional `contract` and `method` select one instance. |
+
+Treat `prioritized` and `comprehensive` as legacy modes. Use the existing run endpoints for status, results, artifacts or cancellation. For an ambiguous legacy launch or a saved AutoProver request with no explicit mode, check for an accepted run by ID or `client_reference`. Skip estimates and launch retries for these requests.
 
 ### Property generation
 
@@ -58,13 +59,12 @@ Use the matching estimate and launch routes below. Show the estimate for the sel
 | Audit a diff | `/ai-auditor-diff-runs` | `/ai-auditor-diff-runs/estimate` |
 | Validate an audit finding | `/ai-auditor-finding-validations-runs` | `/ai-auditor-finding-validations-runs/estimate` |
 | Fuzz a Solidity contract | `/auto-fuzzer-runs` | `/auto-fuzzer-runs/estimate` |
-| Verify a Soroban contract | `/auto-prover-soroban-runs` | `/auto-prover-soroban-runs/estimate` |
 
-An English rule has no dedicated input field on the contract/program routes. Author and review the exact rule locally. For Solidity, hosted `evaluate` can run it once the reviewed spec and conf are present at the requested commit. Require evidence identifying that rule and its verdict.
+For a proof from an English claim, author and review the exact CVL or CVLR rule locally. For Solidity, hosted `evaluate` can run it once the reviewed spec and conf are present at the requested commit. Require evidence identifying that rule and its verdict.
 
 ## Estimate and launch
 
-Before launching, choose how to [follow the run](#follow-each-hosted-run). A runtime that can make authenticated status requests can use the foreground fallback. Surface any blocker to those requests before starting paid work.
+For a supported operation above, choose how to [follow the run](#follow-each-hosted-run). A runtime that can make authenticated status requests can use the foreground fallback. Surface any blocker to those requests before starting paid work.
 
 Example Solidity body, using repository-relative paths:
 
@@ -76,7 +76,7 @@ Example Solidity body, using repository-relative paths:
     "authentication": {"type": "public"}
   },
   "contract": {"path": "src/Vault.sol", "name": "Vault"},
-  "run_mode": "comprehensive",
+  "run_mode": "property_generation",
   "client_reference": "<unique logical launch ID>"
 }
 ```
@@ -89,9 +89,9 @@ For private repos use authorized repository access, e.g. `organization_github_ap
 2. **Ask and wait.** Proceed only after the user explicitly confirms the priced runs. Record the confirmation with the approved body and pricing. On refusal or silence, leave the work unsubmitted.
    - *(feature `quote_approval`)* When `GET /access` shows `key.spend_policy.require_approval: true`, the key cannot launch directly: a launch POST returns `403 approval_required`. The quote's `status` is `awaiting_approval`. Show the price with `quote.approval.url` and ask the user to approve the run on that dashboard page. Only the member who created the key or an organization admin can approve. A member's approval there is the manual confirmation for that quote. Then call `GET /quotes/{quote_id}?wait=60` until `status` changes. On `denied` or `expired`, leave the work unsubmitted and tell the user.
    - A quote that is `ready` because the key's automatic limit approved it (`approval.auto_approved: true`) still needs the user's confirmation in the conversation.
-3. **Launch the approved request.** If `can_launch` is false, report the shortfall. *(feature `quotes`)* Launch the confirmed quote with `POST /quotes/{quote_id}/launch`, using the key that asked for the estimate. Send `{}` as the body, or `{"source_token": "<fresh token>"}` when `quote.requires_source_token` is true: quotes never store an `ephemeral_token`. The quote is the idempotency key, so send no `Idempotency-Key` header. A retry returns the run the first launch accepted. The server prices the run again. On `409 quote_price_changed` or `quote_expired`, estimate again and get fresh confirmation. On `409 quote_approval_pending`, wait on the quote as above. Without `quotes`, POST the approved JSON with a durable `Idempotency-Key`. Solidity AutoProver and AutoFuzzer also take `Estimate-Quote-Id` within 15 minutes. If the quote expires, re-estimate the same body. If the price, hold, billing terms or scope changes, get fresh confirmation. Solana, Soroban, AI Auditor and Resolver launches omit the quote header.
+3. **Launch the approved request.** If `can_launch` is false, report the shortfall. *(feature `quotes`)* Launch the confirmed quote with `POST /quotes/{quote_id}/launch`, using the key that asked for the estimate. Send `{}` as the body, or `{"source_token": "<fresh token>"}` when `quote.requires_source_token` is true: quotes never store an `ephemeral_token`. The quote is the idempotency key, so send no `Idempotency-Key` header. A retry returns the run the first launch accepted. The server prices the run again. On `409 quote_price_changed` or `quote_expired`, estimate again and get fresh confirmation. On `409 quote_approval_pending`, wait on the quote as above. Without `quotes`, POST the approved JSON with a durable `Idempotency-Key`. Solidity AutoProver and AutoFuzzer also take `Estimate-Quote-Id` within 15 minutes. If the quote expires, re-estimate the same body. If the price, hold, billing terms or scope changes, get fresh confirmation. AI Auditor and Resolver launches omit the quote header.
 
-Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved_usd`. To recover an ambiguous approved launch, reuse its endpoint, credential, idempotency key and body. For a quote launch, POST the same quote's `/launch` again. Recovery and polling of the same run need no new approval. A new billable attempt, including a resolver run following an approved proof, needs its own price approval. Accepted, reservation-backed and unresolved launches have no time-based expiry. Only completed pre-dispatch client failures with no run or reservation may expire after 24 hours. Use `GET /runs` with `client_reference` and follow `next_cursor`. An empty page alone cannot establish that a launch failed. For HTTP failures retry only when `retryable` is true, honor `Retry-After`, and report `code` and `request_id`.
+Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved_usd`. To recover an ambiguous approved launch for a supported operation, reuse its endpoint, credential, idempotency key and body. For a quote launch, POST the same quote's `/launch` again. Recovery and polling of the same run need no new approval. A new billable attempt, including a resolver run following an approved proof, needs its own price approval. Accepted, reservation-backed and unresolved launches have no time-based expiry. Only completed pre-dispatch client failures with no run or reservation may expire after 24 hours. Use `GET /runs` with `client_reference` and follow `next_cursor`. An empty page alone cannot establish that a launch failed. For HTTP failures retry only when `retryable` is true, honor `Retry-After`, and report `code` and `request_id`.
 
 ## Follow each hosted run
 

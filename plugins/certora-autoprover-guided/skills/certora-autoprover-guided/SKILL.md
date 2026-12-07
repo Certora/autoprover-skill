@@ -10,6 +10,14 @@ metadata:
 
 # Certora AutoProver Guided
 
+## System-wide proofs
+
+For an end-to-end proof of a protocol or system, switch to the E2E skill from the `certora-autoprover` plugin. Load `certora-autoprover` for Solidity or `certora-autoprover-solana` for Solana and continue in the same session if the skill is available. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps. Follow this route even when the request names `prioritized` or `comprehensive`. Skip the Runs API estimate and launch for the system proof.
+
+If the E2E skill is unavailable, direct the user to install `certora-autoprover@certora-skills` and invoke the appropriate skill with the same scope. In Claude Code the commands are `/certora-autoprover:certora-autoprover` and `/certora-autoprover:certora-autoprover-solana`. In Codex use `$certora-autoprover` or `$certora-autoprover-solana`.
+
+## Guided requests
+
 **Before starting any hosted engine, show the user its price or estimate and wait for an explicit manual confirmation.** This includes property generation and Timeout Resolver. Apply the [price approval procedure](references/runs-api.md#price-approval) before any launch POST. When the API key requires a member's approval, give the user the quote's approval link. Their approval on that page is the confirmation.
 
 Use `https://app.certora.com/v2` for hosted work. For a price request, return the estimate and stop. For status, results, files or cancellation, use the existing run. [Hosted API guide](references/runs-api.md#choose-the-action)
@@ -17,7 +25,7 @@ Use `https://app.certora.com/v2` for hosted work. For a price request, return th
 | Request | Route |
 |---|---|
 | “Review this code” or “Review this PR” | Ask: “Would you like a local review, a full AI Auditor review of selected files, or an AI Auditor review of the diff?” If the user already chose a mode, honor it. For hosted review, [estimate the selected audit](references/runs-api.md#code-review), show the price, and launch as soon as they confirm it. If they decline hosted review, review locally. |
-| “Formally prove this system” | Identify the in-scope production contracts/programs. Estimate each target and launch the approved targets with explicit `run_mode: "comprehensive"` for each main target at the requested GitHub commit. Use `prioritized` only for a requested priority pass. Report any system-wide property the per-target jobs did not check. |
+| “Formally prove this system” | [Switch to the E2E skill](#system-wide-proofs). |
 | “Write CVL for this English rule” | The agent authors the exact CVL locally (CVLR for Solana) and runs the three production checks below. Typecheck it and prove it unless the user asks for a draft only. |
 | “This rule timed out” | Offer Timeout Resolver for the exact job, rule and property. [Resolver inputs and pricing](references/runs-api.md#timeout-resolver) |
 | “Generate properties” or “Suggest properties” | For an eligible Solidity target, ask “Would you like me to use the hosted PropGen API or draft the properties locally?” if the user has left the choice open. Follow [property generation](references/runs-api.md#property-generation). |

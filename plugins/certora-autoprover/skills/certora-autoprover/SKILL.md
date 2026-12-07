@@ -20,6 +20,8 @@ metadata:
 
 Formally verify a Solidity contract end-to-end: understand the system, set up the prover, decide *what* should be true, express it in CVL, and let the prover check it — iterating on failures until every claim is either proven, exposed as a real bug, or explicitly retired with a reason.
 
+For a new end-to-end system proof, follow this workflow to generate CVL rules and check them with direct Prover jobs.
+
 ## Background: how Certora verification works
 
 The **Certora Prover** takes compiled Solidity plus a specification written in **CVL** (Certora Verification Language) and *symbolically* checks every rule against **all possible inputs and starting states** — not test cases. A spec contains:

@@ -53,6 +53,9 @@ Or ask for a specific property directly — the skill sharpens it into a precise
 
 > Use certora-autoprover on `src/Vault.sol:Vault` to prove that only the owner can withdraw funds.
 
+For a whole-system proof, use the E2E plugin to generate and check rules with the
+chain’s Prover workflow.
+
 ## Guided verification
 
 Choose `certora-autoprover-guided` to work through a specific property in Solidity or

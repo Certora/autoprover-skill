@@ -14,7 +14,8 @@ The `certora-autoprover` plugin includes two end-to-end verification skills.
 
 The separately installable [`certora-autoprover-guided` skill](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md)
 covers interactive Solidity and Solana proofs and hosted runs. Use it when the user
-explicitly chooses the guided workflow.
+explicitly chooses the guided workflow. Route full system proofs to the chain’s E2E skill,
+including when the request starts in Guided.
 
 The [Guided Runs API reference](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/runs-api.md)
 is the source for both plugins. When editing it, copy the updated file to the Solidity

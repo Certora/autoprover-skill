@@ -16,6 +16,8 @@ metadata:
 
 Formally verify a Solana program end-to-end: understand the program, set up the prover, decide *what* should be true, express it as CVLR rules, and let the prover check it — iterating on failures until every claim is either proven, exposed as a real bug, or explicitly retired with a reason.
 
+For a new end-to-end system proof, follow this workflow to generate CVLR rules and check them with direct Prover jobs.
+
 ## Background: how Certora verifies a Solana program
 
 The **Certora Solana Prover** symbolically executes the program's compiled SBF code, so every rule is checked against **all possible inputs and account states**, not test cases. Rules are written in **CVLR**, a Rust library: a rule is a `#[rule]` function in the program's own crate that builds an arbitrary starting state with `nondet()`, narrows it with `cvlr_assume!`, calls one instruction handler, and checks the result with `cvlr_assert!`. `cvlr_rules!` instantiates one specification across many handlers.
