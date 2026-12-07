@@ -17,8 +17,8 @@ with a reason. No formal-verification expertise needed.
 
 <p align="center">
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.11.0-blue?style=flat" alt="version 0.11.0"></a>
-  <a href="plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.3-blue?style=flat" alt="Solana version 0.2.3"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.12.0-blue?style=flat" alt="version 0.12.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.3-blue?style=flat" alt="Solana skill version 0.2.3"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
   <a href="https://github.com/Certora/autoprover-skill/stargazers"><img src="https://img.shields.io/github/stars/Certora/autoprover-skill?style=flat&logo=github&color=yellow" alt="GitHub stars"></a>
@@ -39,13 +39,12 @@ with a reason. No formal-verification expertise needed.
 export PATH="$HOME/.local/bin:$PATH"   # uv places its tools here
 export CERTORAKEY=...
 claude plugin marketplace add Certora/autoprover-skill
-claude plugin install certora-autoprover@certora-skills          # Solidity contracts
-claude plugin install certora-autoprover-solana@certora-skills   # Solana programs
+claude plugin install certora-autoprover@certora-skills
 ```
 
-Install one or both. Add the two exports to your shell startup file and (re)start your agent;
-for other agents, updating and removing, see [INSTALL.md](INSTALL.md). Then point your agent at your project, and
-optionally at a design document:
+The plugin includes both skills. Add the two exports to your shell startup file, then restart
+your agent. [INSTALL.md](INSTALL.md) covers other agents and migration from the standalone Solana
+plugin. Point your agent at your project and optionally at a design document.
 
 > Use certora-autoprover to verify `src/Vault.sol:Vault`. The design document is `docs/design.md`.
 

@@ -30,11 +30,9 @@ claude plugin marketplace add Certora/autoprover-skill
 claude plugin install certora-autoprover@certora-skills
 ```
 
-The Solana skill is the same marketplace, a second plugin:
-
-```sh
-claude plugin install certora-autoprover-solana@certora-skills
-```
+This plugin includes both end-to-end workflows. In Claude Code, use
+`/certora-autoprover:certora-autoprover` for Solidity and
+`/certora-autoprover:certora-autoprover-solana` for Solana.
 
 ### Any agent with skill support
 
@@ -43,8 +41,9 @@ Use your agent's skill installer and point it at the repository `Certora/autopro
 ### Any agent without skill support
 
 For an agent with no skill support, hand it [`AGENTS.md`](AGENTS.md) from the repository root,
-or paste `plugins/certora-autoprover/skills/certora-autoprover/SKILL.md` into its context.
-Keep this repository accessible to the agent so it can read the files `SKILL.md` refers to.
+or give it the [Solidity skill](plugins/certora-autoprover/skills/certora-autoprover/SKILL.md)
+or [Solana skill](plugins/certora-autoprover/skills/certora-autoprover-solana/SKILL.md) directly.
+Keep this repository accessible so the agent can read the skill's references.
 
 ### The tools
 
@@ -61,12 +60,24 @@ The tools belong to uv afterwards, so `uv tool uninstall` removes them.
 
 | How you installed | How to update |
 |---|---|
-| Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover` (or `certora-autoprover-solana`) |
+| Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover` |
 | A skill installer | Run the installer again for the same repository. |
 
 These update the skill. An update can change
 `plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt`. Then at its next run the skill
 sees that its tools come from another commit. It asks you before it reinstalls them.
+
+### Migrating from the standalone Solana plugin
+
+Refresh the Claude Code marketplace and install the combined plugin if it is missing.
+
+```sh
+claude plugin marketplace update certora-skills
+claude plugin install certora-autoprover@certora-skills
+```
+
+In Codex, refresh the marketplace, remove `certora-autoprover-solana@certora-skills` and install
+`certora-autoprover@certora-skills`. The Solana skill is still named `certora-autoprover-solana`.
 
 ### Updating the AutoProver dependency
 
