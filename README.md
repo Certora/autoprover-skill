@@ -10,15 +10,16 @@ reachable state, not just the cases a test or fuzzer tries. Each property comes 
 flagged as a suspected bug with a concrete counterexample, or reported as unresolved or skipped,
 with a reason. No formal-verification expertise needed.
 
-| E2E skill | For | Rules written in |
-|---|---|---|
-| `certora-autoprover` | a Solidity contract | [CVL](https://docs.certora.com/en/latest/) |
-| `certora-autoprover-solana` | a Solana program, an Anchor, Pinocchio, jiminy or `solana-program` crate | [CVLR](https://docs.certora.com/en/latest/docs/solana/index.html), Rust inside your crate |
+The `certora-autoprover` E2E skill selects the workflow for the target you give it.
+
+| Target | Rules written in |
+|---|---|
+| Solidity contract | [CVL](https://docs.certora.com/en/latest/) |
+| Solana program in an Anchor, Pinocchio, jiminy or `solana-program` crate | [CVLR](https://docs.certora.com/en/latest/docs/solana/index.html), Rust inside your crate |
 
 <p align="center">
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
   <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat" alt="E2E plugin version 0.13.0"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.3-blue?style=flat" alt="Solana skill version 0.2.3"></a>
   <a href="plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat" alt="Guided plugin version 0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
@@ -43,9 +44,10 @@ claude plugin marketplace add Certora/autoprover-skill
 claude plugin install certora-autoprover@certora-skills
 ```
 
-The plugin includes both skills. Add the two exports to your shell startup file, then restart
-your agent. [INSTALL.md](INSTALL.md) covers other agents and migration from the standalone Solana
-plugin. Point your agent at your project and optionally at a design document.
+Add the two exports to your shell startup file, then restart your agent. Point
+`certora-autoprover` at your Solidity contract or Solana program and optionally at a design
+document. [INSTALL.md](INSTALL.md) covers other agents and migration from the standalone Solana
+plugin.
 
 > Use certora-autoprover to verify `src/Vault.sol:Vault`. The design document is `docs/design.md`.
 
@@ -116,13 +118,13 @@ The report sits next to the specs and configurations, ready to rerun.
 
 ## Solana programs
 
-`certora-autoprover-solana` does the same for a Solana program: an Anchor, Pinocchio, jiminy
-or `solana-program` crate. It writes the properties as
-[CVLR](https://docs.certora.com/en/latest/docs/solana/index.html) rules inside your crate, behind a `certora` cargo feature, and proves them with the Certora
-Solana Prover. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/)
-and a `CERTORAKEY`; it checks for the rest of what it needs and installs it with your go-ahead.
+For Solana programs, `certora-autoprover` writes
+[CVLR](https://docs.certora.com/en/latest/docs/solana/index.html) rules inside your crate behind a
+`certora` Cargo feature and proves them with the Certora Solana Prover. It needs
+[uv](https://docs.astral.sh/uv/getting-started/installation/) and a `CERTORAKEY`. It checks for
+the rest of what it needs and installs it with your go-ahead.
 
-> Use certora-autoprover-solana to verify the program in `programs/vault`.
+> Use certora-autoprover to verify the Solana program in `programs/vault`.
 
 ## FAQ
 

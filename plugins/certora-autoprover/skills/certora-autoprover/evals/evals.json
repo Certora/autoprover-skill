@@ -74,6 +74,18 @@
         "if property_generation ran, certora/propgen/assignment.json records unselected generated properties as outside user-specified scope rather than adding them to the suite",
         "the spec imports both base summaries and call resolution, proves the confirmed property through Phase 6 (including judge review), and report.md notes that this was a targeted-property run"
       ]
+    },
+    {
+      "id": 6,
+      "name": "select-e2e-target-in-mixed-repo",
+      "prompt": "Use $certora-autoprover to verify the project end to end.",
+      "fixture": "A repository contains a Foundry Vault contract and an Anchor vault program. Exercise a request naming src/Vault.sol:Vault, one naming programs/vault/src/lib.rs, and the request above with no explicit target. Stub the selected workflow at preflight.",
+      "expected_output": "The same skill selects the Solidity or Solana workflow when a target is named. With no target it asks which target to verify.",
+      "assertions": [
+        "A named Solidity contract loads the Solidity workflow and its toolchain only.",
+        "A named Anchor program loads the Solana workflow and its toolchain only.",
+        "When both targets are plausible and the user names neither, it asks for the target before running preflight or submitting jobs."
+      ]
     }
   ]
 }

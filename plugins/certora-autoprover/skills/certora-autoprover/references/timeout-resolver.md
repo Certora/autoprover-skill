@@ -51,7 +51,7 @@ For `invalid_input`, read `message` to identify the mismatched job link, rule or
 
 ## Applying a resolution
 
-The orchestrator reviews and applies a resolution at the [round barrier](../SKILL.md#the-ping-pong-loop). Generators hand back the staged files so sibling proofs keep a stable checkout.
+The orchestrator reviews and applies a resolution at the [round barrier](../solidity.md#the-ping-pong-loop). Generators hand back the staged files so sibling proofs keep a stable checkout.
 
 1. Apply the patches that `products.patches` names, inside the directory `run.patch_base.run_dir` names, relative to the project root. `.` means the project root itself. A patch the list does not name is not on disk, so do not run `git apply` on it.
 

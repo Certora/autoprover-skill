@@ -12,9 +12,9 @@ metadata:
 
 ## System-wide proofs
 
-For an end-to-end proof of a protocol or system, switch to the E2E skill from the `certora-autoprover` plugin. Load `certora-autoprover` for Solidity or `certora-autoprover-solana` for Solana and continue in the same session if the skill is available. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps. Follow this route even when the request names `prioritized` or `comprehensive`. Skip the Runs API estimate and launch for the system proof.
+For an end-to-end proof of a protocol or system, load the `certora-autoprover` E2E skill and continue in the same session if it is available. The skill selects the Solidity or Solana workflow from the target. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps. Follow this route even when the request names `prioritized` or `comprehensive`. Skip the Runs API estimate and launch for the system proof.
 
-If the E2E skill is unavailable, direct the user to install `certora-autoprover@certora-skills` and invoke the appropriate skill with the same scope. In Claude Code the commands are `/certora-autoprover:certora-autoprover` and `/certora-autoprover:certora-autoprover-solana`. In Codex use `$certora-autoprover` or `$certora-autoprover-solana`.
+If the E2E skill is unavailable, direct the user to install `certora-autoprover@certora-skills` and invoke `certora-autoprover` with the same target and scope. In Claude Code use `/certora-autoprover:certora-autoprover`. In Codex use `$certora-autoprover`.
 
 ## Guided requests
 

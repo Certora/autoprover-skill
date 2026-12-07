@@ -6,7 +6,7 @@ Read `capabilities.features` from the same `GET /access` response once per sessi
 
 ## Choose the action
 
-Start with the requested deliverable. Route every new end-to-end system proof to the `certora-autoprover` plugin. Use its Solidity or Solana E2E skill to author rules and submit direct Prover jobs. A run ID, dashboard link or saved launch record identifies existing work. If several runs match and the choice matters, ask which one the user means.
+Start with the requested deliverable. Route every new end-to-end system proof to the `certora-autoprover` E2E skill. It selects the Solidity or Solana workflow to author rules and submit direct Prover jobs. A run ID, dashboard link or saved launch record identifies existing work. If several runs match and the choice matters, ask which one the user means.
 
 | When the user asks… | Next call or action |
 | --- | --- |
@@ -16,7 +16,7 @@ Start with the requested deliverable. Route every new end-to-end system proof to
 | “Show me the report” / “Download the generated spec” | Check the run status. For a ready report, `GET /runs/{run_id}/result`. For files after success, `GET /runs/{run_id}/artifacts`. If the run or its result is still pending, [resume monitoring that run](#follow-each-hosted-run). |
 | “Stop this run” / “Commit its files to the PR” | For cancellation, `POST /runs/{run_id}/cancel`. For explicitly requested delivery to the PR bound at launch, `POST /runs/{run_id}/generated-files/commit`. Retry interrupted delivery on that same ID. |
 | A rule times out | [Identify and price the timed-out rule](#timeout-resolver). After separate approval, launch and monitor it. Reuse its run ID on resume. Record an unresolved verdict if the patch fails verification. |
-| “Prove this system end to end” | Use the chain’s E2E skill. System proof requests, including requests that name a legacy run mode, go directly to that workflow. |
+| “Prove this system end to end” | Use the `certora-autoprover` E2E skill with the requested target. System proof requests, including requests that name a legacy run mode, go directly to that workflow. |
 | “Run a supported hosted operation on this revision” | Pick the engine below by the requested evidence. A lost launch response goes through [launch recovery](#estimate-and-launch) using the original key. |
 
 ## Choose the engine

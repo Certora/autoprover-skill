@@ -2,24 +2,22 @@
 
 This repository is a marketplace of Certora agent skills under `plugins/`. Each plugin
 directory is self-contained, because an installed plugin is a copy of that directory.
-The `certora-autoprover` plugin includes two end-to-end verification skills.
+The `certora-autoprover` plugin provides one [E2E skill](plugins/certora-autoprover/skills/certora-autoprover/SKILL.md) for Solidity and Solana.
 
-- `certora-autoprover`, an end-to-end formal-verification flow for Solidity contracts using the
-  Certora Prover, in `plugins/certora-autoprover/skills/certora-autoprover/`. The rest of this
-  file is about it, and its paths are relative to that directory.
-- `certora-autoprover-solana`, the same flow for Solana programs, with CVLR rules and the
-  Certora Solana Prover, in `plugins/certora-autoprover/skills/certora-autoprover-solana/`.
-  Use it when the request is to verify a Solana or Anchor program. Its `SKILL.md` is the flow of
-  record; it reads its CVLR reference from the AutoProver commit it pins, not from this repository.
+- For Solidity, read the [CVL workflow](plugins/certora-autoprover/skills/certora-autoprover/solidity.md).
+- For Solana, read the [CVLR workflow](plugins/certora-autoprover/skills/certora-autoprover/solana/workflow.md).
+  Its toolchain generates CVLR reference material from the Solana AutoProver pin.
+
+Paths in the workflow notes below are relative to the E2E skill directory.
 
 The separately installable [`certora-autoprover-guided` skill](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md)
 covers interactive Solidity and Solana proofs and hosted runs. Use it when the user
-explicitly chooses the guided workflow. Route full system proofs to the chain’s E2E skill,
+explicitly chooses the guided workflow. Route full system proofs to `certora-autoprover`,
 including when the request starts in Guided.
 
 The [Guided Runs API reference](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/runs-api.md)
-is the source for both plugins. When editing it, copy the updated file to the Solidity
-E2E skill at `plugins/certora-autoprover/skills/certora-autoprover/references/runs-api.md`.
+is the source for both plugins. When editing it, copy the updated file to the E2E skill at
+`plugins/certora-autoprover/skills/certora-autoprover/references/runs-api.md`.
 Each plugin includes a regular copy, and CI checks that the two files are identical.
 
 If your agent loads `SKILL.md` files on its own, you do not need this file: read the `SKILL.md`
@@ -27,15 +25,14 @@ of the skill the request is for instead.
 
 ## When it applies
 
-Use it when the request is to formally verify a Solidity contract, prove properties about one,
-or produce and check CVL specs, rules or invariants with the prover: "formally verify
-src/Vault.sol:Vault", "come up with properties for this contract and prove them", "audit
-contract X with the prover", "write a Certora spec for X and run it".
+Use the E2E skill to verify a Solidity contract or Solana program, derive properties from a
+project, or write and check rules and invariants with the Certora Prover. Prompts can name a
+Solidity contract such as `src/Vault.sol:Vault` or a Solana program such as `programs/vault`.
 
 ## What to read
 
-`SKILL.md` is the flow of record: phases 0-7. Read it in full before acting. It names nine
-references. Read each when its phase needs it.
+Read `SKILL.md` to select the workflow, then read the selected workflow in full before acting.
+Each workflow links the references needed for its phases. The following references support Solidity.
 
 - `references/autosetup.md`, `certora-autosetup` invocation, outputs, failure modes
 - `references/property-generation.md`, launching the hosted property generator and assigning its properties to components
@@ -47,8 +44,8 @@ references. Read each when its phase needs it.
 - `references/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
 - `references/runs-api.md`, the shared Runs API guide for credentials, estimates, approvals, launches, monitoring and results
 
-`evals/evals.json` is a dev-time eval set for working on the skill, not part of running it.
-Two of its three evals submit real cloud prover jobs and cost money.
+Solidity and Solana development evaluations live in `evals/evals.json` and
+`solana/evals/evals.json`, respectively. Some cases submit paid cloud Prover jobs.
 
 ## What the flow needs from you
 
@@ -64,9 +61,9 @@ Two of its three evals submit real cloud prover jobs and cost money.
   the spec, the contract and the recorded prover status from disk rather than from memory. A
   second session is the stronger separation where you can get one.
 
-## Environment
+## Solidity environment
 
-The flow opens by checking the machine: `certoraRun`, `certora-autosetup`, `CERTORAKEY`,
+The Solidity workflow opens by checking the machine: `certoraRun`, `certora-autosetup`, `CERTORAKEY`,
 Java 19 or newer, and a compiler manager. It stops with a specific message if one is missing.
 When a tool is missing, it says what it will install and asks before it installs it.
 

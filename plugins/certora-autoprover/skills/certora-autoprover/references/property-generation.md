@@ -53,11 +53,11 @@ Record the provenance in `certora/propgen/assignment.json`, one entry per genera
 [{"title": "<title>", "rank": 1, "generator_component": "<its component>", "component": "<Phase 2 component>", "dropped": null}]
 ```
 
-Write every generated property, dropped ones included, into its component's `<slug>.property-suite.json` with `"source": "property_generator"` (SKILL.md, Phase 4); the rank and the drop reasons stay in `assignment.json`. When the prover budget is short in Phase 6, spend it on the properties with the smallest rank numbers first. Phase 7 states which properties came from the generator and which from the local round.
+Write every generated property, dropped ones included, into its component's `<slug>.property-suite.json` with `"source": "property_generator"` (solidity.md, Phase 4); the rank and the drop reasons stay in `assignment.json`. When the prover budget is short in Phase 6, spend it on the properties with the smallest rank numbers first. Phase 7 states which properties came from the generator and which from the local round.
 
 ### In targeted-property mode
 
-When the user supplied specific properties (SKILL.md, Phase 4 *User-specified properties*), still read `certora/propgen/property_set.json`, but use it to **sharpen** the user's claims rather than to replace their scope:
+When the user supplied specific properties (solidity.md, Phase 4 *User-specified properties*), still read `certora/propgen/property_set.json`, but use it to **sharpen** the user's claims rather than to replace their scope:
 
 - Find every generated property that touches the same entry points, state variables or actors as a user claim. Use its details — edge cases, rounding direction, multi-step sequences, missing revert or reachability checks, other writers of the same state — to draft the refined formalism you present to the user for confirmation.
 - If the generated set surfaces closely related companion properties that go beyond what the user asked, list them separately as optional suggestions during the confirmation step. Never add them silently.

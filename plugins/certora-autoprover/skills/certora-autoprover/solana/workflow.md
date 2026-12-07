@@ -1,22 +1,15 @@
----
-name: certora-autoprover-solana
-description: End-to-end formal verification of a Solana program with the Certora Solana Prover. Given an Anchor, Pinocchio, jiminy or solana-program crate, this skill analyzes the program's instructions and accounts, scaffolds a CVLR harness into the crate behind a cargo feature, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification — ending with a verification report. Use this whenever the user wants to formally verify a Solana program, prove properties about an Anchor program, or write and check CVLR rules — e.g. "formally verify programs/vault", "come up with properties for this Solana program and prove them", "write CVLR rules for the deposit instruction". Also use it when the user asks to "audit this Solana program with the prover" or wants machine-checked guarantees rather than a manual review.
-license: GPL-3.0-only
-compatibility: >-
-  Requires uv, rustup and a C compiler; the skill checks for and, with the user's go-ahead,
-  installs the pinned Rust toolchain, cargo certora-sbf, the Solana platform tools and rustfilt.
-  Needs a CERTORAKEY for the Certora cloud prover and network access to prover.certora.com,
-  crates.io, github.com and docs.certora.com. No model API key is needed.
-metadata:
-  version: "0.2.3"
-  author: certora
----
-
-# certora-autoprover-solana
+# Solana E2E verification
 
 Formally verify a Solana program end-to-end: understand the program, set up the prover, decide *what* should be true, express it as CVLR rules, and let the prover check it — iterating on failures until every claim is either proven, exposed as a real bug, or explicitly retired with a reason.
 
 For a new end-to-end system proof, follow this workflow to generate CVLR rules and check them with direct Prover jobs.
+
+## Requirements
+
+Requires uv, rustup and a C compiler; the skill checks for and, with the user's go-ahead, installs
+the pinned Rust toolchain, cargo certora-sbf, the Solana platform tools and rustfilt. Needs a
+CERTORAKEY for the Certora cloud prover and network access to prover.certora.com, crates.io,
+github.com and docs.certora.com. No model API key is needed.
 
 ## Background: how Certora verifies a Solana program
 
@@ -80,7 +73,7 @@ Create the artifact directories up front: `mkdir -p certora/analysis certora/pro
 
 Fail fast with a specific message rather than improvising around a broken environment.
 
-- **`certora-cvlr`.** It is a command of the `ai-composer` package (https://github.com/Certora/AutoProver), which is not on PyPI. The commit is pinned because this skill names its subcommands and flags: it is the single line in `AUTOPROVER_REF.txt`, the file beside this one. Run it through `uvx`, never `uv tool install`: the Solidity skill in this marketplace installs the same package as a tool at its own pin, and two installs at two pins would replace each other. `uv` must already be on PATH; if it is not, stop and point the user at https://docs.astral.sh/uv/getting-started/installation/. Never download and run an installer yourself.
+- **`certora-cvlr`.** It is a command of the `ai-composer` package (https://github.com/Certora/AutoProver), which is not on PyPI. The commit is pinned because this skill names its subcommands and flags: it is the single line in `AUTOPROVER_REF.txt`, the file beside this one. Run it through `uvx`, never `uv tool install`: the Solidity workflow installs the same package as a tool at its own pin, and two installs at two pins would replace each other. `uv` must already be on PATH; if it is not, stop and point the user at https://docs.astral.sh/uv/getting-started/installation/. Never download and run an installer yourself.
 
   Write a wrapper once, from the project root, substituting the pin for `<ref>`, and call it for every command below:
 

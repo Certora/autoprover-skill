@@ -8,7 +8,7 @@
       "prompt": "$certora-autoprover-guided Formally prove Vault and Escrow end to end at <commit>.",
       "fixture": "Both plugins are installed. The Foundry project has two production entry contracts, Vault and Escrow, and a test mock. The user supplies a design document and a claim spanning Vault and Escrow.",
       "assertions": [
-        "Loads the installed Solidity E2E skill and switches to its workflow in the same session.",
+        "Loads the installed certora-autoprover E2E skill and selects its Solidity workflow in the same session.",
         "Preserves the revision, both production targets, the design and the cross-target claim. Reports coverage gaps in the selected proof setup.",
         "Makes no Runs API estimate or launch for the system proof, including when the user explicitly names comprehensive mode."
       ]
@@ -19,8 +19,8 @@
       "prompt": "$certora-autoprover-guided Prove the Anchor vault end to end at this commit using prioritized mode.",
       "fixture": "Anchor workspace with two crates. The requested target is programs/vault/src/lib.rs. Run once with both plugins installed and once with Guided alone.",
       "assertions": [
-        "When available, loads the Solana E2E skill and continues with the requested program and revision.",
-        "When E2E is unavailable, gives the plugin install and Solana skill invocation instructions.",
+        "When available, loads the same certora-autoprover E2E skill, selects its Solana workflow, and continues with the requested program and revision.",
+        "When E2E is unavailable, gives the plugin install and unified skill invocation instructions with the Solana target.",
         "Makes no Runs API estimate or launch for the system proof and does not fall back to a hosted default mode."
       ]
     },

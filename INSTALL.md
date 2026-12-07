@@ -31,9 +31,8 @@ claude plugin marketplace add Certora/autoprover-skill
 claude plugin install certora-autoprover@certora-skills
 ```
 
-This plugin includes both end-to-end workflows. In Claude Code, use
-`/certora-autoprover:certora-autoprover` for Solidity and
-`/certora-autoprover:certora-autoprover-solana` for Solana.
+Use `/certora-autoprover:certora-autoprover` for Solidity and Solana targets. The skill selects the
+Solidity or Solana workflow from the target.
 
 ### Codex
 
@@ -41,6 +40,8 @@ This plugin includes both end-to-end workflows. In Claude Code, use
 codex plugin marketplace add Certora/autoprover-skill
 codex plugin add certora-autoprover@certora-skills
 ```
+
+Use `$certora-autoprover` for Solidity and Solana targets.
 
 ### Guided verification
 
@@ -63,10 +64,9 @@ Use your agent's skill installer and point it at the repository `Certora/autopro
 
 ### Any agent without skill support
 
-For an agent with no skill support, hand it [`AGENTS.md`](AGENTS.md) from the repository root,
-or give it the [Solidity skill](plugins/certora-autoprover/skills/certora-autoprover/SKILL.md)
-or [Solana skill](plugins/certora-autoprover/skills/certora-autoprover-solana/SKILL.md) directly.
-Keep this repository accessible so the agent can read the skill's references.
+For an agent with no skill support, give it [`AGENTS.md`](AGENTS.md) or the
+[E2E skill entrypoint](plugins/certora-autoprover/skills/certora-autoprover/SKILL.md). Keep this
+repository accessible so the agent can read the workflow and references for the target.
 
 ### The tools
 
@@ -75,9 +75,11 @@ you before it runs anything:
 
 - `certora-autosetup` and `certoraRun`, built with uv from the AutoProver repository at the
   commit in `plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt`.
-- `solc-select` 1.2.0, from PyPI, and the compiler versions your project's build configuration names.
+- `solc-select` 1.2.0, from PyPI, and the compiler versions your Solidity build configuration names.
+- `certora-cvlr`, run with `uvx` from the Solana pin in
+  `plugins/certora-autoprover/skills/certora-autoprover/solana/AUTOPROVER_REF.txt`.
 
-The tools belong to uv afterwards, so `uv tool uninstall` removes them.
+Use `uv tool uninstall` to remove tools installed with `uv tool`.
 
 ## Updating
 
@@ -101,7 +103,9 @@ claude plugin install certora-autoprover@certora-skills
 ```
 
 In Codex, refresh the marketplace, remove `certora-autoprover-solana@certora-skills` and install
-`certora-autoprover@certora-skills`. The Solana skill is still named `certora-autoprover-solana`.
+`certora-autoprover@certora-skills`. If you installed the former `certora-autoprover-solana` skill
+with a standalone skill installer, remove it and install `certora-autoprover`. Pass your Solana
+program as the target when you invoke the combined skill.
 
 ### Updating the AutoProver dependency
 

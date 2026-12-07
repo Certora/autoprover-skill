@@ -31,7 +31,7 @@ Never hand-roll a conf — start from the autosetup base (`certora/confs/<Main>.
 
 Each job can take up to 30 minutes (`"global_timeout": 1800` caps it), longer than a single foreground command should hold your session. Aim for far less: see *Keep each run under about 30 minutes* below.
 
-With `wait_for_results: none`, certoraRun compiles the part locally, uploads it, prints the job link and exits; the job runs in the cloud. Submit the parts one after another, never all at once: each certoraRun runs a local Java compile, and dozens of them at the same time exhaust the machine's memory. The commands below take every `certora/confs/<slug>-p*.conf` as a part of this run, so write each run's confs fresh: delete the component's old part confs first (`rm -f certora/confs/<slug>-p*.conf`), or a part left from an earlier, larger split is submitted again. A rule-filtered run is a single part, `<slug>-p1.conf`. Every run is submitted this way, a re-run after a fix included. First check that the parts fit the run's prover budget (SKILL.md, *Prover budget*): `"$(uv tool dir)"/ai-composer/bin/prover-cli --budget --budget-file certora/logs/budget.json --more-jobs <K>`, with `<K>` the number of parts, exits with code 3 when they do not. If they do not fit, do not submit. Then start the submission detached, with each part's output in its own log, never as certoraRun calls in the foreground:
+With `wait_for_results: none`, certoraRun compiles the part locally, uploads it, prints the job link and exits; the job runs in the cloud. Submit the parts one after another, never all at once: each certoraRun runs a local Java compile, and dozens of them at the same time exhaust the machine's memory. The commands below take every `certora/confs/<slug>-p*.conf` as a part of this run, so write each run's confs fresh: delete the component's old part confs first (`rm -f certora/confs/<slug>-p*.conf`), or a part left from an earlier, larger split is submitted again. A rule-filtered run is a single part, `<slug>-p1.conf`. Every run is submitted this way, a re-run after a fix included. First check that the parts fit the run's prover budget (solidity.md, *Prover budget*): `"$(uv tool dir)"/ai-composer/bin/prover-cli --budget --budget-file certora/logs/budget.json --more-jobs <K>`, with `<K>` the number of parts, exits with code 3 when they do not. If they do not fit, do not submit. Then start the submission detached, with each part's output in its own log, never as certoraRun calls in the foreground:
 
 ```bash
 cd <project_root>
@@ -39,13 +39,13 @@ nohup sh -c 'for c in certora/confs/<slug>-p*.conf; do certoraRun "$c" --group_i
 echo $! > certora/logs/<slug>_run<N>.pid
 ```
 
-Give every submission a new `<N>`, so no log is overwritten. `<group_id>` is the run's group id from `certora/logs/budget.json`; the budget is counted over that group (SKILL.md, *Prover budget*).
+Give every submission a new `<N>`, so no log is overwritten. `<group_id>` is the run's group id from `certora/logs/budget.json`; the budget is counted over that group (solidity.md, *Prover budget*).
 
 ### Waiting for a run
 
 Wait in the foreground, in two steps, each a bounded call repeated until it ends.
 
-1. **Until every part is submitted.** Wait for the submission (`<name>` is `<slug>_run<N>`) with the bounded loop in SKILL.md (*Inputs, artifacts, resume*), until it prints `ENDED`. Then read each part's job link from its log:
+1. **Until every part is submitted.** Wait for the submission (`<name>` is `<slug>_run<N>`) with the bounded loop in solidity.md (*Inputs, artifacts, resume*), until it prints `ENDED`. Then read each part's job link from its log:
 
    ```bash
    cd <project_root>
@@ -184,7 +184,7 @@ A model is sound for rules of both kinds only when it is exact; otherwise write 
 
 ## The generator's inner loop
 
-This is the write↔prove loop the generator role runs on its own component (judging is a separate step that happens after generation — see SKILL.md Phase 6; the generator never judges its own spec in the same pass, and in sequential mode judging is a deliberate fresh-context re-read of the files on disk):
+This is the write↔prove loop the generator role runs on its own component (judging is a separate step that happens after generation — see solidity.md Phase 6; the generator never judges its own spec in the same pass, and in sequential mode judging is a deliberate fresh-context re-read of the files on disk):
 
 1. Edit spec → typecheck-only run → full (or rule-filtered) run.
 2. Analyze every non-verified rule per the table; apply the fix; re-run. Iterate prover-only through tight counterexample-fix cycles.

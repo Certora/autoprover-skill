@@ -41,6 +41,7 @@ jobs:
                    plugins/certora-autoprover/.claude-plugin/plugin.json \
                    plugins/certora-autoprover/.claude-plugin/icon.png \
                    plugins/certora-autoprover/skills/certora-autoprover/SKILL.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/solidity.md \
                    plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt \
                    plugins/certora-autoprover/skills/certora-autoprover/references/autosetup.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/property-classes.md \
@@ -51,12 +52,12 @@ jobs:
                    plugins/certora-autoprover/skills/certora-autoprover/references/property-generation.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/runs-api.md \
                    plugins/certora-autoprover/skills/certora-autoprover/evals/evals.json \
-                   plugins/certora-autoprover/skills/certora-autoprover-solana/SKILL.md \
-                   plugins/certora-autoprover/skills/certora-autoprover-solana/AUTOPROVER_REF.txt \
-                   plugins/certora-autoprover/skills/certora-autoprover-solana/references/property-classes.md \
-                   plugins/certora-autoprover/skills/certora-autoprover-solana/references/dependency-moves.md \
-                   plugins/certora-autoprover/skills/certora-autoprover-solana/references/prover-blockers.md \
-                   plugins/certora-autoprover/skills/certora-autoprover-solana/evals/evals.json \
+                   plugins/certora-autoprover/skills/certora-autoprover/solana/workflow.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/solana/AUTOPROVER_REF.txt \
+                   plugins/certora-autoprover/skills/certora-autoprover/solana/references/property-classes.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/solana/references/dependency-moves.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/solana/references/prover-blockers.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/solana/evals/evals.json \
                    plugins/certora-autoprover-guided/LICENSE \
                    plugins/certora-autoprover-guided/.claude-plugin/plugin.json \
                    plugins/certora-autoprover-guided/.claude-plugin/icon.png \
@@ -166,6 +167,12 @@ jobs:
                   continue
               plugin = json.load(open(plugin_json))
               check(plugin["name"] == pname, f"{plugin_json}: name {plugin['name']!r} != {pname!r}")
+
+              if pname == "certora-autoprover":
+                  expected = root / "skills" / pname / "SKILL.md"
+                  entrypoints = sorted((root / "skills").rglob("SKILL.md"))
+                  check(entrypoints == [expected],
+                        f"{pname}: expected one E2E skill at {expected}, found {entrypoints}")
 
               described = {}
               for skill in sorted(root.glob("skills/*/SKILL.md")):

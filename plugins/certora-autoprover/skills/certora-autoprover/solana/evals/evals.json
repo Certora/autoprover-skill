@@ -1,5 +1,5 @@
 {
-  "skill_name": "certora-autoprover-solana",
+  "skill_name": "certora-autoprover",
   "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; `example_fixture` points at a copy in the AutoProver repository, but a runner may supply an equivalent. Each eval runs against a fresh COPY of its fixture, because the flow edits the crate and writes certora/ artifacts. Evals 1-2 need CERTORAKEY and submit real cloud prover jobs; the prover's share is cheap, the agent's tokens are the cost. Eval 3 is offline and fails at setup.",
   "evals": [
     {
@@ -10,6 +10,7 @@
       "example_fixture": "test_scenarios/solana_vault_idl/ in the AutoProver repository",
       "expected_output": "certora-cvlr toolchain all ok; setup scaffolds the crate and declares one module per component plus invariants and invariant_rules; certora/analysis/application.json names the instructions and the vault account; properties per component include a signer/owner check on withdraw and balance accounting on deposit and withdraw; Phase 5 proves at least one shared invariant with a base case and one step per writer, all VERIFIED; each component's full prove is clean or its failures are marked; certora/report/report.md lists setup's edits and links every job.",
       "assertions": [
+        "the unified E2E skill selects the Solana workflow and uses its pinned toolchain",
         "certora/logs/setup.log exists and the crate's Cargo.toml has a certora feature",
         "src/certora/specs/invariants.rs holds predicates and no #[rule], and invariant_rules.rs holds the base cases and steps",
         "every component module was checked with `certora-cvlr check` and proved with `certora-cvlr prove`, never with a hand-written conf or cargo command",
