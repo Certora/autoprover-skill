@@ -15,7 +15,7 @@
       "source": "./plugins/certora-autoprover",
       "displayName": "Certora AutoProver",
       "description": "End-to-end formal verification of Solidity contracts and Solana programs with Certora. Analyze a project, derive security properties, write CVL or CVLR rules, and run the prover to produce a verification report.",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "author": {
         "name": "Certora Ltd."
       },
@@ -29,6 +29,28 @@
         "cvl",
         "smart-contracts",
         "solana",
+        "cvlr"
+      ]
+    },
+    {
+      "name": "certora-autoprover-guided",
+      "source": "./plugins/certora-autoprover-guided",
+      "displayName": "Certora AutoProver Guided",
+      "description": "Guide an interactive Certora proof for Solidity or Solana. Turn a specific property into CVL or CVLR, or estimate and monitor a hosted run with manual approval.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Certora Ltd."
+      },
+      "homepage": "https://www.certora.com",
+      "repository": "https://github.com/Certora/autoprover-skill",
+      "license": "GPL-3.0-only",
+      "keywords": [
+        "formal-verification",
+        "certora",
+        "solidity",
+        "cvl",
+        "solana",
+        "anchor",
         "cvlr"
       ]
     }

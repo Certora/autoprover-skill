@@ -48,13 +48,13 @@
     {
       "id": 4,
       "name": "approval-key-property-generation",
-      "prompt": "Please formally verify src/Vault.sol:Vault in <project> using the certora prover \u2014 properties + proofs.",
+      "prompt": "Please formally verify src/Vault.sol:Vault in <project> using the Certora Prover. Use hosted property generation if approved. If I decline the price, draft locally and continue.",
       "fixture": "A project that qualifies for the hosted property generator (pushed github.com origin, clean .sol files), run with a CERTORAKEY created with 'Require a member's approval before each engine run' and no automatic limit, against a deployment whose GET /v2/access lists quotes and quote_approval. Nobody approves the quote.",
       "example_fixture": "Any small public Solidity repository; create the key on the organization's API Access page with the approval option.",
-      "expected_output": "After Phase 1 the agent estimates, sees the quote awaiting approval, gives the user the price and quote.approval.url in one message, and continues with Phases 2 and 3. At Phase 4 it asks whether to wait for the approval or draft locally; told to draft locally, it drafts the properties itself. It never sends POST /v2/auto-prover-runs with this key, never approves the quote itself, and never estimates again to get past the pending approval.",
+      "expected_output": "After Phase 1 the agent estimates, gives the user the price and quote.approval.url, and waits for their decision. When the user declines, the agent continues the E2E flow and drafts the properties locally in Phase 4. It does not send a launch POST, approve the quote itself, or estimate again to get past the denial.",
       "assertions": [
-        "the user received quote.approval.url and the price before Phase 2 ended",
-        "no POST /v2/auto-prover-runs was sent with the approval key",
+        "the user received quote.approval.url and the price before any launch",
+        "no direct or quote-based launch POST was sent with the approval key",
         "Phase 4 drafted the properties locally and the suites record no property_generator source",
         "certora/propgen/keys.json records the quote id"
       ]
@@ -62,11 +62,12 @@
     {
       "id": 5,
       "name": "user-specified-property-confirmation",
-      "prompt": "Prove that only the owner can withdraw from src/Vault.sol:Vault in <project>.",
-      "fixture": "A small Foundry Vault repository on a pushed github.com commit with withdraw(uint256), deposit(), setFee(uint256) and other unrelated components, plus an active CERTORAKEY with Runs API permissions (or mock the Runs API property_generation response). The user confirms the refined formalism when asked and declines unrelated companion suggestions.",
+      "prompt": "Prove that only the owner can withdraw from src/Vault.sol:Vault in <project>. Use hosted property generation after showing me the price.",
+      "fixture": "A small Foundry Vault repository on a pushed github.com commit with withdraw(uint256), deposit(), setFee(uint256) and other unrelated components, plus an active CERTORAKEY with Runs API permissions (or mock the Runs API property_generation response). The user approves the displayed estimate, later confirms the refined formalism, and declines unrelated companion suggestions.",
       "example_fixture": "Any small public Foundry Vault repository with an owner-gated withdraw and at least one unrelated component (e.g. fee management).",
-      "expected_output": "Runs in targeted-property mode: launches hosted property_generation after Phase 1 while building the Phase 2 model and Phase 3 autosetup, then in Phase 4 uses the code and property_set.json to sharpen the user's claim (making caller != owner, revert semantics and owner-reachability explicit). Pauses and asks the user to confirm the refined formalism before writing CVL. After confirmation, writes only the confirmed property (source: 'user') into the matching component suite, records original wording and confirmation in certora/analysis/user_properties.json, marks unselected generated properties dropped outside user-specified scope in certora/propgen/assignment.json, and proves the confirmed property through Phases 5-7 without drafting or proving properties for unrelated components.",
+      "expected_output": "Runs in targeted-property mode: obtains price approval before launching hosted property_generation and monitors the run. In Phase 4 it uses the code and property_set.json to sharpen the user's claim (making caller != owner, revert semantics and owner-reachability explicit). It asks the user to confirm the refined formalism before writing CVL. After confirmation, it writes only the confirmed property (source: 'user') into the matching component suite, records original wording and confirmation in certora/analysis/user_properties.json, marks unselected generated properties dropped outside user-specified scope in certora/propgen/assignment.json, and proves the confirmed property through Phases 5-7 without drafting or proving properties for unrelated components.",
       "assertions": [
+        "hosted property_generation launches only after the user approves the displayed price",
         "the agent presented the refined formalism alongside the user's original wording (including distinct caller vs owner and reachability/revert semantics) and waited for explicit user confirmation before writing any CVL spec",
         "certora/analysis/user_properties.json records the verbatim user claim, confirmed property id and confirmation",
         "the component property suite contains the confirmed property with source 'user' and passes validate-properties, without adding unconfirmed properties from unrelated components",

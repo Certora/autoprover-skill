@@ -9,11 +9,10 @@ compatibility: >-
   pins, which the skill installs with solc-select, plus forge or node to read the project's
   build plan. No Anthropic key is
   needed: autosetup runs with --skip-llm, and the variable it checks at import takes a
-  placeholder. For the hosted property generator, which Phase 4 uses by default when the
-  project is a pushed GitHub commit and the organization's balance covers it, and the hosted Timeout Resolver the skill can fall back
-  on, the same key needs the Runs API permissions, and network access to app.certora.com.
+  placeholder. Optional hosted property generation and Timeout Resolver need an organization
+  key with Runs API permissions, access to app.certora.com, and explicit price approval.
 metadata:
-  version: "0.12.0"
+  version: "0.13.0"
   author: certora
 ---
 
@@ -90,7 +89,7 @@ Never block a single command on a whole run, and never re-run one just to see mo
 
 `ENDED` means certoraRun exited, not that the job ended: check the job on the server (`references/prover-loop.md`, *Checking a job on the server*) before you read results. The Phase 6 prover runs are submitted without waiting and waited on through the server instead (`references/prover-loop.md`, *Running*).
 
-**Never wait through a background monitor, a watcher script, a timer, or a turn that ends in the hope that a notice wakes you.** In real runs those wake-ups did not come, and finished jobs sat unread for hours. You may start the command with your agent's own background-execution facility, but the wait is always this foreground loop. `references/prover-loop.md` (*Waiting for a run*) has the rules for sub-agents and the orchestrator, and how to read a job's state on the server.
+**Wait for AutoSetup and direct Prover jobs in the foreground.** A completion notice alone can leave a finished job unread. [Waiting for a Prover job](references/prover-loop.md#waiting-for-a-run) covers sub-agents, the orchestrator, and server-side job status. For hosted property generation and Timeout Resolver runs, use the [Runs API monitoring procedure](references/runs-api.md#follow-each-hosted-run).
 
 ## Phase 0 — Preflight
 
@@ -131,13 +130,13 @@ This skill is standalone: it needs nothing beyond the tools below. Fail fast wit
   Two machine facts that belong here rather than in Phase 3. solc-select moves its whole store into an active virtualenv, so every `solc-select` command in this flow runs under `env -u VIRTUAL_ENV`. And no directory holding a compiler may contain a space: certoraRun builds the compiler command as one string and splits it on whitespace.
 
 - The main contract file exists, declares the named contract, and it is a concrete `contract` (not `abstract`/`interface` — the setup rejects those).
-- Optional: the key in `CERTORAKEY` also carries the Runs API permissions. The hosted property generator needs `runs:create` and `runs:read` (`references/property-generation.md`), and the Timeout Resolver needs those two plus `runs:cancel` and `artifacts:read` (`references/timeout-resolver.md`). Their absence blocks nothing here: Phase 4 then drafts the properties itself, and Phase 6 uses the resolver only when a rule times out and the manual fixes are exhausted. Note what is missing, and if a timeout later calls for the resolver, ask the user for a key that has them.
+- Optional: [check Runs API access](references/runs-api.md) before using hosted property generation or Timeout Resolver. The resolver also needs artifact access. Phase 4 can draft locally when hosted property generation is unavailable, and Phase 6 can continue with manual proof fixes when the resolver is unavailable.
 
 ## Phase 1 — Design document (optional but valuable)
 
 If the user supplied a doc, use it. Otherwise spend a few minutes looking for one: shortlist by name/location (`docs/`, files named design/spec/architecture/whitepaper, top-level `*.md`, READMEs near the contract), then judge by content. A doc qualifies if it describes **intended behavior**: architecture/component breakdown, natural-language descriptions of inter-contract interactions, invariants ("total supply equals sum of balances"), accounting formulas, access-control rules, threat model. Build/deploy instructions, usage docs, changelogs, and generic READMEs do NOT qualify — never pass one off as a design doc. Proceeding without a doc is fine; say so and derive intent from the code.
 
-**Then launch the hosted property generator** when the project qualifies, as `references/property-generation.md` describes: a GitHub commit that the service can read, with no uncommitted `.sol` change, and a key with the scopes it needs. Launch it without asking when the estimate says the balance covers it, and tell the user in one line. Do not wait for it: it runs while Phases 2 and 3 do, and Phase 4 reads its result. This applies in targeted-property mode too: Phase 4 uses the generated property set to sharpen the user's claims (surfacing exact edge cases, rounding directions and closely related companion properties) rather than replacing the user's scope. When something blocks it, tell the user what would fix it and let them fix it, unless the request said to work without asking; otherwise Phase 4 drafts or refines the properties locally (`references/property-generation.md`, *When something blocks it*).
+**Choose how to draft properties.** [Property generation](references/property-generation.md) covers when the optional hosted generator can read the project and how to carry its result into Phase 4. Use the shared [choice and approval procedure](references/runs-api.md#property-generation) before a hosted run. If a hosted run starts, monitor it as instructed in the shared guide. When a confirmed background monitor can keep it covered, continue with Phases 2 and 3 while it runs. The local E2E flow writes and proves the rules in either case. In targeted-property mode, Phase 4 uses a generated set to sharpen the user's claims and proposes any related properties separately.
 
 ## Phase 2 — Component analysis
 
@@ -255,7 +254,7 @@ If autosetup fails, read the log tail and fix the underlying issue (a solc versi
 
 **When the user supplied specific properties**, follow *User-specified properties* below (skipping full-contract drafting in targeted-property mode, or combining it with the component rounds below when the user asked for full verification plus specific claims).
 
-**When the hosted property generator was launched in Phase 1**, wait for it here and read its property set (`references/property-generation.md`, *Waiting* and *Reading the property set*). In full mode, its properties are the first round for each component: assign them to the Phase 2 components, then run one round of your own per component against the rules below. When it was not launched or ended without a property set, draft every round yourself.
+**When the hosted property generator was launched in Phase 1**, finish monitoring it if needed and [read its property set](references/property-generation.md#reading-the-property-set). In full mode, its properties are the first round for each component. Assign them to the Phase 2 components, then run one round of your own per component against the rules below. When it was not launched or ended without a property set, draft every round yourself.
 
 ### User-specified properties
 
@@ -334,7 +333,7 @@ How you execute those roles depends on what your agent can do:
 
 The loop, the artifacts, the ownership rule for invariant files, the round cap and the completion gate are identical in both modes; only how each pass is run differs.
 
-**Cloud jobs in parallel mode.** A sub-agent that has submitted a prover job or a Timeout Resolver run never ends its turn while that job runs. For a prover job it waits in the foreground loop of `references/prover-loop.md` (*Waiting for a run*) until every part's job has ended on the server. For a resolver run it waits in the foreground loop of `references/runs-api.md` (*Waiting*) until the run reaches `succeeded`, `failed` or `cancelled`. Then it reads the result. You, the orchestrator, never report a sub-agent as idle or still waiting on the strength of its silence. Check the state of its job on the server first: *Checking a job on the server* in `references/prover-loop.md` for a prover job, `GET <base>/v2/runs/<run_id>` for a resolver run. If the job has ended, resume the sub-agent and tell it which job ended.
+**Cloud jobs in parallel mode.** A sub-agent that submits a direct Prover job [waits in the foreground](references/prover-loop.md#waiting-for-a-run) until every part ends and reads its results. For a Timeout Resolver run, use the [Runs API monitoring procedure](references/runs-api.md#follow-each-hosted-run) and keep the run ID available to the orchestrator. Before reporting a quiet sub-agent as idle or still waiting, check the last saved resolver monitoring state or [check the direct Prover job on the server](references/prover-loop.md#checking-a-job-on-the-server). If the resolver monitor stopped, take over its saved state under the per-run lock. Resume a sub-agent that is still needed after its job ends.
 
 ### Invariant files: one owner each
 
@@ -433,6 +432,10 @@ When what is left of the run no longer covers one more job, nobody submits again
 ### Completion (per unit)
 
 Done means, for the spec that round produced: (a) the judge accepted it, (b) a full run (every part, from the same spec) shows every rule VERIFIED or explicitly expected-to-fail, where an expected-to-fail rule shows in that run the violation or the limitation it was marked for (a rule that ended ERROR, TIMEOUT or without a result, or whose only counterexample came from an earlier text, keeps the unit open: a finding is never closed on reading the code alone), (c) `property_rules` is total — every property mapped, or explicitly skipped with a justification the judge accepted — and `validate-properties` reports no error or warning for the unit's suite, with each property's tagged rules the ones `property_rules` maps it to, (d) for a component, every invariant its rules `requireInvariant` is VERIFIED in its owning unit's accepted, clean run, and the component's clean run in (b) used that same version of the invariant file. If the file changed after that run, re-run the component before it closes. And (e) when the spec imports `<Main>_difficulty_summaries.spec`, the `summary-soundness` unit has closed with every soundness rule VERIFIED. A soundness rule that ends otherwise reopens every component that imports the summaries: drop the summary it covers and re-run. Skips and expected failures are first-class outcomes, recorded with reasons — attempt every property before skipping any.
+
+### Act on each proof verdict
+
+Use the [prover loop](references/prover-loop.md#reading-results) to assess each rule's evidence. For a resolver result, [apply and verify it at the orchestrator's barrier](references/timeout-resolver.md#applying-a-resolution) before using it for the [completion gate](#completion-per-unit) or the report.
 
 ## Phase 7 — Report
 

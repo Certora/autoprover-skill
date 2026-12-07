@@ -10,15 +10,16 @@ reachable state, not just the cases a test or fuzzer tries. Each property comes 
 flagged as a suspected bug with a concrete counterexample, or reported as unresolved or skipped,
 with a reason. No formal-verification expertise needed.
 
-| Skill | For | Rules written in |
+| E2E skill | For | Rules written in |
 |---|---|---|
 | `certora-autoprover` | a Solidity contract | [CVL](https://docs.certora.com/en/latest/) |
 | `certora-autoprover-solana` | a Solana program, an Anchor, Pinocchio, jiminy or `solana-program` crate | [CVLR](https://docs.certora.com/en/latest/docs/solana/index.html), Rust inside your crate |
 
 <p align="center">
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.12.0-blue?style=flat" alt="version 0.12.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat" alt="E2E plugin version 0.13.0"></a>
   <a href="plugins/certora-autoprover/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.3-blue?style=flat" alt="Solana skill version 0.2.3"></a>
+  <a href="plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat" alt="Guided plugin version 0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
   <a href="https://github.com/Certora/autoprover-skill/stargazers"><img src="https://img.shields.io/github/stars/Certora/autoprover-skill?style=flat&logo=github&color=yellow" alt="GitHub stars"></a>
@@ -51,6 +52,14 @@ plugin. Point your agent at your project and optionally at a design document.
 Or ask for a specific property directly — the skill sharpens it into a precise formalism, asks you to confirm it, and proves it:
 
 > Use certora-autoprover on `src/Vault.sol:Vault` to prove that only the owner can withdraw funds.
+
+## Guided verification
+
+Choose `certora-autoprover-guided` to work through a specific property in Solidity or
+Solana, or to estimate and monitor a hosted run with manual approval. The skill is
+invoked explicitly and can be installed alongside the E2E plugin.
+
+[Install the guided plugin](INSTALL.md#guided-verification)
 
 ## Why formal verification
 
@@ -85,9 +94,8 @@ proven or a bug is found.
 1. **Analyze** the project: its components, entry points and the contracts it calls.
 2. **Set up** the prover: compilers, contract links, and summaries, which are equivalent models
    of library code the prover cannot handle as written.
-3. **Derive** security properties from the code and any design document. When the project is
-   a pushed GitHub commit, the hosted property generator drafts them, and the agent adds what it
-   missed.
+3. **Derive** security properties from the code and design. For an eligible Solidity target,
+   hosted property generation can supply candidates after price approval.
 4. **Formalize** them as Prover rules and invariants: CVL for Solidity, CVLR for Solana.
 5. **Prove** them. Each counterexample is checked: a mistake in the spec or setup is fixed, and
    a real violation is reported as a suspected bug.
@@ -120,8 +128,8 @@ nonlinear arithmetic and/or external dependencies. An interrupted run resumes wh
 
 **What does it cost?** No LLM key beyond your agent's own. The prover runs in the Certora cloud:
 2,000 free minutes per month, then paid; see [app.certora.com](https://app.certora.com). The
-hosted property generator is charged per run to your organization's balance. The skill uses it
-when the balance covers the estimate, and drafts the properties itself otherwise.
+hosted property generator is charged per run and starts after you approve its estimate.
+The E2E skill can also draft properties locally.
 
 **Where does my code go?** The prover runs in the Certora cloud, so each prover job uploads the
 code it verifies. The hosted property generator reads the commit from GitHub. Your dashboard on [app.certora.com](https://app.certora.com) shows every

@@ -12,6 +12,15 @@ The `certora-autoprover` plugin includes two end-to-end verification skills.
   Use it when the request is to verify a Solana or Anchor program. Its `SKILL.md` is the flow of
   record; it reads its CVLR reference from the AutoProver commit it pins, not from this repository.
 
+The separately installable [`certora-autoprover-guided` skill](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md)
+covers interactive Solidity and Solana proofs and hosted runs. Use it when the user
+explicitly chooses the guided workflow.
+
+The [Guided Runs API reference](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/runs-api.md)
+is the source for both plugins. When editing it, copy the updated file to the Solidity
+E2E skill at `plugins/certora-autoprover/skills/certora-autoprover/references/runs-api.md`.
+Each plugin includes a regular copy, and CI checks that the two files are identical.
+
 If your agent loads `SKILL.md` files on its own, you do not need this file: read the `SKILL.md`
 of the skill the request is for instead.
 
@@ -25,7 +34,7 @@ contract X with the prover", "write a Certora spec for X and run it".
 ## What to read
 
 `SKILL.md` is the flow of record: phases 0-7. Read it in full before acting. It names nine
-references, each read when its phase needs it:
+references. Read each when its phase needs it.
 
 - `references/autosetup.md`, `certora-autosetup` invocation, outputs, failure modes
 - `references/property-generation.md`, launching the hosted property generator and assigning its properties to components
@@ -35,7 +44,7 @@ references, each read when its phase needs it:
 - `references/prover-loop.md`, building confs, running `certoraRun`, reading results
 - `references/timeout-resolver.md`, handing a timed-out rule to the hosted Timeout Resolver and applying what it returns
 - `references/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
-- `references/runs-api.md`, the Certora Runs API rules both hosted services share: key, optional additions, errors, idempotency, quotes and approval keys, waiting, cost
+- `references/runs-api.md`, the shared Runs API guide for credentials, estimates, approvals, launches, monitoring and results
 
 `evals/evals.json` is a dev-time eval set for working on the skill, not part of running it.
 Two of its three evals submit real cloud prover jobs and cost money.

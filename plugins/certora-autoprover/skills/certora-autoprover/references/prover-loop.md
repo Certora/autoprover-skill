@@ -68,11 +68,13 @@ After every call that prints `RUNNING`, write a one-line progress note (elapsed 
 
 `--timeout` must stay under the timeout of the call that runs it. Shell tools often stop a call after 2 minutes by default, and some then move it to the background and promise a notice when it ends. That is the wake-up wait this section forbids. 90 seconds fits a 2-minute timeout. To wait longer per call, pass a longer timeout on every wait call and set `--timeout` about 2 minutes under it. Claude Code's shell tool, for example, defaults to 120 seconds and accepts up to `timeout: 600000` (10 minutes) per call, which fits `--timeout 480`. If you cannot set the timeout per call, keep 90.
 
-Do not wait any other way:
+For direct Prover jobs, keep the foreground wait active.
 
 - Do not start a background monitor, a watcher script, a scheduled check or a timer, and do not end your turn and expect a notice to wake you when the job ends. In real runs these wake-ups did not come, monitors expired, and the agent sat idle for hours after its job had finished.
-- **A sub-agent never ends its turn while it owns a running job.** A job here is a certoraRun job or a Timeout Resolver run. The sub-agent repeats the wait call until every part's job has ended, or until the resolver run reaches `succeeded`, `failed` or `cancelled` (`runs-api.md`, *Waiting*). It reads the result, and only then continues or hands over. A sub-agent that must stop early, for example at a usage limit, says in its last message which job it owns and the job's link or resolver run id.
-- The orchestrator does not take a quiet sub-agent as proof that its job is still running. Before it reports a sub-agent as idle or waiting, it checks the state of that sub-agent's job on the server: *Checking a job on the server* below for a certoraRun job, `GET <base>/v2/runs/<run_id>` for a resolver run. If the job has ended, it resumes the sub-agent and tells it which job ended.
+- **A sub-agent repeats the wait while it owns a running Prover job.** It reads the results once every part has ended. If a concrete blocker requires early handoff, identify each open job by its link.
+- Before reporting a quiet sub-agent as idle or waiting, the orchestrator [checks that job on the server](#checking-a-job-on-the-server). If it has ended, resume the sub-agent with that result.
+
+Monitor Timeout Resolver and other hosted runs through the [Runs API guide](runs-api.md#follow-each-hosted-run).
 
 certoraRun's own output holds the compile messages and the job link, not the verdicts. Take the verdicts from the results (method 2 below).
 

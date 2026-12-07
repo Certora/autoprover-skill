@@ -1,74 +1,27 @@
 # Generating the properties with the hosted property generator
 
-The hosted property generator is AutoProver's own property formulation, run as a service. Give it a repository, a commit and a main contract. It analyzes the contract, groups it into components, formulates invariants, safety properties and attack vectors, reviews them, and ranks them across the contract. It writes no specs and runs no prover jobs.
-
-You drive it through the Certora Runs API. `runs-api.md` holds what every Runs API service shares: the key, the optional additions a deployment serves, how the API answers, starting a run exactly once, approval keys, waiting, reading the result, and cost. This page says what is the generator's own.
-
-When the project qualifies, it is the default source of Phase 4's properties in full mode, and a precision aid for sharpening user-specified properties in targeted-property mode. When it cannot run, Phase 4 drafts or refines the properties locally. Neither path blocks the flow.
+The optional hosted property generator infers and ranks Solidity properties for a named contract at a GitHub commit. The E2E skill uses its output as input to local rule authoring and proof. Follow the [shared PropGen procedure](runs-api.md#property-generation) for choosing the API, pricing the run and obtaining approval.
 
 ## When the project qualifies
 
-The service clones the project from GitHub, so it sees a commit, not your working tree. Use it only when all of these hold:
-
-- The project root is inside a git repository whose `origin` remote is on `github.com`. Write `<repo>` for its `https://github.com/<owner>/<name>` form, without `.git`.
-- Write `<sha>` for the full `git rev-parse HEAD`. Whether GitHub has that commit is for the estimate to say (*Estimate*), since a shallow clone cannot tell.
-- `git status --porcelain` lists no change to a `.sol` file. Changes elsewhere do not matter.
-- The key in `CERTORAKEY` holds `runs:create` and `runs:read` (`runs-api.md`, *The key*). `runs:cancel` is useful, not needed.
+- Use the GitHub repository and exact revision the user supplied when they match the project being verified. Otherwise derive them from the project's `origin` remote and `git rev-parse HEAD`. If those are missing or ambiguous, clarify the source before sending it.
+- Check that the source, compiler settings and chosen design documents that affect the property set match the proposed revision. Draft locally when relevant inputs exist only in the working tree.
+- Use the repository root for the contract and committed document paths. Include the design document from Phase 1 when it is committed at that revision.
+- Confirm [API access](runs-api.md) and authorized repository access. The estimate can establish whether Certora can read the specified commit.
 
 ## When something blocks it
 
-A failed check above, a refused estimate (*Estimate*) and a refused launch (*Launching*) each name a cause the user can usually fix: commit and push the `.sol` changes, push the commit, create a key with the permissions, install the organization's Certora GitHub app on the repository, or top up the balance. Tell the user which one it is, and what would fix it. Then ask whether they want to fix it before you continue. When they have, run the checks and the estimate again. When they decline, or the request said to work without asking, draft the properties locally and continue. Do not push, commit or stash yourself.
+If the user chose hosted generation, give the reason it is blocked and the action that would fix it, such as pushing the target revision or installing the organization's Certora GitHub App. Offer local drafting for this run. Use the [shared price approval and recovery procedure](runs-api.md#price-approval) when the blocker concerns a quote, launch or balance.
 
-## Estimate
+## Launch and resume
 
-The estimate is free and holds nothing. `POST <base>/v2/auto-prover-runs/estimate`, as JSON, with the bearer token:
+Use the [shared estimate and launch procedure](runs-api.md#estimate-and-launch) for the chosen request. Persist the exact submitted body, the quote ID or durable idempotency key, and the approval record in `certora/propgen/keys.json`. Save the accepted run ID to `certora/propgen/run.json`. On resume, use the saved run ID or recover the original launch with the same record. If the record predates this version and has an ambiguous launch, use the saved endpoint, body and key or quote to recover it before considering any new run.
 
-```json
-{
-  "source": {
-    "repository_url": "<repo>",
-    "commit_sha": "<sha>",
-    "authentication": { "type": "public" }
-  },
-  "contract": { "path": "<relative/path/File.sol>", "name": "<ContractName>" },
-  "run_mode": "property_generation",
-  "client_reference": "<key>"
-}
-```
-
-`contract.path` is relative to the repository root, which is not always the project root. Add `"documents": { "design": "<path>" }` when Phase 1 found a design document that is committed at `<sha>`; the path is relative to the repository root and must be a Markdown (`.md`, `.markdown`) or PDF file. `<key>` is the idempotency key from *Launching*.
-
-Choose `authentication.type` before the first estimate, and send one estimate. Ask GitHub without credentials, `curl -s -o /dev/null -w '%{http_code}' https://api.github.com/repos/<owner>/<name>`: `200` means the repository is public, so the type is `public`; any other answer means `organization_github_app`, which reads a private repository through the organization's Certora GitHub app. A token the user saved in the web app does not reach the API.
-
-The reply holds `estimate.estimated_cost_usd`, `estimate.balance_usd`, `estimate.can_launch` and `estimate.estimate_quote_id`, and *(with `quotes`; see `runs-api.md`, Optional additions)* a `quote` for this body. The launch holds about twice the estimate on the organization's balance and refunds what the run does not use. If `can_launch` is true, launch without asking the user, and tell them in one line that the generator was launched, with the estimate, and that it runs while Phases 2 and 3 continue. A small contract takes minutes; a large one takes longer.
-
-*(with `quote_approval`)* When the key requires a member's approval (`runs-api.md`, *Approval keys*) and the quote is `awaiting_approval`, do not wait for the decision here. Give the user the price and `quote.approval.url` in one message, say that Phases 2 and 3 continue meanwhile, and launch at the start of Phase 4 (*Launching*). A quote the key's automatic limit approved is `ready`: launch it now, as above.
-
-Two answers block it (*When something blocks it*). `can_launch` false means the balance cannot cover the hold. A `422` with code `source_revision_not_found` means the service cannot read that commit with that type: the commit is not pushed, or the organization's Certora GitHub app is not installed on the repository. Do not retry with the other type.
-
-## Launching
-
-Launch exactly once, as `runs-api.md` (*Starting a run exactly once*) describes. Build the idempotency key from the input: `propgen-<name>-<sha>-<ContractName>`, where `<name>` is the repository name. It is at most 200 characters; shorten `<name>`, never `<sha>`. The same string is `client_reference`. Record the key and the exact body in `certora/propgen/keys.json` before the first send.
-
-*(with `quotes`)* Launch the estimate's quote, as `runs-api.md` (*Launching from a quote*) describes: `POST <base>/v2/quotes/<quote_id>/launch` with `{}` as the body. Record `quote.id` in `certora/propgen/keys.json` with the key and the body before the first send. On a resume, send the same launch call for the recorded quote.
-
-Without `quotes`: `POST <base>/v2/auto-prover-runs`, as JSON, with the bearer token, the header `Idempotency-Key: <key>`, the header `Estimate-Quote-Id: <estimate_quote_id>`, and the body of the estimate.
-
-*(with `quote_approval`)* For a key that requires approval, a quote still `awaiting_approval` at the start of Phase 4 is waited on, as `runs-api.md` (*Approval keys*) describes. Ask the user first whether to wait for the approval or to draft the properties locally. When the request said to work without asking, draft locally. A `denied` or `expired` quote blocks it (*When something blocks it*). Do not estimate again to get past a denial.
-
-The reply is `202` with a `run` object. Write `run.id` to `certora/propgen/run.json`. A `402 insufficient_balance` blocks it (*When something blocks it*). A `409 idempotency_conflict` means an earlier skill run launched the generator on the same commit and contract with another body, a different design document for one: list the runs for that `client_reference`, and use the run that exists. To find a run that exists, read `GET <base>/v2/runs?run_type=auto_prover&client_reference=<key>`.
-
-Launch right after Phase 1, so the run overlaps Phases 2 and 3. Do not wait for it there.
-
-## Waiting
-
-When Phase 4 starts, wait for the run in the foreground, as `runs-api.md` (*Waiting*) describes. Phases 2 and 3 usually cover most of the wait.
-
-A `failed` or `cancelled` run has no property set. Quote `run.failure.code` and `run.failure.detail`, and draft locally. Do not launch a second run.
+[Monitor an accepted run](runs-api.md#follow-each-hosted-run) as soon as it starts. Continue with Phases 2 and 3 while a confirmed background monitor covers the run. With foreground monitoring, finish the wait before moving on. If the run failed, was cancelled or ended without a usable result, record the reason and draft locally in Phase 4.
 
 ## Reading the property set
 
-Read the result as `runs-api.md` (*Reading the result*) describes. Check that `result.run_type` is `auto_prover` and `result.run_mode` is `property_generation`. Save `result.data.property_set` to `certora/propgen/property_set.json`.
+Check that the result is for AutoProver's `property_generation` mode and that its target matches Phase 1. Save `result.data.property_set` to `certora/propgen/property_set.json`.
 
 ```json
 {
@@ -86,7 +39,7 @@ Read the result as `runs-api.md` (*Reading the result*) describes. Check that `r
 
 `rank` orders the properties across the whole contract by importance, `1` first. It is `null` when the run did not rank them.
 
-A run that ends without a property set (`409 result_unavailable`) leaves Phase 4 to draft locally.
+If the run ends without a property set, draft locally in Phase 4.
 
 ## Using it in Phase 4
 
@@ -113,4 +66,4 @@ When the user supplied specific properties (SKILL.md, Phase 4 *User-specified pr
 
 ## Cost
 
-The run is charged as `runs-api.md` (*Cost*) describes. Phase 7 reports `run.billing.charged_usd`. One run per skill run: a resume reads the stored run, never a new one.
+Phase 7 reports the accepted run ID and the settled `run.billing.charged_usd` when available.

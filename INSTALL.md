@@ -1,4 +1,4 @@
-# Installing certora-autoprover
+# Installing Certora AutoProver plugins
 
 ## Prerequisites
 
@@ -9,9 +9,10 @@
   it with your go-ahead.
 - [`uv`](https://docs.astral.sh/uv/getting-started/installation/). The skill installs its tools
   with it. It does not install uv itself.
-- `CERTORAKEY`, required: one organization API key, created on the API Access page at
-  `app.certora.com`. Tick "Use Certora Prover" so it runs the prover. Tick "Create runs",
-  "Read runs and results", "Cancel runs" and "Download artifacts".
+- Create an organization API key at `app.certora.com`. For direct Prover jobs, set
+  `CERTORAKEY` and grant "Use Certora Prover". Hosted-only work also accepts
+  `CERTORA_API_KEY`. Grant "Create runs" and "Read runs and results" to launch and
+  follow runs. Grant "Download artifacts" to retrieve files and "Cancel runs" to cancel.
 
 Export the key in your shell startup file, and put `~/.local/bin`, where uv places its tools,
 on your PATH. Then restart your agent so it inherits both:
@@ -33,6 +34,28 @@ claude plugin install certora-autoprover@certora-skills
 This plugin includes both end-to-end workflows. In Claude Code, use
 `/certora-autoprover:certora-autoprover` for Solidity and
 `/certora-autoprover:certora-autoprover-solana` for Solana.
+
+### Codex
+
+```sh
+codex plugin marketplace add Certora/autoprover-skill
+codex plugin add certora-autoprover@certora-skills
+```
+
+### Guided verification
+
+After adding the marketplace, install `certora-autoprover-guided` for the interactive
+Solidity and Solana workflow.
+
+```sh
+# Claude Code
+claude plugin install certora-autoprover-guided@certora-skills
+# Codex
+codex plugin add certora-autoprover-guided@certora-skills
+```
+
+Invoke it with `/certora-autoprover-guided:certora-autoprover-guided` in Claude Code
+or `$certora-autoprover-guided` in Codex.
 
 ### Any agent with skill support
 
@@ -61,6 +84,7 @@ The tools belong to uv afterwards, so `uv tool uninstall` removes them.
 | How you installed | How to update |
 |---|---|
 | Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover` |
+| Guided Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover-guided` |
 | A skill installer | Run the installer again for the same repository. |
 
 These update the skill. An update can change
