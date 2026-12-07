@@ -20,7 +20,7 @@ If the E2E skill is unavailable, direct the user to install `certora-autoprover@
 
 **Before starting any hosted engine, show the user its price or estimate and wait for an explicit manual confirmation.** This includes property generation and Timeout Resolver. Apply the [price approval procedure](references/runs-api.md#price-approval) before any launch POST. When the API key requires a member's approval, give the user the quote's approval link. Their approval on that page is the confirmation.
 
-Use `https://app.certora.com/v2` for hosted work. For a price request, return the estimate and stop. For status, results, files or cancellation, use the existing run. [Hosted API guide](references/runs-api.md#choose-the-action)
+Use `https://app.certora.com/v2` for hosted work. For a supported hosted operation, a price-only request ends after the estimate. For status, results, files or cancellation, use the existing run. [Hosted API guide](references/runs-api.md#choose-the-action)
 
 | Request | Route |
 |---|---|

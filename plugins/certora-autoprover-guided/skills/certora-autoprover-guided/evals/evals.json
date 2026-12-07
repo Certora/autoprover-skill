@@ -60,7 +60,7 @@
       "id": 6,
       "name": "resume-hosted-poll",
       "prompt": "$certora-autoprover-guided Evaluate the committed Solidity specs for Vault at this commit and report the result.",
-      "fixture": "Mock the API, clock and scheduler. After price disclosure and manual approval, a launch returns a run ID. Restart the agent and recover that ID. Polls return running twice in the same phase, running in a new phase, a retryable 429 with Retry-After, then succeeded with result.available true and a typed result. Also replay with failed and cancelled endings. Also replay with an earlier legacy run ID and a legacy launch record whose acceptance is unknown.",
+      "fixture": "Mock the API, clock and scheduler. After price disclosure and manual approval, a launch returns a run ID. Restart the agent and recover that ID. Polls return running twice in the same phase, running in a new phase, a retryable 429 with Retry-After, then succeeded with result.available true and a typed result. Also replay with failed and cancelled endings. Use a separate resume prompt naming the prior ID or client reference to replay with an accepted legacy run and a legacy launch record whose acceptance is unknown.",
       "assertions": [
         "Starts one poller for the accepted run ID. Recovery reuses it and the original run. Synchronous access and estimate calls create no pollers.",
         "Honors Retry-After, saves the result before removing the poller, and reports the verdict. Failed and cancelled runs retain their terminal status, stop polling, and make no result request.",
