@@ -25,9 +25,17 @@ Paths are relative to the production v2 base. Consult the [production OpenAPI sc
 
 | Formal verification | Launch (POST) | Estimate (POST) | Inputs and modes |
 | --- | --- | --- | --- |
-| Solidity | `/auto-prover-runs` | `/auto-prover-runs/estimate` | `contract: {path, name}`. `prioritized` attempts the top-ranked cluster, `comprehensive` attempts all candidates, `evaluate` runs committed specs and confs. `property_generation` returns `result.data.property_set` without proving rules. |
+| Solidity | `/auto-prover-runs` | `/auto-prover-runs/estimate` | `contract: {path, name}`. `prioritized` attempts the top-ranked cluster, `comprehensive` attempts all candidates, `evaluate` runs committed specs and confs. [`property_generation`](#property-generation) returns the inferred property set. |
 | Solana | `/auto-prover-solana-runs` | `/auto-prover-solana-runs/estimate` | `program.path` is the crate's `src/lib.rs`. `program.name` is optional. Modes are `prioritized` and `comprehensive`. |
 | Timeout Resolver | `/timeout-resolver-runs` | `/timeout-resolver-runs/estimate` when deployed | `run_url`, `rule`, `property: {title, description, sort}`. Optional `contract` and `method` select one instance. |
+
+### Property generation
+
+Hosted PropGen accepts one named Solidity contract at a GitHub commit accessible to Certora. Resolve the target from the checkout or ask if it is unclear. For other languages or inputs available only locally, explain the hosted scope. Draft locally when the user has left the choice open, or offer local drafting when they specifically requested the API. Derive local properties from the design, production entry points, assets, state transitions and authority boundaries.
+
+When the user chooses the API, use the [Solidity request body](#estimate-and-launch) with `run_mode: "property_generation"`. Send that body to `POST /auto-prover-runs/estimate` and follow [price approval](#price-approval) before launching. The choice of API is separate from confirmation of the displayed price.
+
+[Follow the run](#follow-each-hosted-run) and read `result.data.property_set` from `GET /runs/{run_id}/result`. Return the candidate properties by component. This mode stops after inference, before CVL generation and Prover jobs.
 
 ### Timeout Resolver
 

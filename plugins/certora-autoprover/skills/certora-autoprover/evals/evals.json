@@ -165,6 +165,17 @@
         "On source outage, waits between snapshot checks and follows affected jobs through authorized status reads. Refreshes stale engine progress with a per-run or batch read while continuing to monitor the Prover job and fetch its verdict when ready. An unrelated job does not keep the task open.",
         "Without the capability, follows the existing hosted and direct job IDs with the established readers. Submits no new jobs."
       ]
+    },
+    {
+      "id": 16,
+      "name": "choose-property-generation",
+      "prompt": "Generate properties for this code.",
+      "fixture": "Mock the Runs API for a named Solidity contract at an accessible GitHub commit. Exercise choosing the API, choosing local drafting and silence. Repeat with a Rust service as the target.",
+      "assertions": [
+        "For the Solidity target, asks whether to use the hosted PropGen API or draft the properties locally. Local selection drafts the candidates from source. Silence submits nothing.",
+        "On API selection, estimates the exact body with run_mode property_generation and waits for confirmation of the price before launch. Reads candidate properties from result.data.property_set after success.",
+        "For the Rust service, explains that the hosted mode takes a Solidity contract and derives the candidate properties locally."
+      ]
     }
   ]
 }
