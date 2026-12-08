@@ -2,7 +2,7 @@
 
 The Timeout Resolver is a hosted AutoProver agent. Give it one prover run and one rule of that run. It searches for a pen-and-paper proof of the property and distills the lemmas the proof rests on. It instruments the source with inert hooks that encode those lemmas, discharges the lemmas in Lean, and runs the prover again. It returns patches for the source and the spec, the Lean file, and the evidence that the rule now verifies.
 
-You drive it through the Certora Runs API: create a run, poll it, read its result, then list and download its artifacts. `runs-api.md` holds what every Runs API service shares: the key, how the API answers, starting a run exactly once, waiting, reading the result, and cost. This page says what is the resolver's own.
+You drive it through the Certora Runs API: create a run, poll it, read its result, then list and download its artifacts. `runs-api.md` holds what every Runs API service shares: the key, the optional additions a deployment serves, how the API answers, starting a run exactly once, approval keys, waiting, reading the result, and cost. This page says what is the resolver's own.
 
 Use it in two cases:
 
@@ -15,7 +15,7 @@ Do not use it for `VIOLATED`, `SANITY_FAILED`, or `ERROR`. Those have their own 
 
 - The organization API key in `CERTORAKEY` (`runs-api.md`, *The key*). Five permissions matter here: "Use Certora Prover", so that the same key runs `certoraRun`, and for the resolver "Create runs", "Read runs and results", "Cancel runs", and "Download artifacts". A key without "Download artifacts" completes the paid run and then cannot fetch one file. If the variable is empty, or the key lacks these permissions, stop and ask the user for a key that has them.
 - The run link that `certoraRun` printed. Both shapes work. Send an app link (`<base>/orgs/<org>/jobs/<uuid>/report`) as it is, when its host is the API host. Send a legacy link (`https://prover.certora.com/output/<user>/<job>/`) without the `anonymousKey` part. The service strips that part in any case. The run and the key must belong to the same environment. A key from `app.certora.com` resolves runs on `prover.certora.com` and nothing else.
-- The rule name, and the property the rule formalizes: its `title`, `description`, and `sort` from `certora/properties/<slug>.properties.json`. The `rules` list in `certora/properties/<slug>.property_rules.json` maps the property to its rules.
+- The rule name, and the property the rule formalizes: its `id`, `description`, and `sort` from `certora/properties/<slug>.property-suite.json`. The `rules` list in `certora/properties/<slug>.property_rules.json` maps the property to its rules.
 
 You must own the run, or be a member of the owner's organization with read access to it. The service checks this before it starts anything, and the job reads the run with your identity. An anonymous key grants nothing. In this flow you submitted the run yourself, so this holds.
 
@@ -49,9 +49,15 @@ Optional fields:
 - `time_budget` caps the wall clock, in seconds. Omit it to accept the cap of the service.
 - `app_description` is optional, but it helps the proof search. When `certora/analysis/application.json` exists, send it.
 
+*(with `quotes`; see `runs-api.md`, Optional additions)* Estimate the body first, then launch its quote instead of sending the create call:
+
+1. `POST <base>/v2/timeout-resolver-runs/estimate`, as JSON, with the bearer token and the same body, and no `Idempotency-Key`. The estimate is free and holds nothing. The reply holds `estimate.minimum_balance_required_usd`, the hold the launch takes at current pricing, `estimate.can_launch`, and a `quote`. If `can_launch` is false, tell the user the balance cannot cover the hold, and continue with the manual playbook.
+2. Record `quote.id` in `certora/resolver/keys.json` with the key and the body, then launch the quote, as `runs-api.md` (*Launching from a quote*) describes: `POST <base>/v2/quotes/<quote_id>/launch` with `{}` as the body.
+3. *(with `quote_approval`)* When the key requires a member's approval and the quote is `awaiting_approval`, hand the user the approval link and wait for the decision now, as `runs-api.md` (*Approval keys*) describes. If the user declines, or the quote is `denied` or `expired`, continue with the manual playbook.
+
 The reply is `202` with a `run` object. Keep `run.id`. Record it in the commentary file of the component.
 
-A `503 launch_outcome_unknown` is handled as `runs-api.md` describes. To find a run that exists, read `GET <base>/v2/runs?run_type=timeout_resolver&client_reference=<slug>-<ruleName>-<job>`.
+A `503 launch_outcome_unknown` is handled as `runs-api.md` describes: for a quote launch, send the same launch call for the recorded quote. To find a run that exists, read `GET <base>/v2/runs?run_type=timeout_resolver&client_reference=<slug>-<ruleName>-<job>`.
 
 ## Waiting
 
@@ -107,4 +113,4 @@ For `invalid_input`, the request did not match the run. Read `message` and corre
 
 ## Cost
 
-A resolver run is charged as `runs-api.md` (*Cost*) describes. At launch the service holds a fixed amount. Before a launch, read `billing.balance_usd` from `GET <base>/v2/access`. If it is below the hold, tell the user before you launch. Start one resolver run per rule, not one per iteration. If a rule times out again after a resolution, go back to the manual playbook before starting a second run.
+A resolver run is charged as `runs-api.md` (*Cost*) describes. At launch the service holds a fixed amount. *(with `quotes`)* The estimate names that hold and says whether the balance covers it (*Starting a run*). Without `quotes`, read `billing.balance_usd` from `GET <base>/v2/access` before a launch. If it is below the hold, tell the user before you launch. Start one resolver run per rule, not one per iteration. If a rule times out again after a resolution, go back to the manual playbook before starting a second run.

@@ -35,7 +35,7 @@ references, each read when its phase needs it:
 - `references/prover-loop.md`, building confs, running `certoraRun`, reading results
 - `references/timeout-resolver.md`, handing a timed-out rule to the hosted Timeout Resolver and applying what it returns
 - `references/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
-- `references/runs-api.md`, the Certora Runs API rules both hosted services share: key, errors, idempotency, waiting, cost
+- `references/runs-api.md`, the Certora Runs API rules both hosted services share: key, optional additions, errors, idempotency, quotes and approval keys, waiting, cost
 
 `evals/evals.json` is a dev-time eval set for working on the skill, not part of running it.
 Two of its three evals submit real cloud prover jobs and cost money.
