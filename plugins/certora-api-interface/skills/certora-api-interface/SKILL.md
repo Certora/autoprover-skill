@@ -3,7 +3,7 @@ name: certora-api-interface
 description: Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.
 license: GPL-3.0-only
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   author: certora
 ---
 
