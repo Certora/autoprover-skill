@@ -4,7 +4,7 @@ This reference answers three questions for application owners and security verif
 
 1. **Which cryptographic algorithms and protocols are post-quantum (PQ) safe**, which are weakened, and which are broken?
 2. **What an application owner must do right now to prepare** — specifically protecting against **Harvest Now, Decrypt Later (HNDL)** so secrets and PII encrypted today will not leak in 5+ years, designing **JWT / authentication / key generation** for PQ transition, and avoiding hidden classical dependencies in key-wrapping chains.
-3. **How `web2-autoprover` evaluates a codebase and software system for PQ readiness**, producing a Cryptographic Bill of Materials (CBOM) and PQ-readiness report (`scripts/pq-audit.mjs` + `assets/crypto-spy.ts`).
+3. **How `certora-autoprover-web2` evaluates a codebase and software system for PQ readiness**, producing a Cryptographic Bill of Materials (CBOM) and PQ-readiness report (`scripts/pq-audit.mjs` + `assets/crypto-spy.ts`).
 
 ---
 
@@ -171,9 +171,9 @@ You cannot migrate what you cannot list. Inventory every cryptographic touchpoin
 
 ---
 
-## 5. Evaluating PQ Readiness in `web2-autoprover`
+## 5. Evaluating PQ Readiness in `certora-autoprover-web2`
 
-`web2-autoprover` evaluates cryptographic usage from **both** perspectives:
+`certora-autoprover-web2` evaluates cryptographic usage from **both** perspectives:
 
 1. **Correct library usage** (Phase 2 `crypto_spec.json` + `assets/crypto-spy.ts` + `bounded.ts` + `fast-check` + Stryker): CSPRNG seed provenance, uncoverable keys, unique AEAD IVs, verified tags & AAD binding, constant-time equality, API typestate.
 2. **Post-quantum readiness & HNDL exposure** — a **three-layer audit** so nothing is missed:

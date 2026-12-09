@@ -7,7 +7,7 @@ Install individual plugins in Claude Code or Codex from the `certora-skills` mar
   <a href="plugins/certora-autoprover-web3/skills/certora-autoprover-web3/SKILL.md"><img src="https://img.shields.io/badge/version-0.14.0-blue?style=flat&amp;label=AutoProver%20Web3" alt="AutoProver Web3 version 0.14.0"></a>
   <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.0"></a>
   <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.1-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.1"></a>
-  <a href="plugins/web2-autoprover/skills/web2-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.5.0-blue?style=flat&amp;label=Web2%20AutoProver" alt="Web2 AutoProver version 0.5.0"></a>
+  <a href="plugins/certora-autoprover-web2/skills/certora-autoprover-web2/SKILL.md"><img src="https://img.shields.io/badge/version-0.5.0-blue?style=flat&amp;label=AutoProver%20Web2" alt="Certora AutoProver Web2 version 0.5.0"></a>
 </p>
 
 ## Plugins
@@ -17,7 +17,7 @@ Install individual plugins in Claude Code or Codex from the `certora-skills` mar
 | [`certora-autoprover-web3`][web3] | End-to-end verification of a Solidity contract or Solana program. | Security properties, CVL or CVLR rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
 | [`certora-prover-skill`][guided] | Working through a specific property in Solidity or Solana with the agent. | A reviewed CVL or CVLR rule and its Prover verdict. |
 | [`certora-api-interface`][api] | Estimating, launching, and following Certora SaaS runs. | Cost estimates, run status, and access to reports, artifacts, and generated files. Launches require approval of the quoted price. |
-| [`web2-autoprover`][web2] | Checking a TypeScript, JavaScript, Rust, or Go service or crypto client. | Local executable security checks and a report that states the evidence and its limits. |
+| [`certora-autoprover-web2`][web2] | Checking a TypeScript, JavaScript, Rust, or Go service or crypto client. | Local executable security checks and a report that states the evidence and its limits. |
 
 ## Installation
 
@@ -51,7 +51,7 @@ to that checkout as the source in the `marketplace add` command.
 | --- | --- |
 | Web3 AutoProver and Certora Prover | Install `uv`, set `CERTORAKEY` with Prover access, and check the prerequisites for your chain. [Solidity and Solana setup][prover-setup] |
 | Certora API Interface | Set `CERTORA_API_KEY` or use an organization `CERTORAKEY` with the Runs API scopes for the operation. [Runs API setup][api-setup] |
-| Web2 AutoProver | Install Node.js 20+ for shared helpers and use the project's language toolchain. Checks run locally and require no Certora key. [Web2 setup][web2-setup] |
+| Certora AutoProver Web2 | Install Node.js 20+ for shared helpers and use the project's language toolchain. Checks run locally and require no Certora key. [Web2 setup][web2-setup] |
 
 [Installation guide](INSTALL.md) covers other agents, upgrades, and migration from earlier plugin names.
 
@@ -63,7 +63,7 @@ or `$<plugin>` in Codex, with the plugin ID from the catalog.
 - **Web3 AutoProver.** “Verify `src/Vault.sol:Vault` end to end using `docs/design.md`.” For Solana, name a program such as `programs/vault`.
 - **Certora Prover.** “Use `certora-prover-skill` to help me write and prove a rule that only the owner can withdraw from `src/Vault.sol:Vault`.”
 - **Certora API Interface.** “Check the status of this hosted run and fetch its report when it finishes.”
-- **Web2 AutoProver.** “Use `web2-autoprover` to check tenant isolation in `apps/api`.”
+- **Certora AutoProver Web2.** “Use `certora-autoprover-web2` to check tenant isolation in `apps/api`.”
 
 Web3 AutoProver sends the code needed for each Prover job to the Certora cloud. The report in
 `certora/report/` records the checked properties, their assumptions and bounds, and any coverage gaps.
@@ -83,7 +83,7 @@ also provides the `certora-autosetup` command. See the [license](LICENSE) for wa
 [web3]: plugins/certora-autoprover-web3/skills/certora-autoprover-web3/SKILL.md
 [guided]: plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md
 [api]: plugins/certora-api-interface/skills/certora-api-interface/SKILL.md
-[web2]: plugins/web2-autoprover/skills/web2-autoprover/SKILL.md
+[web2]: plugins/certora-autoprover-web2/skills/certora-autoprover-web2/SKILL.md
 [prover-setup]: INSTALL.md#prerequisites-for-e2e-and-guided
 [api-setup]: INSTALL.md#hosted-runs
 [web2-setup]: INSTALL.md#web2-security-checks

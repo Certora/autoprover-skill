@@ -10,7 +10,8 @@
     "certora-autoprover-solana": "certora-autoprover-web3",
     "certora-autoprover": "certora-autoprover-web3",
     "certora-autoprover-guided": "certora-prover-skill",
-    "certora-runs": "certora-api-interface"
+    "certora-runs": "certora-api-interface",
+    "web2-autoprover": "certora-autoprover-web2"
   },
   "plugins": [
     {
@@ -76,9 +77,9 @@
       ]
     },
     {
-      "name": "web2-autoprover",
-      "source": "./plugins/web2-autoprover",
-      "displayName": "Web2 AutoProver",
+      "name": "certora-autoprover-web2",
+      "source": "./plugins/certora-autoprover-web2",
+      "displayName": "Certora AutoProver Web2",
       "description": "End-to-end, tool-checked security verification of a TypeScript, JavaScript, Rust, or Go backend service or cryptographic client module. Given a project and a target (an app, package, crate, or module), this skill models the system's components, principals and trust boundaries, builds an in-process test harness that assembles the service the way production does, formulates security properties (invariants, safety properties, attack vectors \u2014 including correct usage of cryptographic libraries such as OpenSSL/node:crypto, BoringSSL, and libsodium) per component, turns each one into an executable check (an exhaustive enumeration, a bounded exploration of every request sequence up to a depth, a property-based test or stateful model, or a static data-flow rule), and iterates until every property is violated with a replayable counterexample, held with a stated evidence strength, or skipped with justification \u2014 ending with a verification report.",
       "version": "0.5.0",
       "author": {

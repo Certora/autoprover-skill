@@ -1,6 +1,6 @@
 # Rust backend and crypto-client guide
 
-This guide adapts the `web2-autoprover` flow (Phases 0 to 7) to Rust web services (`axum`, `actix-web`, `rocket`, `warp`, `tonic`) and Rust cryptographic crates (`ring`, `aws-lc-rs`, `openssl`, `boring`, `rustls`, `chacha20poly1305`, `aes-gcm`, `ed25519-dalek`, `argon2`, `scrypt`, `subtle`, `zeroize`). The phase rules, property standards, judging criteria, and report structure from `SKILL.md` stay the same. Only the toolchain, harness mechanics, checkers, and Rust-specific pitfalls change.
+This guide adapts the `certora-autoprover-web2` flow (Phases 0 to 7) to Rust web services (`axum`, `actix-web`, `rocket`, `warp`, `tonic`) and Rust cryptographic crates (`ring`, `aws-lc-rs`, `openssl`, `boring`, `rustls`, `chacha20poly1305`, `aes-gcm`, `ed25519-dalek`, `argon2`, `scrypt`, `subtle`, `zeroize`). The phase rules, property standards, judging criteria, and report structure from `SKILL.md` stay the same. Only the toolchain, harness mechanics, checkers, and Rust-specific pitfalls change.
 
 `evals/fixtures/notes-api-rust/` is a zero-dependency Rust fixture that exercises `assets/bounded.rs` directly, including sanity checks, an exhaustive token-gate check, a bounded isolation check that finds a shortest 2-step counterexample, and a planted-fault secret-leak control.
 

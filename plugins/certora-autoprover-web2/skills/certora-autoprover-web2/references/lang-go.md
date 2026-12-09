@@ -1,6 +1,6 @@
 # Go language guide: web backends and cryptographic clients
 
-This guide maps Phases 0 through 7 of `web2-autoprover` to Go services (`net/http`, `chi`, `gin`, `echo`, `fiber`, `gRPC`) and Go cryptographic clients (`crypto/cipher`, `crypto/rand`, `crypto/tls`, `crypto/subtle`, `crypto/mlkem` in Go 1.24+, `golang.org/x/crypto/*`, and BoringCrypto).
+This guide maps Phases 0 through 7 of `certora-autoprover-web2` to Go services (`net/http`, `chi`, `gin`, `echo`, `fiber`, `gRPC`) and Go cryptographic clients (`crypto/cipher`, `crypto/rand`, `crypto/tls`, `crypto/subtle`, `crypto/mlkem` in Go 1.24+, `golang.org/x/crypto/*`, and BoringCrypto).
 
 The working reference fixture is `evals/fixtures/notes-api-go/`. Its harness and checks run with Go stdlib only (`go 1.22+`) and no network access.
 

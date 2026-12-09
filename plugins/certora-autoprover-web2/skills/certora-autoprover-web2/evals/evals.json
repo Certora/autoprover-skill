@@ -1,5 +1,5 @@
 {
-  "skill_name": "web2-autoprover",
+  "skill_name": "certora-autoprover-web2",
   "notes": "Dev-time eval set for skill authoring. Each eval runs against a fresh COPY of its fixture, because the flow writes an autoprover/ directory into the project and adds devDependencies. Evals 1 and 2 install npm packages and run tests and a mutation run locally: minutes, no cloud cost, no API key. Eval 3 is cheap and stops at preflight. Eval 4 needs git. The fixture for eval 1 ships in evals/fixtures/notes-api/; the fixtures for evals 2, 3 and 4 are described by shape and a runner supplies them. examples/notes-api/ holds the artifacts a correct run of eval 1 should resemble: do NOT give it to the agent under test.",
   "evals": [
     {

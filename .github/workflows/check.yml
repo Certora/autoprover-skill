@@ -77,32 +77,32 @@ jobs:
                    plugins/certora-api-interface/skills/certora-api-interface/references/runs-api.md \
                    plugins/certora-api-interface/skills/certora-api-interface/references/timeout-resolver.md \
                    plugins/certora-api-interface/skills/certora-api-interface/evals/evals.json \
-                   plugins/web2-autoprover/LICENSE \
-                   plugins/web2-autoprover/.claude-plugin/plugin.json \
-                   plugins/web2-autoprover/.claude-plugin/icon.png \
-                   plugins/web2-autoprover/skills/web2-autoprover/SKILL.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/harness-setup.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/lang-rust.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/lang-go.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/crypto-libraries.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/post-quantum.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/property-classes.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/crypto-property-classes.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/check-writing.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/check-pitfalls.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/check-loop.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/static-flow.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/references/crypto-static-symbolic.md \
-                   plugins/web2-autoprover/skills/web2-autoprover/scripts/gatekeeper.mjs \
-                   plugins/web2-autoprover/skills/web2-autoprover/scripts/mutation-gate.mjs \
-                   plugins/web2-autoprover/skills/web2-autoprover/scripts/replay-diff.mjs \
-                   plugins/web2-autoprover/skills/web2-autoprover/scripts/pq-audit.mjs \
-                   plugins/web2-autoprover/skills/web2-autoprover/assets/bounded.ts \
-                   plugins/web2-autoprover/skills/web2-autoprover/assets/bounded.rs \
-                   plugins/web2-autoprover/skills/web2-autoprover/assets/bounded.go \
-                   plugins/web2-autoprover/skills/web2-autoprover/assets/crypto-spy.ts \
-                   plugins/web2-autoprover/skills/web2-autoprover/assets/crypto-rules/semgrep/crypto-usage.yaml \
-                   plugins/web2-autoprover/skills/web2-autoprover/evals/evals.json; do
+                   plugins/certora-autoprover-web2/LICENSE \
+                   plugins/certora-autoprover-web2/.claude-plugin/plugin.json \
+                   plugins/certora-autoprover-web2/.claude-plugin/icon.png \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/SKILL.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/harness-setup.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/lang-rust.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/lang-go.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/crypto-libraries.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/post-quantum.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/property-classes.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/crypto-property-classes.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/check-writing.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/check-pitfalls.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/check-loop.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/static-flow.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/references/crypto-static-symbolic.md \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/scripts/gatekeeper.mjs \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/scripts/mutation-gate.mjs \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/scripts/replay-diff.mjs \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/scripts/pq-audit.mjs \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/assets/bounded.ts \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/assets/bounded.rs \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/assets/bounded.go \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/assets/crypto-spy.ts \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/assets/crypto-rules/semgrep/crypto-usage.yaml \
+                   plugins/certora-autoprover-web2/skills/certora-autoprover-web2/evals/evals.json; do
             if [ -z "$(git ls-files -- "$f")" ]; then
               echo "::error file=$f::$f is not tracked, so a clone will not have it"
               missing=1
@@ -130,10 +130,10 @@ jobs:
       - name: Web2 scripts parse cleanly
         run: |
           set -eu
-          for script in $(git ls-files 'plugins/web2-autoprover/*.mjs'); do
+          for script in $(git ls-files 'plugins/certora-autoprover-web2/*.mjs'); do
             node --check "$script"
           done
-          for script in $(git ls-files 'plugins/web2-autoprover/*.sh'); do
+          for script in $(git ls-files 'plugins/certora-autoprover-web2/*.sh'); do
             bash -n "$script"
           done
 
@@ -289,7 +289,7 @@ jobs:
           for f in $(git ls-files 'plugins/*'); do
             case "$f" in
               *.md|*.txt|*.json|*.yml|*.yaml|*.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico|*/LICENSE) ;;
-              plugins/web2-autoprover/*.mjs|plugins/web2-autoprover/*.ts|plugins/web2-autoprover/*.rs|plugins/web2-autoprover/*.go|plugins/web2-autoprover/*.sh|plugins/web2-autoprover/*.mod|plugins/web2-autoprover/*.lock|plugins/web2-autoprover/*.toml) ;;
+              plugins/certora-autoprover-web2/*.mjs|plugins/certora-autoprover-web2/*.ts|plugins/certora-autoprover-web2/*.rs|plugins/certora-autoprover-web2/*.go|plugins/certora-autoprover-web2/*.sh|plugins/certora-autoprover-web2/*.mod|plugins/certora-autoprover-web2/*.lock|plugins/certora-autoprover-web2/*.toml) ;;
               *) echo "::error file=$f::unexpected plugin file type"; bad=1; continue ;;
             esac
             case "$f" in
@@ -297,7 +297,7 @@ jobs:
             esac
             if [ "$(head -c 2 "$f")" = '#!' ]; then
               case "$f" in
-                plugins/web2-autoprover/*.mjs|plugins/web2-autoprover/*.sh) ;;
+                plugins/certora-autoprover-web2/*.mjs|plugins/certora-autoprover-web2/*.sh) ;;
                 *) echo "::error file=$f::unexpected shebang"; bad=1 ;;
               esac
             fi

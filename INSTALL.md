@@ -71,22 +71,20 @@ Set `CERTORA_API_KEY` for a dedicated REST key or use an organization `CERTORAKE
 
 ### Web2 security checks
 
-Install `web2-autoprover` from the same marketplace.
+Install `certora-autoprover-web2` from the same marketplace.
 
 ```sh
 # Claude Code
-claude plugin install web2-autoprover@certora-skills
+claude plugin install certora-autoprover-web2@certora-skills
 # Codex
-codex plugin add web2-autoprover@certora-skills
+codex plugin add certora-autoprover-web2@certora-skills
 ```
 
-Invoke `/web2-autoprover:web2-autoprover` in Claude Code or `$web2-autoprover` in Codex.
+Invoke `/certora-autoprover-web2:certora-autoprover-web2` in Claude Code
+or `$certora-autoprover-web2` in Codex.
 The checks run locally using the target project’s test tools. Install Node.js 20+ for shared
 helpers and use the project’s toolchain (Node.js for TS/JS, Cargo for Rust, or Go 1.22+ for Go).
-[Web2 skill and toolchain references](plugins/web2-autoprover/skills/web2-autoprover/SKILL.md)
-
-If you installed `web2-autoprover@certora-web2-skills` from the earlier marketplace, remove that
-installation and install `web2-autoprover@certora-skills`.
+[Web2 skill and toolchain references](plugins/certora-autoprover-web2/skills/certora-autoprover-web2/SKILL.md)
 
 ### Any agent with skill support
 
@@ -118,7 +116,7 @@ Use `uv tool uninstall` to remove tools installed with `uv tool`.
 | Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover-web3` |
 | Guided Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-prover-skill` |
 | API Interface Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-api-interface` |
-| Web2 Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update web2-autoprover` |
+| Web2 Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover-web2` |
 | A skill installer | Run the installer again for the same repository. |
 
 These update the skill. An update can change
@@ -152,6 +150,13 @@ In Claude Code, refresh the marketplace to pick up the rename. Use
 In Codex, refresh the marketplace, remove `certora-runs@certora-skills`, then install
 `certora-api-interface@certora-skills`. Standalone skill installers can select
 `certora-api-interface` and remove the older skill.
+
+### Migrating earlier Web2 installs
+
+Refresh `certora-skills` and install `certora-autoprover-web2@certora-skills`. If your agent still
+lists the old install, remove `web2-autoprover@certora-skills` or
+`web2-autoprover@certora-web2-skills`. For a standalone skill installer, select
+`certora-autoprover-web2` and remove the older skill.
 
 ### Updating the AutoProver dependency
 

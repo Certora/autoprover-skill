@@ -1,6 +1,6 @@
 # Worked example: crypto-vault
 
-The artifacts a run of `web2-autoprover` (v0.5.0) leaves in `autoprover/`, for the cryptographic client fixture in `evals/fixtures/crypto-vault/`. Every file under `autoprover/harness/`, `autoprover/checks/`, `autoprover/properties/`, and the config files was run as it stands here with Vitest 5.1.2, fast-check 4, and Stryker on Node 24.10.0, and every number in `report/report.md` comes from those runs.
+The artifacts a run of `certora-autoprover-web2` (v0.5.0) leaves in `autoprover/`, for the cryptographic client fixture in `evals/fixtures/crypto-vault/`. Every file under `autoprover/harness/`, `autoprover/checks/`, `autoprover/properties/`, and the config files was run as it stands here with Vitest 5.1.2, fast-check 4, and Stryker on Node 24.10.0, and every number in `report/report.md` comes from those runs.
 
 To run it: copy `evals/fixtures/crypto-vault/` somewhere, copy this `autoprover/` directory into the copy, then from the copy's root:
 
