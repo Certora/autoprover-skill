@@ -27,13 +27,13 @@ cvlr prove . --component "$module"
 
 ### Follow the Prover jobs
 
-Save the returned report link and job ID. Start monitoring automatically with the [monitoring snapshot](runs-api.md#monitor-work-for-the-current-key) and the key that launched the job when available. Use the original Prover report link for the CVLR commands. Resume with the same link for an existing job or an interrupted wait.
+Save the returned report link and job ID, and start monitoring automatically in the foreground. When the [jobs loop](runs-api.md#follow-the-jobs-of-the-launching-key) follows the job with the key that launched it, wait there and do not also run `cvlr wait` or `prover-cli --wait`. Once it reports the job ended, use `cvlr` or `prover-cli --verdicts` only to read the result. For a job the jobs loop cannot follow, use the bounded wait below. Use the original Prover report link for the CVLR commands. Resume with the same link for an existing job or an interrupted wait.
 
 ```bash
 cvlr wait "$report_url" --for 20
 ```
 
-If you recovered only the job ID, keep following it in the snapshot and look for the original link in the saved submission output. With `prover-cli` available from the [installed AutoProver tools](solidity.md#build-the-scene) and the launching key in `CERTORAKEY`, you can monitor and read rule verdicts by ID.
+If you recovered only the job ID, look for the original link in the saved submission output. With `prover-cli` available from the [installed AutoProver tools](solidity.md#build-the-scene) and the launching key in `CERTORAKEY`, you can read rule verdicts by ID, and wait by ID for a job the jobs loop cannot follow.
 
 ```bash
 "$(uv tool dir)"/ai-composer/bin/prover-cli --wait "$job_id" --timeout 45
