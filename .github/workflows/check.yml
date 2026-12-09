@@ -65,13 +65,13 @@ jobs:
                    plugins/certora-prover-skill/skills/certora-prover-skill/references/solidity.md \
                    plugins/certora-prover-skill/skills/certora-prover-skill/references/solana.md \
                    plugins/certora-prover-skill/skills/certora-prover-skill/evals/evals.json \
-                   plugins/certora-runs/LICENSE \
-                   plugins/certora-runs/.claude-plugin/plugin.json \
-                   plugins/certora-runs/.claude-plugin/icon.png \
-                   plugins/certora-runs/skills/certora-runs/SKILL.md \
-                   plugins/certora-runs/skills/certora-runs/references/runs-api.md \
-                   plugins/certora-runs/skills/certora-runs/references/timeout-resolver.md \
-                   plugins/certora-runs/skills/certora-runs/evals/evals.json; do
+                   plugins/certora-api-interface/LICENSE \
+                   plugins/certora-api-interface/.claude-plugin/plugin.json \
+                   plugins/certora-api-interface/.claude-plugin/icon.png \
+                   plugins/certora-api-interface/skills/certora-api-interface/SKILL.md \
+                   plugins/certora-api-interface/skills/certora-api-interface/references/runs-api.md \
+                   plugins/certora-api-interface/skills/certora-api-interface/references/timeout-resolver.md \
+                   plugins/certora-api-interface/skills/certora-api-interface/evals/evals.json; do
             if [ -z "$(git ls-files -- "$f")" ]; then
               echo "::error file=$f::$f is not tracked, so a clone will not have it"
               missing=1
@@ -264,12 +264,12 @@ jobs:
           done
           exit $bad
 
-      - name: Certora Runs owns the SaaS API guidance
+      - name: Certora API Interface owns the SaaS API guidance
         run: |
           set -eu
           if git grep -niE 'Runs API|runs-api\.md|timeout-resolver\.md|CERTORA_API_KEY|/v2/(access|runs|quotes|[a-z-]+-runs|openapi)' -- \
                plugins/certora-autoprover-web3 plugins/certora-prover-skill; then
-            echo '::error::SaaS Runs API guidance belongs in plugins/certora-runs'
+            echo '::error::SaaS Runs API guidance belongs in plugins/certora-api-interface'
             exit 1
           fi
 
