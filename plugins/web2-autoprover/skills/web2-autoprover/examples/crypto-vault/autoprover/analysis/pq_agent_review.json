@@ -1,0 +1,89 @@
+{
+  "additional_findings": [
+    {
+      "id": "hardcoded_fallback_default_dev_key",
+      "location": "src/crypto-client.ts:21,38",
+      "category": "kdf",
+      "library": "openssl",
+      "primitive": "Hardcoded fallback encryption key (DEFAULT_DEV_KEY)",
+      "verdict": "CLASSICALLY_BROKEN",
+      "threat": "classical",
+      "hndl_exposed": true,
+      "evidence": "const DEFAULT_DEV_KEY = \"dev-vault-default-key-0000000000\"; return Buffer.from(DEFAULT_DEV_KEY, \"utf8\");",
+      "reason": "When passphrase and masterSecret are absent or empty, deriveDataKey silently encrypts under a hardcoded ASCII constant instead of failing closed.",
+      "remediation": "Fail closed (throw) when neither a 32-byte masterSecret nor a non-empty passphrase is provided; also confirmed dynamically by vault_encryption_key_not_uncoverable.",
+      "missed_by_static_reason": "The constant string is defined at module scope and returned via a named identifier in a branch, which line-level regexes do not link to createCipheriv."
+    },
+    {
+      "id": "unversioned_encrypted_blob_lacks_crypto_agility",
+      "location": "src/crypto-client.ts:3-7",
+      "category": "aead",
+      "library": "openssl",
+      "primitive": "EncryptedBlob envelope lacks alg and keyVersion metadata",
+      "verdict": "PQ_UPGRADE_RECOMMENDED",
+      "threat": "grover",
+      "hndl_exposed": false,
+      "evidence": "export interface EncryptedBlob { iv: string; ciphertext: string; tag: string; }",
+      "reason": "Stored blobs carry no algorithm identifier or keyVersion (kid) bound in AAD, making zero-downtime key rotation or future cipher/envelope migration difficult.",
+      "remediation": "Add version/alg/kid fields to EncryptedBlob and bind them (with owner and name) in GCM AAD.",
+      "missed_by_static_reason": "Absence of envelope versioning metadata is a data-model/architectural gap invisible to primitive regexes."
+    },
+    {
+      "id": "node22_target_lacks_native_openssl35_pqc",
+      "location": "package.json:12",
+      "category": "tls",
+      "library": "openssl/node",
+      "primitive": "Node 22 runtime target (@types/node ^22.0.0 -> OpenSSL 3.0/3.2)",
+      "verdict": "PQ_UPGRADE_RECOMMENDED",
+      "threat": "shor_hndl",
+      "hndl_exposed": false,
+      "evidence": "\"@types/node\": \"^22.0.0\"",
+      "reason": "Node 22 ships OpenSSL 3.0/3.2 without native FIPS 203/204/205 or TLS 1.3 X25519MLKEM768 support; host services embedding this client on Node 22 will not negotiate PQ-hybrid TLS natively.",
+      "remediation": "Target Node 24 LTS+ (OpenSSL 3.5+) for native ML-KEM/ML-DSA/X25519MLKEM768, or ensure external edge/service-mesh TLS terminates on BoringSSL/OpenSSL 3.5+.",
+      "missed_by_static_reason": "Runtime/OpenSSL version capability lives in package.json dependencies rather than crypto API call sites."
+    }
+  ],
+  "checklist_coverage": [
+    {
+      "area": "1. Third-party crypto dependencies & Node/OpenSSL runtime",
+      "status": "finding",
+      "notes": "No third-party crypto/JWT/KMS npm packages installed (uses built-in node:crypto only); flagged @types/node ^22.0.0 -> upgrade host runtime to Node 24+ (OpenSSL 3.5+) for native PQC."
+    },
+    {
+      "area": "2. Transitive DEK -> KEK -> KMS key-wrapping chains",
+      "status": "checked",
+      "notes": "DEK is derived directly via HKDF-SHA-256 (from masterSecret) or passphrase path; no classical RSA/ECDH KMS wrapping present in this library (callers supplying masterSecret must still protect it without classical asymmetric wrapping)."
+    },
+    {
+      "area": "3. Indirect/dynamic algorithm construction & fallback branches",
+      "status": "finding",
+      "notes": "Caught hardcoded DEFAULT_DEV_KEY fallback in deriveDataKey() and unversioned EncryptedBlob envelope missed by line-level regex scanning."
+    },
+    {
+      "area": "4. PII & secret shelf-life mapping",
+      "status": "checked",
+      "notes": "Vault secret values are modeled as 5-year secrets (or longer if callers store PII); symmetric AES-256-GCM at rest is PQ-safe once the classical DEK/IV/AAD bugs are fixed."
+    },
+    {
+      "area": "5. JWT, session & PQ buffer-size traps",
+      "status": "checked",
+      "notes": "No JWTs or HTTP cookies; share tokens use compact 256-bit HMAC-SHA-256 (already PQ-safe)."
+    },
+    {
+      "area": "6. Infrastructure, ingress & east-west TLS",
+      "status": "checked",
+      "notes": "In-process library with no network sockets (verified by no-egress.ts); any host API exposing this vault over HTTP must enforce TLS 1.3 + X25519MLKEM768."
+    },
+    {
+      "area": "7. Contextual review of static matches",
+      "status": "checked",
+      "notes": "Confirmed all static matches in src/crypto-client.ts; noted that updateSecret() IV reuse in src/vault.ts:63 is a cross-call semantic bug caught dynamically by bounded exploration + crypto-spy."
+    }
+  ],
+  "static_notes": [
+    {
+      "location": "src/vault.ts:63",
+      "note": "updateSecret() passes existing.blob.iv into encryptValue() — not matched by static regexes, caught dynamically by bounded exploration (2-step Put | Update) and crypto-spy.nonceReuses()."
+    }
+  ]
+}

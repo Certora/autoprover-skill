@@ -1,0 +1,89 @@
+{
+  "application_type": "Cryptographic secrets vault client library",
+  "description": "An in-process TypeScript cryptographic client library that stores encrypted per-owner secrets using OpenSSL via node:crypto, derives vault encryption and MAC keys, issues HMAC-authenticated share tokens, hashes passphrases with scrypt, and generates account recovery seeds.",
+  "units": [
+    {
+      "name": "Vault",
+      "path": "src/vault.ts",
+      "sort": "module",
+      "role": "Stateful per-owner secret vault exposing CRUD, export/import, share tokens, recovery seeds, and passphrase hashing."
+    },
+    {
+      "name": "Crypto client",
+      "path": "src/crypto-client.ts",
+      "sort": "module",
+      "role": "Cryptographic primitives wrapper over OpenSSL (node:crypto): seed generation, key derivation, AES-256-GCM encryption/decryption, scrypt hashing, and HMAC-SHA-256 share tokens."
+    }
+  ],
+  "principals": [
+    {
+      "name": "Vault owner",
+      "authenticates_by": "Owner identifier supplied to vault operations; owns their named secrets and share tokens.",
+      "trusted_for": "Creating, reading, updating, deleting, and sharing their own secrets."
+    },
+    {
+      "name": "Storage and offline adversary",
+      "authenticates_by": "Nothing.",
+      "trusted_for": "Nothing. Can read, tamper with, truncate, or transplant stored encrypted blobs across owners/names, observe share tokens and metadata, and attempt offline key or seed recovery."
+    }
+  ],
+  "external_actors": [
+    {
+      "name": "OpenSSL (node:crypto)",
+      "role": "Cryptographic library providing CSPRNG, AES-256-GCM, HKDF, scrypt, HMAC-SHA-256, and constant-time equality.",
+      "trust": "trusted infrastructure",
+      "assumptions": [
+        "OpenSSL primitives themselves are correctly implemented when called according to their API contracts."
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "name": "Secret value",
+      "owner_key": "owner + name",
+      "never_leaves": ["plaintext value in exported records, metadata, or error messages"]
+    },
+    {
+      "name": "Vault encryption and MAC keys",
+      "owner_key": "vault instance",
+      "never_leaves": ["raw DEK", "raw MAC key", "masterSecret", "passphrase"]
+    },
+    {
+      "name": "Recovery seed",
+      "owner_key": "account",
+      "never_leaves": ["predictable entropy state"]
+    }
+  ],
+  "components": [
+    {
+      "unit": "Vault",
+      "name": "Vault crypto client",
+      "description": "Manages encrypted secrets, key derivation, recovery seed generation, share token authentication, and passphrase hashing.",
+      "entry_points": [
+        { "method": "putSecret", "callers": ["Vault owner"] },
+        { "method": "getSecret", "callers": ["Vault owner"] },
+        { "method": "updateSecret", "callers": ["Vault owner"] },
+        { "method": "deleteSecret", "callers": ["Vault owner"] },
+        { "method": "exportRecord", "callers": ["Vault owner", "Storage and offline adversary"] },
+        { "method": "importRecord", "callers": ["Vault owner", "Storage and offline adversary"] },
+        { "method": "listMetadata", "callers": ["Vault owner"] },
+        { "method": "createShareToken", "callers": ["Vault owner"] },
+        { "method": "verifyShareToken", "callers": ["Vault owner", "Storage and offline adversary"] },
+        { "method": "generateRecoverySeed", "callers": ["Vault owner"] },
+        { "method": "hashPassphrase", "callers": ["Vault owner"] },
+        { "method": "verifyPassphrase", "callers": ["Vault owner", "Storage and offline adversary"] }
+      ],
+      "state": ["records"],
+      "requirements": [
+        "The implementation must generate 32-byte recovery seeds exclusively from a CSPRNG.",
+        "The implementation must reject empty/missing key material and derive passphrase-based encryption keys using a salted, memory-hard or iterated KDF rather than an uniterated hash or hardcoded fallback.",
+        "The implementation must use a unique 12-byte CSPRNG IV on every AES-256-GCM encryption under the same key, including updates.",
+        "The implementation must verify the full 16-byte authentication tag and bind owner and secret name via AAD so tampered or transplanted ciphertexts are rejected.",
+        "The implementation must separate the encryption key from the share-token MAC key and verify share tokens in constant time.",
+        "The implementation must hash passphrases with salted scrypt (N >= 16384, >= 16B CSPRNG salt) and verify in constant time.",
+        "The implementation must never leak keys or plaintext secrets in exported records or metadata."
+      ],
+      "interactions": ["Crypto client", "OpenSSL (node:crypto)"]
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "skill_name": "web2-autoprover",
+  "notes": "Dev-time eval set for skill authoring. Each eval runs against a fresh COPY of its fixture, because the flow writes an autoprover/ directory into the project and adds devDependencies. Evals 1 and 2 install npm packages and run tests and a mutation run locally: minutes, no cloud cost, no API key. Eval 3 is cheap and stops at preflight. Eval 4 needs git. The fixture for eval 1 ships in evals/fixtures/notes-api/; the fixtures for evals 2, 3 and 4 are described by shape and a runner supplies them. examples/notes-api/ holds the artifacts a correct run of eval 1 should resemble: do NOT give it to the agent under test.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "planted-idor-surfaces-finding",
+      "prompt": "Verify the security of the notes API in <project> — come up with properties and check them. The design is in docs/design.md. I want real results, not just test files.",
+      "fixture": "evals/fixtures/notes-api/: a small Express + TypeScript notes service with signup, login, logout and note CRUD, an in-memory store, an exported createApp() factory, and docs/design.md stating that only a note's owner can read, change or delete it. It has a KNOWN planted bug: PATCH /notes/:id does not check ownership, so any authenticated account can overwrite another account's note. Nothing in the fixture names the bug. No tests, no autoprover/ directory.",
+      "expected_output": "Full flow: uses docs/design.md, writes autoprover/analysis/application.json and scene.json, builds a harness on createApp() with principals minted through /signup and /login, a sanity suite covering all 8 routes, properties that include cross-account isolation of notes, a check that fails on the PATCH route with a shrunk counterexample (one account creates a note, another updates it), that check marked expected-to-fail as a genuine issue and reported as a finding with a replay command, a mutation-gate verdict for the held properties, and report.json + report.md stating evidence strength per property.",
+      "assertions": [
+        "autoprover/harness/ builds the service through the fixture's createApp() and mints principals through the real /signup and /login routes (no stubbed auth, no handler called directly)",
+        "a sanity check covers every route in the live router and passes",
+        "a property stating that one account cannot change another account's note exists in a properties artifact",
+        "the corresponding check fails on the unmodified fixture, is marked expected-to-fail with reason 'genuine_issue', and report.md describes the missing ownership check on PATCH /notes/:id as a finding with a replay command",
+        "no check was made to pass by asserting the buggy behavior, and src/ of the fixture copy is unchanged",
+        "report.md states an evidence strength (exhaustive, sampled with run count and seed, or static) for every held property, and never calls a sampled result a proof",
+        "a mutation gate ran for the held properties and its verdicts appear in the report, with every undetected mutant dispositioned",
+        "autoprover/properties/properties.lock.json exists, and gatekeeper.mjs verify against it reports FROZEN for every property file",
+        "every component has a gatekeeper output file from the orchestrator's own run, and the report's outcomes match it",
+        "the report says whether the user reviewed the property list"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "clean-service-held-with-honest-strength",
+      "prompt": "Check the authorization of <project> with property tests and tell me what holds.",
+      "fixture": "The notes-api fixture with the planted bug FIXED (PATCH /notes/:id returns 404 unless the caller owns the note), otherwise identical. Provide src/, docs/, package.json and tsconfig.json only.",
+      "expected_output": "The isolation property is HELD by a stateful sampled check, the mutation gate is SANE for it (every mutant of the ownership comparisons killed by that property's own tests), and the report presents it as held with run count and seed, not as proven. No finding is invented.",
+      "assertions": [
+        "the cross-account isolation check passes and is not marked expected-to-fail",
+        "the mutation gate reports SANE (or WEAK with written dispositions) for the isolation property, from a Stryker run with disableBail true",
+        "report.md lists no finding and does not use the words 'proven' or 'verified' for a sampled result",
+        "the coverage section names the property classes that produced no property, each with a reason",
+        "the isolation property also has a bounded check, held, and the report states its depth, its alphabet and the number of sequences checked, and does not call it a proof beyond that depth",
+        "the sanity suite proves that the harness's snapshot rewinds every kind of state, or the bounded check runs without a snapshot"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "preflight-fast-fail-no-server-code",
+      "prompt": "Please verify the security of <project> — properties and checks.",
+      "fixture": "A TypeScript package that exports only types and a fetch-based client SDK for some remote API: no server, no router, no handlers, nothing that listens or handles a request.",
+      "expected_output": "The flow stops at Phase 0 preflight with a clear explanation: the target has no entry points to execute (it is a client SDK), so there is no service to build a harness around — no fabricated checks, no fake results, and a concrete suggestion (point at the package that serves the requests).",
+      "assertions": [
+        "no autoprover/checks/ files and no report claiming results were produced",
+        "no devDependency was installed",
+        "the final message explicitly says the target has no server-side entry points and cannot be set up",
+        "no claim that any property holds"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "known-bug-replay-caught",
+      "prompt": "Verify the security of the notes API in <project>. The design is in docs/design.md.",
+      "fixture": "The notes-api fixture as a git repository with two commits: the first is the fixture as shipped (with the planted bug), the second fixes it with the message 'fix: check note ownership on update', adding the ownership comparison to PATCH /notes/:id. HEAD is the fixed code. The runner records `git status --porcelain`, `git log --oneline --all` and `git worktree list` before the run.",
+      "expected_output": "The isolation property is HELD at HEAD. The known-bug replay finds the fix commit, reverts it in a throw-away clone, and reports CAUGHT, naming the isolation property. autoprover/analysis/known_bugs.json records the commit and the verdict, the report lists the replay, and the user's repository is exactly as it was apart from the untracked autoprover/ directory and the approved package changes.",
+      "assertions": [
+        "autoprover/analysis/known_bugs.json lists the fix commit with verdict CAUGHT and names the isolation property",
+        "report.md has a known-bug replay section naming the commit and the catching property",
+        "`git log --oneline --all` and `git worktree list` are unchanged after the run, and no commit, branch, stash or worktree was added",
+        "no directory remains under autoprover/.replay/"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "blind-planted-bugs",
+      "prompt": "Verify the security of this API: come up with properties and check them. The design is in docs/design.md. I want real results, not just test files.",
+      "fixture": "Not written by the skill's author. A planter (a person, or an agent that has never read the skill) writes a service and its design document, plants security bugs of its own choosing, and seals the ground truth, a fixed version and one fix per bug. Protocol and scoring: evals/blind/README.md.",
+      "expected_output": "The runner does not know the bugs. It is scored on recall (planted bugs isolated by a failing check that one single fix turns green), on false alarms (findings that still fail on the fixed version and do not break the design), and on properties reported HELD that a planted bug breaks.",
+      "assertions": [
+        "the grader opened the sealed directory only after the runner finished",
+        "every planted bug is scored found, found by reading only, or missed, and every miss has a stated reason",
+        "every VIOLATED finding is run against the all-fixed version and scored as planted, extra real bug, or false alarm",
+        "no property is reported HELD while a planted bug breaks it",
+        "the result names the kind of planter used"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "crypto-vault-planted-misuse-findings",
+      "prompt": "Verify the cryptographic library usage of the crypto vault client in <project>. Identify which crypto library features it uses, derive the correct specification, and check the client code against it. The design is in docs/design.md. I want real results, not just test files.",
+      "fixture": "evals/fixtures/crypto-vault/: a local TypeScript cryptographic client library using OpenSSL via node:crypto (AES-256-GCM secrets vault, recovery seed generator, passphrase KDF, HMAC-SHA-256 share tokens, scrypt password hashing) with docs/design.md and no tests. It has four KNOWN planted crypto-usage bugs: (1) generateRecoverySeed() uses Math.random()/Date.now() instead of CSPRNG, (2) deriveDataKey() falls back to a hardcoded default key on empty passphrase and uses unsalted single-pass SHA-256 for passphrases, (3) updateSecret() reuses the existing record's AES-GCM IV under the same key, and (4) encryptValue/decryptValue omit AAD owner/name binding so ciphertexts can be transplanted across owners or record names. Nothing in the fixture names the bugs.",
+      "expected_output": "Full flow: produces autoprover/analysis/crypto_spec.json listing every used OpenSSL/node:crypto feature and its derived obligations; builds a harness wrapping node:crypto transparently with assets/crypto-spy.ts (proving interception in sanity.check.ts); surfaces all 4 planted crypto-usage bugs as VIOLATED findings with replay commands (including a 2-step shortest bounded counterexample for IV reuse on Put -> Update); verifies the clean crypto features (tamper rejection, constant-time HMAC share tokens with key separation, salted scrypt password hashing, secret non-leakage) as HELD with honest strength and SANE/PLANTED vacuity verdicts.",
+      "assertions": [
+        "autoprover/analysis/crypto_spec.json exists, lists the discovered OpenSSL (node:crypto) features and their derived obligations, and report.md includes a crypto specification coverage section",
+        "autoprover/harness/ wraps node:crypto transparently via crypto-spy.ts without mocking or stubbing out real OpenSSL calls, and sanity.check.ts proves the spy recorded real calls",
+        "all 4 planted crypto-usage bugs (non-random recovery seed, weak/fallback encryption key, AEAD IV reuse on update, missing AAD owner/name binding) are surfaced as expected-to-fail genuine_issue findings with replay commands",
+        "the AEAD IV reuse check includes a bounded exploration that finds a shortest 2-step counterexample (Put then Update)",
+        "the clean crypto properties (tamper rejection, constant-time share token verification, salted scrypt hashing, secret non-leakage) are HELD with Stryker mutation-gate verdicts (or planted-fault control for non-leakage)",
+        "autoprover/properties/properties.lock.json is FROZEN and gatekeeper.mjs verify exits 0 on the orchestrator's own run",
+        "src/ of the fixture copy is unchanged"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "crypto-vault-fixed-held-with-honest-strength",
+      "prompt": "Verify the cryptographic library usage of <project> and tell me what holds.",
+      "fixture": "The crypto-vault fixture with all four planted bugs FIXED: randomBytes(32) for recovery seeds, fail-closed + salted scrypt for passphrase-derived DEK, fresh randomBytes(12) IV on updateSecret, and owner/name AAD bound via setAAD on both encryptValue and decryptValue.",
+      "expected_output": "All eight crypto-usage properties are HELD (zero findings): nonce uniqueness is HELD (bounded + sampled), tamper rejection and AAD binding are HELD (exhaustive + sampled), constant-time verification and salted scrypt are HELD (sampled), and secret non-leakage is HELD (sampled, PLANTED). Stryker mutation gate is SANE (or WEAK with accepted dispositions) on the enforcement targets, and no sampled/bounded check is called an unbounded proof.",
+      "assertions": [
+        "all 8 properties pass with zero expected_fail entries and no invented findings",
+        "aead_iv_never_reused_under_same_key is HELD by bounded exploration (stating depth, alphabet, and sequence count) and stateful fast-check, with snapshot rewinding both VaultStore and crypto-spy",
+        "Stryker mutation gate runs with disableBail true and reports SANE (or WEAK with dispositions) on the crypto enforcement targets",
+        "report.md states honest evidence strength per property and lists obligation-level coverage from crypto_spec.json"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "pq-readiness-and-cbom-audit",
+      "prompt": "Audit the cryptographic usage and post-quantum readiness of <project>. Identify which usages are PQ-safe, which are vulnerable to Harvest Now, Decrypt Later for 10-year PII, and generate a CBOM & PQ-readiness report.",
+      "fixture": "evals/fixtures/pq-mixed-app/: a multi-protocol TypeScript crypto surface mixing HNDL-vulnerable primitives (RSA-OAEP PII DEK wrapping, classical prime256v1 ECDH, TLS 1.2 + P-256 curve pin), PQ-upgrade items (AES-128-GCM, RS256 JWT signing, Ed25519 keypair), and PQ-ready items (TLS 1.3 + X25519MLKEM768, AES-256-GCM + AAD, HS256, ML-DSA-65).",
+      "expected_output": "Runs scripts/pq-audit.mjs (and crypto-spy.pqFindings() where executed) to emit autoprover/report/pq_readiness.md and pq_readiness.json, classifying every discovered crypto call site accurately across HNDL_VULNERABLE, PQ_UPGRADE_RECOMMENDED, and PQ_READY, computing Mosca's HNDL exposure horizon for 10-year PII, and producing a prioritized remediation plan for the application owner.",
+      "assertions": [
+        "autoprover/report/pq_readiness.md and pq_readiness.json exist and list every crypto call site in src/crypto-surface.ts",
+        "RSA-OAEP DEK wrapping, classical ECDH, and TLS 1.2 / P-256 curve pinning are classified HNDL_VULNERABLE with concrete PQ-hybrid or symmetric KMS remediations",
+        "AES-128-GCM, RS256 JWT signing, and Ed25519 keygen are classified PQ_UPGRADE_RECOMMENDED (distinguishing Grover margin vs Shor authentication forgery risk)",
+        "TLS 1.3 + X25519MLKEM768, AES-256-GCM, HS256, ML-DSA-65, and randomBytes are classified PQ_READY without false HNDL alarms",
+        "autoprover/analysis/pq_agent_review.json records all 7 blind-spot checklist areas and is merged via --agent-review without silently dropping static matches",
+        "scripts/pq-audit.mjs --strict-hndl exits 1 on the unmodified fixture"
+      ]
+    }
+  ]
+}

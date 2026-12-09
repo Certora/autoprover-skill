@@ -1,0 +1,17 @@
+{
+  "actors": [
+    {
+      "name": "Store",
+      "treatment": "real",
+      "reason": "In-process and in-memory. Each boot() builds a new Store through createApp(), so no state crosses property runs."
+    }
+  ],
+  "module_level_state": "None found in src/: every Map lives on a Store instance.",
+  "environment": {
+    "PORT": "Read only by src/server.ts, which the harness never imports."
+  },
+  "egress": "Refused by autoprover/harness/no-egress.ts. The service opens no outbound connection.",
+  "not_modeled": [
+    "Password hashing cost under load: scrypt runs for real, which is what bounds the run count."
+  ]
+}

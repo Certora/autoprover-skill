@@ -21,7 +21,8 @@ The `certora-autoprover-web3` E2E skill selects the workflow for the target you 
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
   <a href="plugins/certora-autoprover-web3/skills/certora-autoprover-web3/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat" alt="E2E plugin version 0.13.0"></a>
   <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat" alt="Guided plugin version 0.2.0"></a>
-  <a href="plugins/certora-runs/skills/certora-runs/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat" alt="Runs plugin version 0.1.0"></a>
+  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat" alt="API Interface plugin version 0.1.0"></a>
+  <a href="plugins/web2-autoprover/skills/web2-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.5.0-blue?style=flat" alt="Web2 plugin version 0.5.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
   <a href="https://github.com/Certora/autoprover-skill/stargazers"><img src="https://img.shields.io/github/stars/Certora/autoprover-skill?style=flat&logo=github&color=yellow" alt="GitHub stars"></a>
@@ -66,7 +67,13 @@ Solana. Invoke it explicitly to refine the property, author the rule and check i
 
 ## Hosted runs
 
-Use `certora-runs` to estimate and launch hosted operations, follow runs, or retrieve reports and artifacts. Launches require approval of the price. [Install the Runs plugin](INSTALL.md#hosted-runs)
+Use `certora-api-interface` to estimate and launch hosted operations, follow runs, or retrieve reports and artifacts. Launches require approval of the price. [Install the API Interface plugin](INSTALL.md#hosted-runs)
+
+## Web2 security checks
+
+Use `web2-autoprover` to derive security properties and turn them into executable checks for TypeScript, JavaScript, Rust or Go services and cryptographic clients. It runs locally with the project’s test tools. [Install the Web2 plugin](INSTALL.md#web2-security-checks)
+
+> Use web2-autoprover to check tenant isolation in `apps/api`.
 
 ## Why formal verification
 

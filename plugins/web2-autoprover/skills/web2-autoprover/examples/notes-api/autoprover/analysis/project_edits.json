@@ -1,0 +1,20 @@
+{
+  "edits": [
+    {
+      "file": "package.json",
+      "change": "Added devDependencies: vitest, fast-check, @stryker-mutator/core, @stryker-mutator/vitest-runner.",
+      "approved_by_user": true
+    },
+    {
+      "file": "package-lock.json",
+      "change": "Created by the install above.",
+      "approved_by_user": true
+    },
+    {
+      "file": ".gitignore",
+      "change": "Added autoprover/logs/, autoprover/.stryker-tmp/ and autoprover/.replay/.",
+      "approved_by_user": true
+    }
+  ],
+  "source_edits": "None. src/ is unchanged: createApp() was already exported apart from listen()."
+}

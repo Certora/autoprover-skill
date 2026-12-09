@@ -1,0 +1,21 @@
+{
+  "actors": [
+    {
+      "name": "OpenSSL (node:crypto)",
+      "treatment": "real",
+      "reason": "Real Node OpenSSL implementation runs unchanged, wrapped transparently by autoprover/harness/crypto-spy.ts via Vitest vi.mock in crypto-setup.ts so every CSPRNG, KDF, cipher, HMAC, and timingSafeEqual call is recorded without altering behavior."
+    },
+    {
+      "name": "VaultStore",
+      "treatment": "real",
+      "reason": "In-process in-memory Map store, freshly instantiated on every boot()."
+    }
+  ],
+  "module_level_state": "None in src/: every record Map lives on VaultStore, and keys live inside each createVault() closure.",
+  "environment": {},
+  "egress": "Refused by autoprover/harness/no-egress.ts. The library opens no outbound sockets.",
+  "not_modeled": [
+    "Timing side-channels at microsecond wall-clock granularity: constant-time equality is checked by verifying crypto.timingSafeEqual was called via crypto-spy, not by statistical timing measurements.",
+    "Static Semgrep scan: assets/crypto-rules/semgrep/crypto-usage.yaml is bundled for static checks but semgrep was not installed on the machine where this example ran."
+  ]
+}

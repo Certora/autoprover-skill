@@ -1,0 +1,29 @@
+{
+  "note_isolation_between_accounts": {
+    "checker": ["bounded", "sampled"],
+    "expected_fail": "genuine_issue",
+    "targets": [
+      {
+        "file": "src/app.ts",
+        "pattern": "ownerId !== req\\.user"
+      }
+    ]
+  },
+  "password_material_never_leaves_the_service": {
+    "checker": "sampled",
+    "control": "planted",
+    "targets": []
+  },
+  "every_route_requires_a_token": {
+    "checker": "exhaustive",
+    "targets": [
+      {
+        "file": "src/app.ts",
+        "lines": [
+          21,
+          32
+        ]
+      }
+    ]
+  }
+}

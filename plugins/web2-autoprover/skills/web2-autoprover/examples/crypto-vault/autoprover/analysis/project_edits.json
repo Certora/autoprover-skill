@@ -1,0 +1,10 @@
+[
+  {
+    "file": "package.json",
+    "reason": "Added devDependencies: vitest, fast-check, @stryker-mutator/core, @stryker-mutator/vitest-runner"
+  },
+  {
+    "file": ".gitignore",
+    "reason": "Ignored autoprover/logs/, autoprover/.stryker-tmp/, autoprover/.replay/"
+  }
+]
