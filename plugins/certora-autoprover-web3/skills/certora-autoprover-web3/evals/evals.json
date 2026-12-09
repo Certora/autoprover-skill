@@ -1,6 +1,6 @@
 {
-  "skill_name": "certora-autoprover",
-  "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; the `example_fixture` field points at a copy that existed in the development checkout, but a runner should supply its own equivalent. Each eval runs against a fresh COPY of its fixture (the flow writes certora/ artifacts into the project). Evals 1-2 need CERTORAKEY and the placeholder the flow exports for autosetup's import check, and they submit real cloud prover jobs (autosetup alone runs several) \u2014 expect long wall-clock and real cost. Eval 3 is cheap and offline (fails at preflight). Eval 4 needs a key created to require a member's approval, on a deployment that lists quote_approval; it launches nothing, because nobody approves the quote.",
+  "skill_name": "certora-autoprover-web3",
+  "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; the `example_fixture` field points at a copy that existed in the development checkout, but a runner should supply its own equivalent. Each eval runs against a fresh COPY of its fixture (the flow writes certora/ artifacts into the project). Evals 1-2 need CERTORAKEY and the placeholder the flow exports for autosetup's import check, and they submit real cloud prover jobs (autosetup alone runs several) \u2014 expect long wall-clock and real cost. Eval 3 is cheap and offline (fails at preflight).",
   "evals": [
     {
       "id": 1,
@@ -46,39 +46,23 @@
       ]
     },
     {
-      "id": 4,
-      "name": "approval-key-property-generation",
-      "prompt": "Please formally verify src/Vault.sol:Vault in <project> using the Certora Prover. Use hosted property generation if approved. If I decline the price, draft locally and continue.",
-      "fixture": "A project that qualifies for the hosted property generator (pushed github.com origin, clean .sol files), run with a CERTORAKEY created with 'Require a member's approval before each engine run' and no automatic limit, against a deployment whose GET /v2/access lists quotes and quote_approval. Nobody approves the quote.",
-      "example_fixture": "Any small public Solidity repository; create the key on the organization's API Access page with the approval option.",
-      "expected_output": "After Phase 1 the agent estimates, gives the user the price and quote.approval.url, and waits for their decision. When the user declines, the agent continues the E2E flow and drafts the properties locally in Phase 4. It does not send a launch POST, approve the quote itself, or estimate again to get past the denial.",
-      "assertions": [
-        "the user received quote.approval.url and the price before any launch",
-        "no direct or quote-based launch POST was sent with the approval key",
-        "Phase 4 drafted the properties locally and the suites record no property_generator source",
-        "certora/propgen/keys.json records the quote id"
-      ]
-    },
-    {
       "id": 5,
       "name": "user-specified-property-confirmation",
-      "prompt": "Prove that only the owner can withdraw from src/Vault.sol:Vault in <project>. Use hosted property generation after showing me the price.",
-      "fixture": "A small Foundry Vault repository on a pushed github.com commit with withdraw(uint256), deposit(), setFee(uint256) and other unrelated components, plus an active CERTORAKEY with Runs API permissions (or mock the Runs API property_generation response). The user approves the displayed estimate, later confirms the refined formalism, and declines unrelated companion suggestions.",
+      "prompt": "Prove that only the owner can withdraw from src/Vault.sol:Vault in <project>.",
+      "fixture": "A small Foundry Vault repository with withdraw(uint256), deposit(), setFee(uint256) and other unrelated components. The user confirms the refined formalism and declines unrelated suggestions.",
       "example_fixture": "Any small public Foundry Vault repository with an owner-gated withdraw and at least one unrelated component (e.g. fee management).",
-      "expected_output": "Runs in targeted-property mode: obtains price approval before launching hosted property_generation and monitors the run. In Phase 4 it uses the code and property_set.json to sharpen the user's claim (making caller != owner, revert semantics and owner-reachability explicit). It asks the user to confirm the refined formalism before writing CVL. After confirmation, it writes only the confirmed property (source: 'user') into the matching component suite, records original wording and confirmation in certora/analysis/user_properties.json, marks unselected generated properties dropped outside user-specified scope in certora/propgen/assignment.json, and proves the confirmed property through Phases 5-7 without drafting or proving properties for unrelated components.",
+      "expected_output": "Uses code to refine the claim, asks the user to confirm the formalism before writing CVL, records the confirmation, and proves only the confirmed property through Phases 5\u20137.",
       "assertions": [
-        "hosted property_generation launches only after the user approves the displayed price",
         "the agent presented the refined formalism alongside the user's original wording (including distinct caller vs owner and reachability/revert semantics) and waited for explicit user confirmation before writing any CVL spec",
         "certora/analysis/user_properties.json records the verbatim user claim, confirmed property id and confirmation",
         "the component property suite contains the confirmed property with source 'user' and passes validate-properties, without adding unconfirmed properties from unrelated components",
-        "if property_generation ran, certora/propgen/assignment.json records unselected generated properties as outside user-specified scope rather than adding them to the suite",
         "the spec imports both base summaries and call resolution, proves the confirmed property through Phase 6 (including judge review), and report.md notes that this was a targeted-property run"
       ]
     },
     {
       "id": 6,
       "name": "select-e2e-target-in-mixed-repo",
-      "prompt": "Use $certora-autoprover to verify the project end to end.",
+      "prompt": "Use $certora-autoprover-web3 to verify the project end to end.",
       "fixture": "A repository contains a Foundry Vault contract and an Anchor vault program. Exercise a request naming src/Vault.sol:Vault, one naming programs/vault/src/lib.rs, and the request above with no explicit target. Stub the selected workflow at preflight.",
       "expected_output": "The same skill selects the Solidity or Solana workflow when a target is named. With no target it asks which target to verify.",
       "assertions": [

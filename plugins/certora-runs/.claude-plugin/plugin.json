@@ -1,7 +1,7 @@
 {
-  "name": "certora-autoprover-guided",
-  "displayName": "Certora AutoProver Guided",
-  "description": "Guide an interactive Certora proof for Solidity or Solana. Turn a specific property into CVL or CVLR, or estimate and monitor a hosted run with manual approval.",
+  "name": "certora-runs",
+  "displayName": "Certora Runs",
+  "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.",
   "version": "0.1.0",
   "author": {
     "name": "Certora Ltd.",
@@ -11,17 +11,13 @@
   "repository": "https://github.com/Certora/autoprover-skill",
   "license": "GPL-3.0-only",
   "icon": "./.claude-plugin/icon.png",
-  "documentationUrl": "https://docs.certora.com/en/latest/",
+  "documentationUrl": "https://app.certora.com/docs/api-reference",
   "supportUrl": "https://github.com/Certora/autoprover-skill/issues",
   "privacyPolicyUrl": "https://www.certora.com/privacy",
   "termsOfServiceUrl": "https://www.certora.com/terms",
   "keywords": [
-    "formal-verification",
     "certora",
-    "solidity",
-    "cvl",
-    "solana",
-    "anchor",
-    "cvlr"
+    "runs-api",
+    "saas"
   ]
 }

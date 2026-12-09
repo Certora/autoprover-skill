@@ -10,7 +10,7 @@ reachable state, not just the cases a test or fuzzer tries. Each property comes 
 flagged as a suspected bug with a concrete counterexample, or reported as unresolved or skipped,
 with a reason. No formal-verification expertise needed.
 
-The `certora-autoprover` E2E skill selects the workflow for the target you give it.
+The `certora-autoprover-web3` E2E skill selects the workflow for the target you give it.
 
 | Target | Rules written in |
 |---|---|
@@ -19,8 +19,9 @@ The `certora-autoprover` E2E skill selects the workflow for the target you give 
 
 <p align="center">
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat" alt="E2E plugin version 0.13.0"></a>
-  <a href="plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat" alt="Guided plugin version 0.1.0"></a>
+  <a href="plugins/certora-autoprover-web3/skills/certora-autoprover-web3/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat" alt="E2E plugin version 0.13.0"></a>
+  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat" alt="Guided plugin version 0.2.0"></a>
+  <a href="plugins/certora-runs/skills/certora-runs/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat" alt="Runs plugin version 0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
   <a href="https://github.com/Certora/autoprover-skill/stargazers"><img src="https://img.shields.io/github/stars/Certora/autoprover-skill?style=flat&logo=github&color=yellow" alt="GitHub stars"></a>
@@ -34,37 +35,38 @@ The `certora-autoprover` E2E skill selects the workflow for the target you give 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/). The skill checks for the rest
   of what it needs when it starts; [INSTALL.md](INSTALL.md) lists it.
 - A `CERTORAKEY`: if you don't have one yet, create it at
-  [app.certora.com](https://app.certora.com), and tick "Use Certora Prover", "Create runs",
-  "Read runs and results", "Cancel runs" and "Download artifacts".
+  [app.certora.com](https://app.certora.com) and enable "Use Certora Prover".
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"   # uv places its tools here
 export CERTORAKEY=...
 claude plugin marketplace add Certora/autoprover-skill
-claude plugin install certora-autoprover@certora-skills
+claude plugin install certora-autoprover-web3@certora-skills
 ```
 
 Add the two exports to your shell startup file, then restart your agent. Point
-`certora-autoprover` at your Solidity contract or Solana program and optionally at a design
-document. [INSTALL.md](INSTALL.md) covers other agents and migration from the standalone Solana
-plugin.
+`certora-autoprover-web3` at your Solidity contract or Solana program and optionally at a design
+document. [INSTALL.md](INSTALL.md) covers other agents and migration from the earlier E2E plugins.
 
-> Use certora-autoprover to verify `src/Vault.sol:Vault`. The design document is `docs/design.md`.
+> Use certora-autoprover-web3 to verify `src/Vault.sol:Vault`. The design document is `docs/design.md`.
 
 Or ask for a specific property directly — the skill sharpens it into a precise formalism, asks you to confirm it, and proves it:
 
-> Use certora-autoprover on `src/Vault.sol:Vault` to prove that only the owner can withdraw funds.
+> Use certora-autoprover-web3 on `src/Vault.sol:Vault` to prove that only the owner can withdraw funds.
 
 For a whole-system proof, use the E2E plugin to generate and check rules with the
 chain’s Prover workflow.
 
 ## Guided verification
 
-Choose `certora-autoprover-guided` to work through a specific property in Solidity or
-Solana, or to estimate and monitor a hosted run with manual approval. The skill is
-invoked explicitly and can be installed alongside the E2E plugin.
+Choose `certora-prover-skill` to work through a specific property in Solidity or
+Solana. Invoke it explicitly to refine the property, author the rule and check it with the Prover.
 
 [Install the guided plugin](INSTALL.md#guided-verification)
+
+## Hosted runs
+
+Use `certora-runs` to estimate and launch hosted operations, follow runs, or retrieve reports and artifacts. Launches require approval of the price. [Install the Runs plugin](INSTALL.md#hosted-runs)
 
 ## Why formal verification
 
@@ -99,8 +101,7 @@ proven or a bug is found.
 1. **Analyze** the project: its components, entry points and the contracts it calls.
 2. **Set up** the prover: compilers, contract links, and summaries, which are equivalent models
    of library code the prover cannot handle as written.
-3. **Derive** security properties from the code and design. For an eligible Solidity target,
-   hosted property generation can supply candidates after price approval.
+3. **Derive** security properties from the code and design.
 4. **Formalize** them as Prover rules and invariants: CVL for Solidity, CVLR for Solana.
 5. **Prove** them. Each counterexample is checked: a mistake in the spec or setup is fixed, and
    a real violation is reported as a suspected bug.
@@ -118,13 +119,13 @@ The report sits next to the specs and configurations, ready to rerun.
 
 ## Solana programs
 
-For Solana programs, `certora-autoprover` writes
+For Solana programs, `certora-autoprover-web3` writes
 [CVLR](https://docs.certora.com/en/latest/docs/solana/index.html) rules inside your crate behind a
 `certora` Cargo feature and proves them with the Certora Solana Prover. It needs
 [uv](https://docs.astral.sh/uv/getting-started/installation/) and a `CERTORAKEY`. It checks for
 the rest of what it needs and installs it with your go-ahead.
 
-> Use certora-autoprover to verify the Solana program in `programs/vault`.
+> Use certora-autoprover-web3 to verify the Solana program in `programs/vault`.
 
 ## FAQ
 
@@ -132,20 +133,16 @@ the rest of what it needs and installs it with your go-ahead.
 nonlinear arithmetic and/or external dependencies. An interrupted run resumes where it stopped.
 
 **What does it cost?** No LLM key beyond your agent's own. The prover runs in the Certora cloud:
-2,000 free minutes per month, then paid; see [app.certora.com](https://app.certora.com). The
-hosted property generator is charged per run and starts after you approve its estimate.
-The E2E skill can also draft properties locally.
+2,000 free minutes per month, then paid. [Certora dashboard](https://app.certora.com)
 
 **Where does my code go?** The prover runs in the Certora cloud, so each prover job uploads the
-code it verifies. The hosted property generator reads the commit from GitHub. Your dashboard on [app.certora.com](https://app.certora.com) shows every
-prover job with its results.
+code it verifies. The dashboard shows Prover jobs and their results. [Certora dashboard](https://app.certora.com)
 
 **What can it verify?** Solidity, in a project that builds: one main contract per run,
 together with the contracts it calls. And Solana programs: an Anchor, Pinocchio, jiminy or `solana-program` crate.
 
 **What if a property is hard for formal verification?** The skill summarizes code the property
-does not depend on, splits the property, and can hand it to the hosted Timeout Resolver.
-Anything still unsettled is reported as a coverage gap, never as verified or as a bug.
+does not depend on or splits the property. The report lists any remaining coverage gaps.
 
 **Does a clean report mean my contract is secure?** No. A proof is only as good as the property
 it proves: it shows the code satisfies the properties in the report, under the assumptions

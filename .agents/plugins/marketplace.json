@@ -5,12 +5,12 @@
   },
   "plugins": [
     {
-      "name": "certora-autoprover",
+      "name": "certora-autoprover-web3",
       "version": "0.13.0",
       "description": "End-to-end formal verification of Solidity contracts and Solana programs with Certora. Analyze a project, derive security properties, write CVL or CVLR rules, and run the prover to produce a verification report.",
       "source": {
         "source": "local",
-        "path": "./plugins/certora-autoprover"
+        "path": "./plugins/certora-autoprover-web3"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -19,12 +19,26 @@
       "category": "Developer Tools"
     },
     {
-      "name": "certora-autoprover-guided",
-      "version": "0.1.0",
-      "description": "Guide an interactive Certora proof for Solidity or Solana. Turn a specific property into CVL or CVLR, or estimate and monitor a hosted run with manual approval.",
+      "name": "certora-prover-skill",
+      "version": "0.2.0",
+      "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
       "source": {
         "source": "local",
-        "path": "./plugins/certora-autoprover-guided"
+        "path": "./plugins/certora-prover-skill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "certora-runs",
+      "version": "0.1.0",
+      "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.",
+      "source": {
+        "source": "local",
+        "path": "./plugins/certora-runs"
       },
       "policy": {
         "installation": "AVAILABLE",

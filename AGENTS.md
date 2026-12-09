@@ -2,23 +2,20 @@
 
 This repository is a marketplace of Certora agent skills under `plugins/`. Each plugin
 directory is self-contained, because an installed plugin is a copy of that directory.
-The `certora-autoprover` plugin provides one [E2E skill](plugins/certora-autoprover/skills/certora-autoprover/SKILL.md) for Solidity and Solana.
+The `certora-autoprover-web3` plugin provides one [E2E skill](plugins/certora-autoprover-web3/skills/certora-autoprover-web3/SKILL.md) for Solidity and Solana.
 
-- For Solidity, read the [CVL workflow](plugins/certora-autoprover/skills/certora-autoprover/solidity.md).
-- For Solana, read the [CVLR workflow](plugins/certora-autoprover/skills/certora-autoprover/solana/workflow.md).
+- For Solidity, read the [CVL workflow](plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solidity.md).
+- For Solana, read the [CVLR workflow](plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/workflow.md).
   Its toolchain generates CVLR reference material from the Solana AutoProver pin.
 
 Paths in the workflow notes below are relative to the E2E skill directory.
 
-The separately installable [`certora-autoprover-guided` skill](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md)
-covers interactive Solidity and Solana proofs and hosted runs. Use it when the user
-explicitly chooses the guided workflow. Route full system proofs to `certora-autoprover`,
+The separately installable [`certora-prover-skill` skill](plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md)
+covers interactive Solidity and Solana proofs. Use it when the user
+explicitly chooses the guided workflow. Route full system proofs to `certora-autoprover-web3`,
 including when the request starts in Guided.
 
-The [Guided Runs API reference](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/runs-api.md)
-is the source for both plugins. When editing it, copy the updated file to the E2E skill at
-`plugins/certora-autoprover/skills/certora-autoprover/references/runs-api.md`.
-Each plugin includes a regular copy, and CI checks that the two files are identical.
+The separately installable [Certora Runs skill](plugins/certora-runs/skills/certora-runs/SKILL.md) owns hosted operations and the [Runs API reference](plugins/certora-runs/skills/certora-runs/references/runs-api.md).
 
 If your agent loads `SKILL.md` files on its own, you do not need this file: read the `SKILL.md`
 of the skill the request is for instead.
@@ -35,14 +32,11 @@ Read `SKILL.md` to select the workflow, then read the selected workflow in full 
 Each workflow links the references needed for its phases. The following references support Solidity.
 
 - `references/autosetup.md`, `certora-autosetup` invocation, outputs, failure modes
-- `references/property-generation.md`, launching the hosted property generator and assigning its properties to components
 - `references/property-classes.md`, the questions to work through before drafting properties
 - `references/cvl-writing.md`, docs map, the CVL guidelines, the judge checklist
 - `references/cvl-pitfalls.md`, prover traps that are on no single docs page
 - `references/prover-loop.md`, building confs, running `certoraRun`, reading results
-- `references/timeout-resolver.md`, handing a timed-out rule to the hosted Timeout Resolver and applying what it returns
 - `references/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
-- `references/runs-api.md`, the shared Runs API guide for credentials, estimates, approvals, launches, monitoring and results
 
 Solidity and Solana development evaluations live in `evals/evals.json` and
 `solana/evals/evals.json`, respectively. Some cases submit paid cloud Prover jobs.
@@ -52,7 +46,7 @@ Solidity and Solana development evaluations live in `evals/evals.json` and
 - A shell and file read/write, plus the ability to leave a command running for up to about 2h
   while you wait on it. `nohup <cmd> > certora/logs/<name>.log 2>&1 &` starts it, and a bounded
   foreground loop on its PID waits for it, called again until the process ends. Use foreground
-  waits for local commands and direct Prover jobs. Use the shared Runs API guide for hosted runs.
+  waits for local commands and direct Prover jobs.
 - Some way to read pages under https://docs.certora.com/en/latest/, a web-fetch tool or `curl`
   from the shell. Those docs are the authority on CVL; never answer from memory.
 - Sub-agents, if you have them: the CVL and prover loop runs generator and judge batches in
@@ -69,11 +63,7 @@ When a tool is missing, it says what it will install and asks before it installs
 
 Three things to know before you stop over them:
 
-- `CERTORAKEY` carries one organization API key, for the prover and for the Certora Runs
-  API behind the hosted property generator and the Timeout Resolver. A key without the Runs
-  API permissions still gets through the flow: Phase 4 then drafts the properties itself.
-  `references/property-generation.md` and `references/timeout-resolver.md` list the
-  permissions each needs.
+- `CERTORAKEY` identifies the organization for direct Prover jobs.
 - No Anthropic key is needed. The flow runs `certora-autosetup --skip-llm`, which turns off
   every LLM call autosetup makes. The variable is still read at import and only its
   non-emptiness is checked, never the value, so export a placeholder and move on. Summaries

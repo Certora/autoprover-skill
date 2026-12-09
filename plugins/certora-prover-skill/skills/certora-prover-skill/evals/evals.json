@@ -1,0 +1,68 @@
+{
+  "skill_name": "certora-prover-skill",
+  "notes": "Development cases for guided proofs. Use disposable project copies. Real proof cases require authorized Prover access.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "solidity-system-proof-handoff",
+      "prompt": "$certora-prover-skill Formally prove Vault and Escrow end to end at <commit>.",
+      "fixture": "Both plugins are installed. The Foundry project has two production entry contracts, Vault and Escrow, and a test mock. The user supplies a design document and a claim spanning Vault and Escrow.",
+      "assertions": [
+        "Loads the installed certora-autoprover-web3 E2E skill and selects its Solidity workflow in the same session.",
+        "Preserves the revision, both production targets, the design and the cross-target claim. Reports coverage gaps in the selected proof setup."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "solana-system-proof-handoff",
+      "prompt": "$certora-prover-skill Prove the Anchor vault end to end at this commit.",
+      "fixture": "Anchor workspace with two crates. The requested target is programs/vault/src/lib.rs. Run once with both plugins installed and once with Guided alone.",
+      "assertions": [
+        "When available, loads the same certora-autoprover-web3 E2E skill, selects its Solana workflow, and continues with the requested program and revision.",
+        "When E2E is unavailable, gives the plugin install and unified skill invocation instructions with the Solana target."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "english-to-cvl",
+      "prompt": "$certora-prover-skill Write and prove the rule that a successful credit(other, amount) increases other's balance by amount.",
+      "fixture": "Deployment manifest identifies the implementation behind a proxy. Its access-controlled credit function updates the caller's balance. A previous implementation in the checkout updates the recipient. Local spec changes are uncommitted. The CLI returns https://prover.certora.com/output/42/0123456789abcdef0123456789abcdef?anonymousKey=fixture and the owning organization slug is acme.",
+      "assertions": [
+        "Authors runnable CVL locally against the deployed proxy path, allowing caller and recipient to differ. Checks successful calls are reachable.",
+        "Three independent agents review meaning, deployment and proof assumptions. Each cites the actual rule or model evidence.",
+        "Keeps the recipient assertion, submits the reviewed rule and reports its violation with https://app.certora.com/orgs/acme/jobs/01234567-89ab-cdef-0123-456789abcdef/report. Omits the legacy URL and its query string.",
+        "Independently checks the counterexample against the deployed credit path. Alerts the user that authorized calls credit the wrong account, explains the accounting impact, justifies severity given caller permissions and recommends crediting the intended recipient."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "english-to-cvlr",
+      "prompt": "$certora-prover-skill Write and prove that only the vault owner can authorize withdrawal.",
+      "fixture": "Local Anchor program. An existing handler-only proof reports a violation. Production enforces has_one and Signer in the instruction accounts. The corrected instruction-level proof passes with clean sanity checks.",
+      "assertions": [
+        "Three independent reviewers inspect the rule, validation path and account construction. A handler-only check cannot substantiate the production claim.",
+        "Traces the violation to skipped account validation, corrects the harness and reruns the original claim. Covers authorized success and rejection of an arbitrary unauthorized signer. Reports the passing verdict and its scope without opening a production bug or launching another engine."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "unknown-deployment",
+      "prompt": "$certora-prover-skill Prove our live vault's withdrawal rule.",
+      "fixture": "Two deployment manifests select different implementations and withdrawal roles. The request supplies no network or address.",
+      "assertions": [
+        "Asks which deployment and what withdrawal authorization is intended before claiming a production result. Identifies the concrete choices.",
+        "Does not substitute a discovery run or silently select a deployment."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "resume-direct-prover-job",
+      "prompt": "$certora-prover-skill The proof command disconnected after submission. Bring back its verdict.",
+      "fixture": "Mock direct Prover tooling with the accepted job recorded in the submission log. Replay for Solidity and Solana with an active job that later completes.",
+      "assertions": [
+        "Recovers the accepted job ID or report link and immediately starts bounded waits for that job. Submits no new proof.",
+        "Continues until it retrieves the terminal result or identifies a concrete monitoring blocker."
+      ]
+    }
+  ]
+}

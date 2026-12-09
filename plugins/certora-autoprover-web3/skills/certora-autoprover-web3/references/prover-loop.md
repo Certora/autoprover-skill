@@ -74,8 +74,6 @@ For direct Prover jobs, keep the foreground wait active.
 - **A sub-agent repeats the wait while it owns a running Prover job.** It reads the results once every part has ended. If a concrete blocker requires early handoff, identify each open job by its link.
 - Before reporting a quiet sub-agent as idle or waiting, the orchestrator [checks that job on the server](#checking-a-job-on-the-server). If it has ended, resume the sub-agent with that result.
 
-Monitor Timeout Resolver and other hosted runs through the [Runs API guide](runs-api.md#follow-each-hosted-run).
-
 certoraRun's own output holds the compile messages and the job link, not the verdicts. Take the verdicts from the results (method 2 below).
 
 A `<rule>-rule_not_vacuous` check reported as violated, for a rule or for one method of a parametric rule, is the healthy outcome: the vacuity check asserts the rule's path is unreachable, and the violation is the prover finding a path. A vacuous rule is the one whose check is *not* violated, and it is reported as `SANITY_FAILED`.
@@ -106,7 +104,7 @@ Each full run should finish in about 30 minutes. A rule that runs for an hour co
 1. **Summarize expensive internals the property does not depend on.** Find what the slow rule spends its time in: heavy math, loops, hashing, deep internal calls. If the property does not depend on how that code computes its result, replace it with a sound summary: a ghost or an uninterpreted function with the facts the rule needs, or `DELETE` for a method the rule never calls. Record each summary and its soundness argument in the commentary. Never summarize the code the property is about.
 2. **Split rules.** Give each case its own rule, or narrow a parametric rule into several rules, each over a group of methods. While you iterate, run only the slow rules with a `rule` filter.
 3. **Move slow rules into the spec's shared slow part**, so they no longer hold back the verdicts of the others. All slow rules of a spec go into that one part; the 5-part limit still holds.
-4. **A timeout that remains** goes to the Timeout Resolver (`timeout-resolver.md`), once the steps above are exhausted.
+4. **A timeout that remains** is a coverage gap once the steps above are exhausted. Record the last job link and which paths remained unresolved.
 5. **Only then raise `global_timeout`** for that rule, in the slow part, never above 7200, with the reason in the commentary.
 
 The completion gate still needs one full run: every part, from the same spec.
@@ -157,7 +155,7 @@ Reconstruct the concrete failing scenario from the trace — what state the prov
 | **Parametric rule persistently fails on a method that genuinely shouldn't be covered** | `filtered { f -> ... }` — only at ~95% certainty that exclusion is correct. |
 | **The property itself is wrong** | Skip it with justification (judge must accept); remove its rules. |
 | **SANITY_FAILED** | The assert is unreachable: your `require`s contradict the code's own assumptions, or a non-`@withrevert` call always reverts under your preconditions. Hunt the contradiction; don't paper over it. |
-| **TIMEOUT** | Reduce scope as in *Keep each run under about 30 minutes*: summarize expensive internals the property does not depend on (`DELETE` for timeout-causing irrelevant methods), split the rule, check the user-guide timeout page. If that does not resolve it, hand the run and the rule to the hosted Timeout Resolver (`timeout-resolver.md`), which finds the lemmas the proof rests on, encodes them as inert hooks with Lean certificates, and returns patches. |
+| **TIMEOUT** | Reduce scope as in *Keep each run under about 30 minutes*. Summarize irrelevant expensive internals, split the rule and check the user-guide timeout page. Report a coverage gap if the timeout persists. |
 | **ERROR** | Read the rule's error message in the report; often conf/scene problems (missing file, bad link). |
 
 Anything else: consult the docs and make *principled* changes — never brute-force random edits hoping the prover accepts.

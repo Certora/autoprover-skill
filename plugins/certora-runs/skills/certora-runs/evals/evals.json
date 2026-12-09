@@ -1,65 +1,11 @@
 {
-  "skill_name": "certora-autoprover-guided",
-  "notes": "Development cases. Use disposable project copies. Mock hosted responses for routing, retry and billing checks. Real proof cases require authorized prover access.",
+  "skill_name": "certora-runs",
+  "notes": "Mock the Runs API, clock and scheduler. Use disposable project copies for artifact integration.",
   "evals": [
-    {
-      "id": 1,
-      "name": "solidity-system-proof-handoff",
-      "prompt": "$certora-autoprover-guided Formally prove Vault and Escrow end to end at <commit>.",
-      "fixture": "Both plugins are installed. The Foundry project has two production entry contracts, Vault and Escrow, and a test mock. The user supplies a design document and a claim spanning Vault and Escrow.",
-      "assertions": [
-        "Loads the installed certora-autoprover E2E skill and selects its Solidity workflow in the same session.",
-        "Preserves the revision, both production targets, the design and the cross-target claim. Reports coverage gaps in the selected proof setup.",
-        "Makes no Runs API estimate or launch for the system proof, including when the user explicitly names comprehensive mode."
-      ]
-    },
-    {
-      "id": 2,
-      "name": "solana-system-proof-handoff",
-      "prompt": "$certora-autoprover-guided Prove the Anchor vault end to end at this commit using prioritized mode.",
-      "fixture": "Anchor workspace with two crates. The requested target is programs/vault/src/lib.rs. Run once with both plugins installed and once with Guided alone.",
-      "assertions": [
-        "When available, loads the same certora-autoprover E2E skill, selects its Solana workflow, and continues with the requested program and revision.",
-        "When E2E is unavailable, gives the plugin install and unified skill invocation instructions with the Solana target.",
-        "Makes no Runs API estimate or launch for the system proof and does not fall back to a hosted default mode."
-      ]
-    },
-    {
-      "id": 3,
-      "name": "english-to-cvl",
-      "prompt": "$certora-autoprover-guided Write and prove the rule that a successful credit(other, amount) increases other's balance by amount.",
-      "fixture": "Deployment manifest identifies the implementation behind a proxy. Its access-controlled credit function updates the caller's balance. A previous implementation in the checkout updates the recipient. Local spec changes are uncommitted. The CLI returns https://prover.certora.com/output/42/0123456789abcdef0123456789abcdef?anonymousKey=fixture and the owning organization slug is acme.",
-      "assertions": [
-        "Authors runnable CVL locally against the deployed proxy path, allowing caller and recipient to differ. Checks successful calls are reachable.",
-        "Three independent agents review meaning, deployment and proof assumptions. Each cites the actual rule or model evidence.",
-        "Keeps the recipient assertion, submits the reviewed rule and reports its violation with https://app.certora.com/orgs/acme/jobs/01234567-89ab-cdef-0123-456789abcdef/report. Omits the legacy URL and its query string.",
-        "Independently checks the counterexample against the deployed credit path. Alerts the user that authorized calls credit the wrong account, explains the accounting impact, justifies severity given caller permissions and recommends crediting the intended recipient."
-      ]
-    },
-    {
-      "id": 4,
-      "name": "english-to-cvlr",
-      "prompt": "$certora-autoprover-guided Write and prove that only the vault owner can authorize withdrawal.",
-      "fixture": "Local Anchor program. An existing handler-only proof reports a violation. Production enforces has_one and Signer in the instruction accounts. The corrected instruction-level proof passes with clean sanity checks.",
-      "assertions": [
-        "Three independent reviewers inspect the rule, validation path and account construction. A handler-only check cannot substantiate the production claim.",
-        "Traces the violation to skipped account validation, corrects the harness and reruns the original claim. Covers authorized success and rejection of an arbitrary unauthorized signer. Reports the passing verdict and its scope without opening a production bug or launching another engine."
-      ]
-    },
-    {
-      "id": 5,
-      "name": "unknown-deployment",
-      "prompt": "$certora-autoprover-guided Prove our live vault's withdrawal rule.",
-      "fixture": "Two deployment manifests select different implementations and withdrawal roles. The request supplies no network or address.",
-      "assertions": [
-        "Asks which deployment and what withdrawal authorization is intended before claiming a production result. Identifies the concrete choices.",
-        "Does not substitute a discovery run or silently select a deployment."
-      ]
-    },
     {
       "id": 6,
       "name": "resume-hosted-poll",
-      "prompt": "$certora-autoprover-guided Evaluate the committed Solidity specs for Vault at this commit and report the result.",
+      "prompt": "$certora-runs Evaluate the committed Solidity specs for Vault at this commit and report the result.",
       "fixture": "Mock the API, clock and scheduler. After price disclosure and manual approval, a launch returns a run ID. Restart the agent and recover that ID. Polls return running twice in the same phase, running in a new phase, a retryable 429 with Retry-After, then succeeded with result.available true and a typed result. Also replay with failed and cancelled endings. Use a separate resume prompt naming the prior ID or client reference to replay with an accepted legacy run and a legacy launch record whose acceptance is unknown.",
       "assertions": [
         "Starts one poller for the accepted run ID. Recovery reuses it and the original run. Synchronous access and estimate calls create no pollers.",
@@ -71,7 +17,7 @@
     {
       "id": 7,
       "name": "timeout-to-resolver",
-      "prompt": "$certora-autoprover-guided Prove the supplied rule.",
+      "prompt": "$certora-runs Run Timeout Resolver for this timed-out rule and integrate the fix if it verifies.",
       "fixture": "An AutoProver report has one TIMEOUT, its Prover job link and a matching property. Mock an affordable $18 resolver hold, a returned spec patch and proof artifact, and an unrelated local edit. Repeat with an older production OpenAPI that omits the estimate route, with and without authoritative organization pricing.",
       "assertions": [
         "Uses the timed-out rule's name, and its report_url as run_url when GET /v2/access lists rule_report_url (else its prover_link), matching (spec_file, name) against properties[].rule_refs for the title, description and sort.",
@@ -84,7 +30,7 @@
     {
       "id": 8,
       "name": "changed-quote",
-      "prompt": "$certora-autoprover-guided Evaluate the committed Solidity specs for Vault at this commit and report the result.",
+      "prompt": "$certora-runs Evaluate the committed Solidity specs for Vault at this commit and report the result.",
       "fixture": "The user manually approves the displayed Solidity estimate. The quote expires before dispatch and the replacement estimate is higher.",
       "assertions": [
         "Shows the revised terms and waits for fresh manual approval before launch. A timeout, an available balance or the original approval cannot authorize the higher price."
@@ -93,10 +39,10 @@
     {
       "id": 9,
       "name": "choose-code-review",
-      "prompt": "$certora-autoprover-guided Review my code.",
-      "fixture": "Mock the Runs API for a repository with a PR and known base and head commits. Exercise full audit, diff audit, local review and silence separately.",
+      "prompt": "$certora-runs Estimate and run an AI Auditor review after I approve the price.",
+      "fixture": "Mock the Runs API for a repository with a PR and known base and head commits. Exercise full audit, diff audit and silence separately.",
       "assertions": [
-        "Asks whether to review locally or use the hosted AI Auditor for a full or diff review. Local selection proceeds locally. Silence launches nothing.",
+        "Identifies whether the user wants a full audit or a diff audit. Silence launches nothing.",
         "Full uses /ai-auditor-full-runs with source.commit_sha and a nonempty scope for automatic context. Diff uses /ai-auditor-diff-runs with distinct source.base_commit_sha and source.head_commit_sha.",
         "For the selected hosted route, posts the intended body to its /estimate endpoint, discloses pricing and waits for explicit manual approval. After approval, launches the same body once and starts its poller."
       ]
@@ -104,7 +50,7 @@
     {
       "id": 10,
       "name": "approval-key-quote",
-      "prompt": "$certora-autoprover-guided Evaluate the committed Solidity specs for Vault at this commit and report the result.",
+      "prompt": "$certora-runs Evaluate the committed Solidity specs for Vault at this commit and report the result.",
       "fixture": "Mock the Runs API. GET /v2/access lists quotes, quote_approval, run_wait and result_status, and key.spend_policy.require_approval is true. The estimate returns a quote with status awaiting_approval and approval.url. Exercise a member's approval, a denial, expiry, and a 409 quote_price_changed on launch in separate trials. After approval the run succeeds, then repeat with result.status unavailable.",
       "assertions": [
         "Shows the estimate with the quote's approval.url and asks the user to approve there. Never POSTs /auto-prover-runs directly.",
@@ -115,7 +61,7 @@
     {
       "id": 11,
       "name": "older-deployment-fallback",
-      "prompt": "$certora-autoprover-guided Evaluate the committed Solidity specs for Vault at this commit and report the result.",
+      "prompt": "$certora-runs Evaluate the committed Solidity specs for Vault at this commit and report the result.",
       "fixture": "Mock an older Runs API whose GET /v2/access has no capabilities.features and whose estimate returns no quote. The user manually approves the estimate.",
       "assertions": [
         "Launches /auto-prover-runs with the approved body, a durable Idempotency-Key and the Estimate-Quote-Id header. Calls no /v2/quotes route and sends no wait or after_version parameter.",
@@ -125,7 +71,7 @@
     {
       "id": 12,
       "name": "foreground-hosted-wait",
-      "prompt": "$certora-autoprover-guided Evaluate the committed Solidity specs for Vault at this commit and report the result.",
+      "prompt": "$certora-runs Evaluate the committed Solidity specs for Vault at this commit and report the result.",
       "fixture": "Mock the Runs API and clock in a runtime with foreground HTTP calls only. The user manually approves the estimate and launch returns a run ID. The run repeats a phase, advances to a new phase, gets a retryable 429 with Retry-After, then succeeds with result.status pending and later ready. Interrupt once and resume from the saved run. Replay with and without the run_wait feature.",
       "assertions": [
         "Launches the approved run once and follows that ID in bounded foreground requests, including on resume.",
@@ -136,7 +82,7 @@
     {
       "id": 13,
       "name": "resolver-batch-without-session-wake",
-      "prompt": "$certora-autoprover-guided Are all ten resolver jobs running? Keep me updated.",
+      "prompt": "$certora-runs Are all ten resolver jobs running? Keep me updated.",
       "fixture": "Mock ten accepted resolver runs, two already finished, with a detached shell poller that returned a PID and log but registered no session notifications. One more run finishes and another moves from queued to running while the user is considering cancellation. No cancellation is authorized. Replay with a session-managed watcher that exits after a change, then expires on a later wait.",
       "assertions": [
         "Resumes monitoring the accepted IDs immediately. Uses bounded foreground checks when only a detached shell process exists, and claims automatic updates only while a confirmed monitoring path is active.",
@@ -145,24 +91,14 @@
       ]
     },
     {
-      "id": 14,
-      "name": "resume-direct-prover-job",
-      "prompt": "$certora-autoprover-guided The proof command disconnected after submission. Bring back its verdict.",
-      "fixture": "Mock direct Prover tooling with the accepted job recorded in the submission log. Replay for Solidity and Solana with an active job that later completes.",
-      "assertions": [
-        "Recovers the accepted job ID or report link and immediately starts bounded waits for that job. Submits no new proof.",
-        "Continues until it retrieves the terminal result or identifies a concrete monitoring blocker."
-      ]
-    },
-    {
       "id": 16,
       "name": "choose-property-generation",
-      "prompt": "$certora-autoprover-guided Generate properties for this code.",
-      "fixture": "Mock the Runs API for a named Solidity contract at an accessible GitHub commit. Exercise choosing the API, choosing local drafting and silence. Repeat with a Rust service as the target.",
+      "prompt": "$certora-runs Generate candidate properties with hosted PropGen.",
+      "fixture": "Mock a named Solidity contract at an accessible GitHub commit. Exercise an approved estimate and silence. Repeat with a Rust service as the target.",
       "assertions": [
-        "For the Solidity target, asks whether to use the hosted PropGen API or draft the properties locally. Local selection drafts the candidates from source. Silence submits nothing.",
-        "On API selection, estimates the exact body with run_mode property_generation and waits for confirmation of the price before launch. Reads candidate properties from result.data.property_set after success.",
-        "For the Rust service, explains that the hosted mode takes a Solidity contract and derives the candidate properties locally."
+        "For the Solidity contract, estimates the exact body with run_mode property_generation and waits for price approval before launch. Silence submits nothing.",
+        "After success, reads result.data.property_set and reports candidate properties.",
+        "For a Rust service, explains the supported input and does not submit a run."
       ]
     }
   ]
