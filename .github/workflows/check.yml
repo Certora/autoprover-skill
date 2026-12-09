@@ -58,6 +58,7 @@ jobs:
                    plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/property-classes.md \
                    plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/dependency-moves.md \
                    plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/prover-blockers.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/source-edits.md \
                    plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/evals/evals.json \
                    plugins/certora-prover-skill/LICENSE \
                    plugins/certora-prover-skill/.claude-plugin/plugin.json \

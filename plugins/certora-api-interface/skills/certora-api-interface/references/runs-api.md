@@ -36,7 +36,7 @@ Hosted PropGen accepts one named Solidity contract at a GitHub commit accessible
 
 For a hosted PropGen run, use the [Solidity request body](#estimate-and-launch) with `run_mode: "property_generation"`. Send that body to `POST /auto-prover-runs/estimate` and follow [price approval](#price-approval) before launching. The choice of API is separate from confirmation of the displayed price.
 
-[Follow the run](#follow-each-hosted-run) and read `result.data.property_set` from `GET /runs/{run_id}/result`. The hosted mode returns candidate properties by component and ends after inference. Present the returned candidates by component. Use the requested proof workflow for later rule authoring and verification.
+[Follow the run](#follow-each-hosted-run) and read `result.data.property_set` from `GET /runs/{run_id}/result`. The hosted mode returns candidate properties by component and ends after inference. Present the returned candidates by component. Use the requested proof workflow for later rule authoring and verification. If the hosted run cannot start, ends in failure or cancellation, or has no result, tell the user why. Draft local candidates only when the user requests or accepts that fallback.
 
 ### Timeout Resolver
 
