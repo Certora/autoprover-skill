@@ -9,7 +9,8 @@
     "certora-verify": "certora-autoprover-web3",
     "certora-autoprover-solana": "certora-autoprover-web3",
     "certora-autoprover": "certora-autoprover-web3",
-    "certora-autoprover-guided": "certora-prover-skill"
+    "certora-autoprover-guided": "certora-prover-skill",
+    "certora-runs": "certora-api-interface"
   },
   "plugins": [
     {
@@ -57,9 +58,9 @@
       ]
     },
     {
-      "name": "certora-runs",
-      "source": "./plugins/certora-runs",
-      "displayName": "Certora Runs",
+      "name": "certora-api-interface",
+      "source": "./plugins/certora-api-interface",
+      "displayName": "Certora API Interface",
       "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.",
       "version": "0.1.0",
       "author": {

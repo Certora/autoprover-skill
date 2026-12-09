@@ -1,6 +1,6 @@
 {
-  "name": "certora-runs",
-  "displayName": "Certora Runs",
+  "name": "certora-api-interface",
+  "displayName": "Certora API Interface",
   "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.",
   "version": "0.1.0",
   "author": {

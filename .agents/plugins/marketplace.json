@@ -33,12 +33,12 @@
       "category": "Developer Tools"
     },
     {
-      "name": "certora-runs",
+      "name": "certora-api-interface",
       "version": "0.1.0",
       "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.",
       "source": {
         "source": "local",
-        "path": "./plugins/certora-runs"
+        "path": "./plugins/certora-api-interface"
       },
       "policy": {
         "installation": "AVAILABLE",

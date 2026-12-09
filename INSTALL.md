@@ -58,16 +58,24 @@ or `$certora-prover-skill` in Codex.
 
 ### Hosted runs
 
-After adding the marketplace, install `certora-runs` to manage hosted operations.
+After adding the marketplace, install `certora-api-interface` to manage hosted operations.
 
 ```sh
 # Claude Code
-claude plugin install certora-runs@certora-skills
+claude plugin install certora-api-interface@certora-skills
 # Codex
-codex plugin add certora-runs@certora-skills
+codex plugin add certora-api-interface@certora-skills
 ```
 
-Set `CERTORA_API_KEY` for a dedicated REST key or use an organization `CERTORAKEY` with the needed Runs API scopes. Grant scopes according to the operations you intend to use. Invoke `/certora-runs:certora-runs` in Claude Code or `$certora-runs` in Codex. [Runs API access](https://app.certora.com/docs/api-reference)
+Set `CERTORA_API_KEY` for a dedicated REST key or use an organization `CERTORAKEY` with the needed Runs API scopes. Grant scopes according to the operations you intend to use. Invoke `/certora-api-interface:certora-api-interface` in Claude Code or `$certora-api-interface` in Codex. [Runs API access](https://app.certora.com/docs/api-reference)
+
+# Claude Code
+# Codex
+```
+
+The checks run locally using the target project’s test tools. Install Node.js 20+ for shared
+helpers and use the project’s toolchain (Node.js for TS/JS, Cargo for Rust, or Go 1.22+ for Go).
+
 
 ### Any agent with skill support
 
@@ -98,7 +106,7 @@ Use `uv tool uninstall` to remove tools installed with `uv tool`.
 |---|---|
 | Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover-web3` |
 | Guided Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-prover-skill` |
-| Runs Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-runs` |
+| API Interface Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-api-interface` |
 | A skill installer | Run the installer again for the same repository. |
 
 These update the skill. An update can change
@@ -124,6 +132,14 @@ Pass your Solidity contract or Solana program as the target when invoking the We
 In Claude Code, refresh the marketplace to pick up the rename. Use `/certora-prover-skill:certora-prover-skill` for the guided workflow.
 In Codex, refresh the marketplace, remove `certora-autoprover-guided@certora-skills`, then install `certora-prover-skill@certora-skills`.
 For a standalone skill installer, select `certora-prover-skill` and remove the older skill.
+
+### Migrating earlier Runs installs
+
+In Claude Code, refresh the marketplace to pick up the rename. Use
+`/certora-api-interface:certora-api-interface` for hosted operations.
+In Codex, refresh the marketplace, remove `certora-runs@certora-skills`, then install
+`certora-api-interface@certora-skills`. Standalone skill installers can select
+`certora-api-interface` and remove the older skill.
 
 ### Updating the AutoProver dependency
 
