@@ -1,8 +1,8 @@
 {
   "name": "certora-autoprover-guided",
   "displayName": "Certora AutoProver Guided",
-  "description": "Guide an interactive Certora proof for Solidity or Solana. Turn a specific property into CVL or CVLR, or estimate and monitor a hosted run with manual approval.",
-  "version": "0.1.0",
+  "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
+  "version": "0.2.0",
   "author": {
     "name": "Certora Ltd.",
     "url": "https://www.certora.com"

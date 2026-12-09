@@ -6,24 +6,22 @@ Follow the [shared Timeout Resolver procedure](runs-api.md#timeout-resolver) for
 
 Use it in two cases:
 
-- A rule ends `TIMEOUT` and the [manual playbook](prover-loop.md#keep-each-run-under-about-30-minutes) did not fix it. Use goal `resolve_timeout` when the deployed operation exposes it.
+- The user requests a resolution for a rule ending `TIMEOUT`. Use goal `resolve_timeout` when the deployed operation exposes it.
 - A rule is `VERIFIED` but takes long enough that a split into lemma-backed pieces is useful. Use goal `modularize` when the user requests it and the deployed operation exposes it.
-
-Follow the [prover loop](prover-loop.md#reading-results) for other verdicts.
 
 ## What it needs
 
 - An [organization API key](runs-api.md) that can launch and read runs and fetch artifacts. A missing artifact scope blocks the integration, so check it before pricing the request.
 - The source job link from `certoraRun`. Use the app report link in the same API environment, or the legacy Prover link with its anonymous key removed. The job must belong to a member of the key's organization and be accessible to the key.
-- The mapping from rule name to property in `certora/properties/<slug>.property_rules.json`, plus the exact property title, description and sort from `certora/properties/<slug>.property-suite.json`.
+- The exact property title, description and sort. Use the user’s supplied property, the source report, or the rule mapping and property suite when available.
 
 ## Launch and resume
 
 Build the request from the job, rule and property. Use the deployed schema to choose supported optional fields such as the contract and method for a single rule instance, a time budget, and the application description from `certora/analysis/application.json`.
 
-Launch and recover the same attempt through [estimate and launch](runs-api.md#estimate-and-launch). Obtain [separate price approval](runs-api.md#price-approval) for the resolver even if the Prover job was already approved. If price or authorization is unavailable, or the user declines, return to the manual playbook.
+Launch and recover the same attempt through [estimate and launch](runs-api.md#estimate-and-launch). Obtain [separate price approval](runs-api.md#price-approval) for the resolver even if the Prover job was already approved. If price or authorization is unavailable, or the user declines, leave the request unsubmitted.
 
-In `certora/resolver/keys.json`, save the exact request, approval record and quote ID or durable idempotency key under the component, rule and source job. Record the accepted resolver run ID in the component commentary and resume it from the saved ID. [Monitor the run](runs-api.md#follow-each-hosted-run) and collect its result. A successful Runs API status means the service finished. Check the result for the rule verdict.
+Save the request without credentials, approval record and quote ID or durable idempotency key under the rule and source job. Save the accepted resolver run ID in that record and resume from it. [Monitor the run](runs-api.md#follow-each-hosted-run) and collect its result. A successful Runs API status means the service finished. Check the result for the rule verdict.
 
 ## Reading the result
 
@@ -45,13 +43,13 @@ The directory then holds the files `products` names:
 - `source.patch` and `spec.patch`. Unified diffs against the sources the run was submitted with. A side that did not change gets no patch, so `products.patches` names one of the two, both, or neither.
 - `<ruleName>_lemmas.lean`. The Lean development that discharges the lemmas. `products.lean_file` is null on a run that reached no Lean proof.
 
-For `gave_up`, `unresolved`, or `budget_exhausted`, the rule still times out. Read `proof.md`. The proof often names the lemma that the prover cannot see, and that is a good starting point for a manual summary or a split. Then continue with the manual playbook. Do not weaken the property.
+For `gave_up`, `unresolved`, or `budget_exhausted`, the rule still times out. Read `proof.md`. The proof often names the lemma that the prover cannot see, and that is a good starting point for a manual summary or a split. Present that suggestion with the unresolved verdict.
 
-For `invalid_input`, read `message` to identify the mismatched job link, rule or instance. For `dependency_error`, inspect `compiler_output` if present. Report the reason and continue with the manual playbook.
+For `invalid_input`, read `message` to identify the mismatched job link, rule or instance. For `dependency_error`, inspect `compiler_output` if present. Report the reason and retain the original verdict.
 
 ## Applying a resolution
 
-The orchestrator reviews and applies a resolution at the [round barrier](../solidity.md#the-ping-pong-loop). Generators hand back the staged files so sibling proofs keep a stable checkout.
+Apply changes only when the user requests integration. Review the patch base, models and assumptions first. Coordinate changes to the checkout with any verification work still using that revision.
 
 1. Apply the patches that `products.patches` names, inside the directory `run.patch_base.run_dir` names, relative to the project root. `.` means the project root itself. A patch the list does not name is not on disk, so do not run `git apply` on it.
 
@@ -65,4 +63,4 @@ The orchestrator reviews and applies a resolution at the [round barrier](../soli
 3. Typecheck, then run the full prover run (every part) as usual. The completion gate does not change: the resolver's own final run is evidence, not a substitute for your run.
 4. In the commentary file, record the resolver run id and the final run link from `outcome.prover.link`. Record each hook with its inertness argument from `why_sound`, and the Lean file. In the report, these hooks are trust assumptions discharged in Lean, and the reviewer needs to see them.
 
-Keep one resolver attempt per rule in the workflow. If a rule still times out after applying a resolution, report it as unresolved and return to the manual playbook.
+Keep one resolver attempt per rule in the workflow. If a rule still times out after applying a resolution, report it as unresolved.

@@ -1,10 +1,10 @@
 ---
 name: certora-autoprover-guided
-description: Guide an interactive Certora proof for Solidity or Solana. Turn a specific property into CVL or CVLR, or estimate and monitor a hosted run with manual approval.
+description: Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.
 license: GPL-3.0-only
 disable-model-invocation: true
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   author: certora
 ---
 
@@ -12,29 +12,21 @@ metadata:
 
 ## System-wide proofs
 
-For an end-to-end proof of a protocol or system, load the `certora-autoprover` E2E skill and continue in the same session if it is available. The skill selects the Solidity or Solana workflow from the target. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps. Follow this route even when the request names `prioritized` or `comprehensive`. Skip the Runs API estimate and launch for the system proof.
+For an end-to-end proof of a protocol or system, load the `certora-autoprover-web3` E2E skill and continue in the same session if it is available. The skill selects the Solidity or Solana workflow from the target. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps.
 
-If the E2E skill is unavailable, direct the user to install `certora-autoprover@certora-skills` and invoke `certora-autoprover` with the same target and scope. In Claude Code use `/certora-autoprover:certora-autoprover`. In Codex use `$certora-autoprover`.
+If the E2E skill is unavailable, direct the user to install `certora-autoprover-web3@certora-skills` and invoke `certora-autoprover-web3` with the same target and scope. In Claude Code use `/certora-autoprover-web3:certora-autoprover-web3`. In Codex use `$certora-autoprover-web3`.
 
 ## Guided requests
 
-**Before starting any hosted engine, show the user its price or estimate and wait for an explicit manual confirmation.** This includes property generation and Timeout Resolver. Apply the [price approval procedure](references/runs-api.md#price-approval) before any launch POST. When the API key requires a member's approval, give the user the quote's approval link. Their approval on that page is the confirmation.
-
-Use `https://app.certora.com/v2` for hosted work. For a supported hosted operation, a price-only request ends after the estimate. For status, results, files or cancellation, use the existing run. [Hosted API guide](references/runs-api.md#choose-the-action)
-
 | Request | Route |
 |---|---|
-| “Review this code” or “Review this PR” | Ask: “Would you like a local review, a full AI Auditor review of selected files, or an AI Auditor review of the diff?” If the user already chose a mode, honor it. For hosted review, [estimate the selected audit](references/runs-api.md#code-review), show the price, and launch as soon as they confirm it. If they decline hosted review, review locally. |
-| “Formally prove this system” | [Switch to the E2E skill](#system-wide-proofs). |
-| “Write CVL for this English rule” | The agent authors the exact CVL locally (CVLR for Solana) and runs the three production checks below. Typecheck it and prove it unless the user asks for a draft only. |
-| “This rule timed out” | Offer Timeout Resolver for the exact job, rule and property. [Resolver inputs and pricing](references/runs-api.md#timeout-resolver) |
-| “Generate properties” or “Suggest properties” | For an eligible Solidity target, ask “Would you like me to use the hosted PropGen API or draft the properties locally?” if the user has left the choice open. Follow [property generation](references/runs-api.md#property-generation). |
-| “Evaluate our committed specs” | For Solidity, use `evaluate`. Hosted evaluation can prove an exact committed rule when the result identifies its verdict. |
-| The hosted service cannot see the requested revision, local edits or exact model | Use the chain’s local workflow for those inputs. |
+| “Review this code” or “Review this PR” | Review the requested checkout or diff and report findings with source evidence. |
+| “Suggest properties” | Draft candidates from the design, production entry points, state transitions and authority boundaries. |
+| “Write and prove this rule” | Author the exact CVL or CVLR rule and follow the proof procedure below. |
+| “Check my existing specs” | Use the chain’s Prover workflow for the supplied specs and configuration. Report the verdict of each requested rule. |
+| “Resume this Prover job” | Recover its job ID or report link and continue monitoring the existing job. |
 
-**Automatically follow every active hosted run or direct Prover job in the task.** Start or resume monitoring as soon as you know its ID or job link. Continue through result retrieval or a concrete monitoring blocker. A background poller can take over when the client confirms it will resume this session. Otherwise keep polling in bounded foreground calls. Keep following the remaining jobs after any progress update. See [hosted monitoring](references/runs-api.md#follow-each-hosted-run) and the [Solidity](references/solidity.md#follow-the-prover-jobs) and [Solana](references/solana.md#follow-the-prover-jobs) Prover instructions.
-
-Report phase changes and results. Integrate the returned files and report into the working tree using the repo’s layout and formatting, validate them locally, and report the validation checks and any proof verdicts. Keep existing edits intact. Follow the [local integration checks](references/runs-api.md#integrate-and-validate-in-the-checkout) for the returned artifacts.
+Follow each direct Prover job through its verdict. Use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) procedure. Report phase changes and results, including the job link and the checks you ran.
 
 ## From an English claim to a proof
 
@@ -51,13 +43,13 @@ Report phase changes and results. Integrate the returned files and report into t
 
 ## Act on each proof verdict
 
-For local and hosted proofs, inspect each requested rule and method instance as its evidence becomes available. A missing verdict or job error leaves the property unproved. Diagnose the job error separately.
+For each proof, inspect each requested rule and method instance as its evidence becomes available. A missing verdict or job error leaves the property unproved. Diagnose the job error separately.
 
 - **Pass.** Require an explicit passing verdict for the rule and its requested instances. Confirm the intended cases ran and the assertion was reachable. Investigate sanity or vacuity warnings, then report the scope, assumptions and Prover report link.
-- **Timeout.** Proactively offer to run Timeout Resolver. Name the rule, show the estimated hold and ask for separate manual approval. On approval, monitor the resolver, review its patch and rerun the original rule. If it times out again, report it as unresolved. [Resolver workflow](references/runs-api.md#timeout-resolver)
+- **Timeout.** Inspect the timed-out instance and retry a justified rule split or a more tractable model that preserves the claim. Report any remaining timeout as unresolved with its Prover job link.
 - **Failed assertion.** Investigate immediately. Compare the counterexample with the original claim and locate the first discrepancy in the CVL/CVLR rule, harness or production code at the verified revision. Check that the deployment allows the actors, starting state and calls in the trace. If the spec or model caused the discrepancy, correct it while preserving the claim, recheck the changed assumptions and rerun affected rules. If the evidence is inconclusive, identify the missing fact and ask the question that would settle it.
 - **Confirmed production bug.** Notify the user as soon as the evidence supports it. Give the **description** (expected and observed behavior, affected code), **impact** (who or what is affected and under which conditions), **severity** (rating justified by impact and reachability), and **recommendation** (a concrete fix and the rule that should verify it). Link the failing Prover report and preserve the rule as regression evidence.
 
 Deliver the spec or report the user asked for, the target revision and configuration, rule names, job links, actual verdicts and material assumptions. Distinguish a checked-out build from a confirmed deployment. If the user accepts a conditional proof, state its condition beside its verdict. On resume, reuse evidence only for matching source, spec, harness, summaries and configuration.
 
-**Prover report links.** Link each production Prover verdict to `https://app.certora.com/orgs/<org-slug>/jobs/<prover-job-uuid>/report`. For a legacy `https://prover.certora.com/output/<user-id>/<32-hex-job-id>` URL, format the final path segment as a UUID (`8-4-4-4-12`). Omit the query string and fragment, including any `anonymousKey`. Take the slug from the job’s dashboard URL or the owning organization’s `GET /v2/access` response (`organization.slug`). Ask if it is unknown. When `GET /v2/access` lists the `rule_report_url` feature, each AutoProver rule with a `prover_link` already carries this link as `report_url`. Use it as given. The hosted `run.id` identifies the engine run separately.
+**Prover report links.** Prefer the authenticated report URL from the job or dashboard. If you have the owning organization slug and a legacy Prover link, format its final path segment as a UUID and use `https://app.certora.com/orgs/<org-slug>/jobs/<prover-job-uuid>/report`. Omit anonymous access tokens from reported links.

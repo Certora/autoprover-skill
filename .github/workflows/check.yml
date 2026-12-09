@@ -37,27 +37,24 @@ jobs:
                    LICENSE \
                    .claude-plugin/marketplace.json \
                    .agents/plugins/marketplace.json \
-                   plugins/certora-autoprover/LICENSE \
-                   plugins/certora-autoprover/.claude-plugin/plugin.json \
-                   plugins/certora-autoprover/.claude-plugin/icon.png \
-                   plugins/certora-autoprover/skills/certora-autoprover/SKILL.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/solidity.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/autosetup.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/property-classes.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/cvl-writing.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/cvl-pitfalls.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/prover-loop.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/timeout-resolver.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/property-generation.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/runs-api.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/evals/evals.json \
-                   plugins/certora-autoprover/skills/certora-autoprover/solana/workflow.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/solana/AUTOPROVER_REF.txt \
-                   plugins/certora-autoprover/skills/certora-autoprover/solana/references/property-classes.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/solana/references/dependency-moves.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/solana/references/prover-blockers.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/solana/evals/evals.json \
+                   plugins/certora-autoprover-web3/LICENSE \
+                   plugins/certora-autoprover-web3/.claude-plugin/plugin.json \
+                   plugins/certora-autoprover-web3/.claude-plugin/icon.png \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/SKILL.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solidity.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/AUTOPROVER_REF.txt \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/references/autosetup.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/references/property-classes.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/references/cvl-writing.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/references/cvl-pitfalls.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/references/prover-loop.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/evals/evals.json \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/workflow.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/AUTOPROVER_REF.txt \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/property-classes.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/dependency-moves.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/prover-blockers.md \
+                   plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/evals/evals.json \
                    plugins/certora-autoprover-guided/LICENSE \
                    plugins/certora-autoprover-guided/.claude-plugin/plugin.json \
                    plugins/certora-autoprover-guided/.claude-plugin/icon.png \
@@ -67,8 +64,14 @@ jobs:
                    plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SOLANA_AUTOPROVER_REF.txt \
                    plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/solidity.md \
                    plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/solana.md \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/runs-api.md \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/evals/evals.json; do
+                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/evals/evals.json \
+                   plugins/certora-runs/LICENSE \
+                   plugins/certora-runs/.claude-plugin/plugin.json \
+                   plugins/certora-runs/.claude-plugin/icon.png \
+                   plugins/certora-runs/skills/certora-runs/SKILL.md \
+                   plugins/certora-runs/skills/certora-runs/references/runs-api.md \
+                   plugins/certora-runs/skills/certora-runs/references/timeout-resolver.md \
+                   plugins/certora-runs/skills/certora-runs/evals/evals.json; do
             if [ -z "$(git ls-files -- "$f")" ]; then
               echo "::error file=$f::$f is not tracked, so a clone will not have it"
               missing=1
@@ -168,7 +171,7 @@ jobs:
               plugin = json.load(open(plugin_json))
               check(plugin["name"] == pname, f"{plugin_json}: name {plugin['name']!r} != {pname!r}")
 
-              if pname == "certora-autoprover":
+              if pname == "certora-autoprover-web3":
                   expected = root / "skills" / pname / "SKILL.md"
                   entrypoints = sorted((root / "skills").rglob("SKILL.md"))
                   check(entrypoints == [expected],
@@ -261,15 +264,14 @@ jobs:
           done
           exit $bad
 
-      # Both packages need their own copy because they install independently.
-      - name: The Runs API reference matches in both plugins
+      - name: Certora Runs owns the SaaS API guidance
         run: |
           set -eu
-          guided_api=plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/runs-api.md
-          e2e_api=plugins/certora-autoprover/skills/certora-autoprover/references/runs-api.md
-          test ! -L "$guided_api"
-          test ! -L "$e2e_api"
-          diff -u "$guided_api" "$e2e_api"
+          if git grep -niE 'Runs API|runs-api\.md|timeout-resolver\.md|CERTORA_API_KEY|/v2/(access|runs|quotes|[a-z-]+-runs|openapi)' -- \
+               plugins/certora-autoprover-web3 plugins/certora-autoprover-guided; then
+            echo '::error::SaaS Runs API guidance belongs in plugins/certora-runs'
+            exit 1
+          fi
 
       # Keep each chain-specific toolchain pin in a text file.
 
