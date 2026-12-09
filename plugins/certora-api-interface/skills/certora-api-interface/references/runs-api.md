@@ -12,6 +12,7 @@ Start with the requested deliverable. A run ID, dashboard link or saved launch r
 | --- | --- |
 | “Can this key run it? What balance is available?” | `GET /access`. Read the scopes and balance. |
 | “What would this hosted operation cost?” | For a supported operation below, return its estimate. Stop before launch. |
+| “What jobs are running?” / “Follow these jobs together” | Use the [monitoring snapshot](#monitor-work-for-the-launching-key) when available. Scope the answer to the requested work. |
 | “Where is my run?” / “Is it finished?” | With an ID, `GET /runs/{run_id}`. Otherwise list `GET /runs` with known filters such as commit or client reference and identify the intended run. Report its status and [follow it automatically](#follow-each-hosted-run) if it is still active. Honor an explicit request for a one-time check. |
 | “Show me the report” / “Download the generated spec” | Check the run status. For a ready report, `GET /runs/{run_id}/result`. For files after success, `GET /runs/{run_id}/artifacts`. If the run or its result is still pending, [resume monitoring that run](#follow-each-hosted-run). |
 | “Stop this run” / “Commit its files to the PR” | For cancellation, `POST /runs/{run_id}/cancel`. For explicitly requested delivery to the PR bound at launch, `POST /runs/{run_id}/generated-files/commit`. Retry interrupted delivery on that same ID. |
@@ -95,7 +96,16 @@ Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved
 
 ## Follow each hosted run
 
-Save and start monitoring each accepted `run.id` as soon as you have it. Do the same for existing active runs identified in the task. Use one monitor per run and resume from the saved ID and state. Keep every unfinished run covered when another run ends or while the user is deciding whether to cancel. Honor an explicit request to pause or stop monitoring. Access checks and estimates return their results inline.
+Save and start monitoring each accepted `run.id` as soon as you have it. Do the same for existing active runs identified in the task. Assign each run to one monitor and resume from its saved ID and state. A shared snapshot monitor can cover several jobs for the same key. Keep every unfinished run covered when another run ends or while the user is deciding whether to cancel. Honor an explicit request to pause or stop monitoring. Access checks and estimates return their results inline.
+
+### Monitor work for the launching key
+
+*(feature `monitoring`)* Use `GET /monitoring` (`GET /v2/monitoring` on the API origin) to discover and track hosted runs, Timeout Resolver runs, and direct Prover jobs in one read-only snapshot. Use the same bearer key that launched the work. If a `prover:access` key cannot read `GET /access` because engine API access is disabled, try one read-only snapshot call with that key. If hosted and direct jobs were launched with different keys, use a separate snapshot for each relevant key.
+
+1. Fetch the first page. The default listing includes active work and jobs with pending results. To recover recent terminal jobs, set `since` to a saved task checkpoint or the time before launching the work. Use an ISO 8601 timestamp with a time zone, such as `2026-12-03T11:00:00Z`. Keep `since` fixed during the follow. Drain `next_cursor` until it is null, keeping `since` and `limit` the same. `limit` applies per source (1–100, default 50). Match jobs by `kind` and `id`, and keep one saved record per job in scope.
+2. After a single-page snapshot, call `GET /monitoring?wait=60&after_version=<version>` with the same filters and the previous snapshot's `version`. Set the HTTP and tool timeouts above the wait. If the results span pages, a source is unavailable, or the client cannot hold the request, repeat the full listing about every 60 seconds. Keep following active jobs and jobs with `result_status: pending`. Honor `Retry-After` on retryable failures.
+3. Check `sources.runs` and `sources.prover` separately. An empty listing covers only an `ok` source after pagination. For `unavailable` or `not_allowed` sources, a missing deployment, or a known job that disappears, keep following saved IDs through the per-run status endpoint or an authorized Prover client. If you need to discover hosted runs without the snapshot, use `GET /runs` with task-specific filters and confirm the matching IDs.
+4. For a hosted run with `result_status: ready`, fetch and save its `result_url` and follow the usual artifact steps if requested. Use its `status_url` if stored hosted progress is stale. Resolve relative `/v2/...` URLs against the API origin. For a `prover_job` with `result_status: ready`, use an existing Prover client and the saved job ID to read the report and verdicts, including partial verdicts from halted jobs. Record terminal failures and unavailable results with the job ID.
 
 ### Background monitoring
 
@@ -111,7 +121,7 @@ Keep the session active and issue one bounded status request per tool call. If r
 
 ### Polling and results
 
-Fetch `GET /runs/{run_id}` immediately if there is no saved status. With plain polling, space subsequent status checks about 60 seconds apart. For several runs in the foreground, use batch wait if available. Otherwise, check each ID in turn with short status requests and apply that interval per run.
+For a hosted run that the snapshot cannot cover, fetch `GET /runs/{run_id}` immediately if there is no saved status. With plain polling, space subsequent status checks about 60 seconds apart. For several runs in the foreground, use batch wait if available. Otherwise, check each ID in turn with short status requests and apply that interval per run.
 
 *(feature `run_wait`)* For a single active run with a saved `run.version`, use `GET /runs/{run_id}?wait=60&after_version=<saved run.version>`. The server holds the request until the version changes, the run becomes terminal, or 60 seconds elapse. Set the HTTP and tool timeouts above the wait, or use plain polling if the tool cannot hold the request. When a succeeded run is still publishing its result, space status checks as in plain polling. A terminal long poll returns immediately.
 

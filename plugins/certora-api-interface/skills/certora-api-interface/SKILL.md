@@ -9,7 +9,7 @@ metadata:
 
 # Certora API Interface
 
-Use the [Runs API guide](references/runs-api.md#choose-the-action) for operations on Certora's hosted engines. For an existing run, use its ID, link or saved launch record. Follow the [monitoring procedure](references/runs-api.md#follow-each-hosted-run) through result retrieval unless the user requested a one-time check or paused monitoring.
+Use the [Runs API guide](references/runs-api.md#choose-the-action) for operations on Certora's hosted engines. For an existing run, use its ID, link or saved launch record. To discover work for the current key or follow several jobs together, use the [monitoring snapshot](references/runs-api.md#monitor-work-for-the-launching-key) when available. Follow the [monitoring procedure](references/runs-api.md#follow-each-hosted-run) through result retrieval unless the user requested a one-time check or paused monitoring.
 
 For new work, [select a supported operation](references/runs-api.md#choose-the-engine) and show the estimate for the exact request. An estimate-only request ends at the estimate. Wait for explicit approval of the price before launching any engine, including PropGen and Timeout Resolver. [Estimate, approval and launch](references/runs-api.md#estimate-and-launch)
 
