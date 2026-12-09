@@ -2,7 +2,7 @@
   "name": "certora-autoprover-web3",
   "displayName": "Certora AutoProver Web3",
   "description": "End-to-end formal verification of Solidity contracts and Solana programs with Certora. Analyze a project, derive security properties, write CVL or CVLR rules, and run the prover to produce a verification report.",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "author": {
     "name": "Certora Ltd.",
     "url": "https://www.certora.com"
