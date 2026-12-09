@@ -19,6 +19,8 @@ with a reason. No formal-verification expertise needed.
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
   <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.12.0-blue?style=flat" alt="version 0.12.0"></a>
   <a href="plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.4-blue?style=flat" alt="Solana version 0.2.4"></a>
+  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat" alt="Certora Prover version 0.2.0"></a>
+  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.1-blue?style=flat" alt="Certora API Interface version 0.1.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
   <a href="https://github.com/Certora/autoprover-skill/stargazers"><img src="https://img.shields.io/github/stars/Certora/autoprover-skill?style=flat&logo=github&color=yellow" alt="GitHub stars"></a>
@@ -52,6 +54,13 @@ optionally at a design document:
 Or ask for a specific property directly — the skill sharpens it into a precise formalism, asks you to confirm it, and proves it:
 
 > Use certora-autoprover on `src/Vault.sol:Vault` to prove that only the owner can withdraw funds.
+
+## Guided proofs and hosted runs
+
+- [`certora-prover-skill`](plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md) helps you refine a specific Solidity or Solana property, write a rule, and check it with the Prover.
+- [`certora-api-interface`](plugins/certora-api-interface/skills/certora-api-interface/SKILL.md) estimates and launches hosted Certora runs, monitors them, and retrieves reports and artifacts. Launches require approval of the quoted price.
+
+Both plugins are available in the `certora-skills` marketplace. [Installation and setup](INSTALL.md#guided-proofs-and-hosted-runs)
 
 ## Why formal verification
 

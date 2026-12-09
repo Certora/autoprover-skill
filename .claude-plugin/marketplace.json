@@ -4,7 +4,7 @@
     "name": "Certora",
     "url": "https://github.com/Certora"
   },
-  "description": "Certora agent skills for formal verification of smart contracts and Solana programs.",
+  "description": "Certora agent skills for formal verification and hosted runs.",
   "renames": {
     "certora-verify": "certora-autoprover"
   },
@@ -48,6 +48,46 @@
         "certora",
         "cvlr",
         "rust"
+      ]
+    },
+    {
+      "name": "certora-prover-skill",
+      "source": "./plugins/certora-prover-skill",
+      "displayName": "Certora Prover",
+      "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
+      "version": "0.2.0",
+      "author": {
+        "name": "Certora Ltd."
+      },
+      "homepage": "https://www.certora.com",
+      "repository": "https://github.com/Certora/autoprover-skill",
+      "license": "GPL-3.0-only",
+      "keywords": [
+        "formal-verification",
+        "certora",
+        "solidity",
+        "cvl",
+        "solana",
+        "anchor",
+        "cvlr"
+      ]
+    },
+    {
+      "name": "certora-api-interface",
+      "source": "./plugins/certora-api-interface",
+      "displayName": "Certora API Interface",
+      "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.",
+      "version": "0.1.1",
+      "author": {
+        "name": "Certora Ltd."
+      },
+      "homepage": "https://www.certora.com",
+      "repository": "https://github.com/Certora/autoprover-skill",
+      "license": "GPL-3.0-only",
+      "keywords": [
+        "certora",
+        "runs-api",
+        "saas"
       ]
     }
   ]

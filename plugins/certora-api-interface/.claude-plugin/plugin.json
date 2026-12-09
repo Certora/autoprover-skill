@@ -1,0 +1,23 @@
+{
+  "name": "certora-api-interface",
+  "displayName": "Certora API Interface",
+  "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.",
+  "version": "0.1.1",
+  "author": {
+    "name": "Certora Ltd.",
+    "url": "https://www.certora.com"
+  },
+  "homepage": "https://www.certora.com",
+  "repository": "https://github.com/Certora/autoprover-skill",
+  "license": "GPL-3.0-only",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://app.certora.com/docs/api-reference",
+  "supportUrl": "https://github.com/Certora/autoprover-skill/issues",
+  "privacyPolicyUrl": "https://www.certora.com/privacy",
+  "termsOfServiceUrl": "https://www.certora.com/terms",
+  "keywords": [
+    "certora",
+    "runs-api",
+    "saas"
+  ]
+}

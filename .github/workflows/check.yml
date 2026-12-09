@@ -60,7 +60,24 @@ jobs:
                    plugins/certora-autoprover-solana/skills/certora-autoprover-solana/references/dependency-moves.md \
                    plugins/certora-autoprover-solana/skills/certora-autoprover-solana/references/prover-blockers.md \
                    plugins/certora-autoprover-solana/skills/certora-autoprover-solana/references/source-edits.md \
-                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/evals/evals.json; do
+                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/evals/evals.json \
+                   plugins/certora-api-interface/.claude-plugin/icon.png \
+                   plugins/certora-api-interface/.claude-plugin/plugin.json \
+                   plugins/certora-api-interface/LICENSE \
+                   plugins/certora-api-interface/skills/certora-api-interface/SKILL.md \
+                   plugins/certora-api-interface/skills/certora-api-interface/evals/evals.json \
+                   plugins/certora-api-interface/skills/certora-api-interface/references/runs-api.md \
+                   plugins/certora-api-interface/skills/certora-api-interface/references/timeout-resolver.md \
+                   plugins/certora-prover-skill/.claude-plugin/icon.png \
+                   plugins/certora-prover-skill/.claude-plugin/plugin.json \
+                   plugins/certora-prover-skill/LICENSE \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/AUTOPROVER_REF.txt \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/SOLANA_AUTOPROVER_REF.txt \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/agents/openai.yaml \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/evals/evals.json \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solana.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solidity.md; do
             if [ -z "$(git ls-files -- "$f")" ]; then
               echo "::error file=$f::$f is not tracked, so a clone will not have it"
               missing=1
@@ -255,14 +272,13 @@ jobs:
           done
           exit $bad
 
-      # One pin per skill, and the only copy of it. The agent reads this file
-      # in Phase 0, so a SHA written into prose is a second copy that will drift.
+      # Keep toolchain pins in reference files so copies in prose cannot drift.
       - name: The AutoProver pins are files, and nothing duplicates them
         run: |
           set -eu
-          pins=$(git ls-files 'plugins/*/skills/*/AUTOPROVER_REF.txt')
+          pins=$(git ls-files 'plugins/*/skills/*/*AUTOPROVER_REF.txt')
           if [ -z "$pins" ]; then
-            echo "::error::no plugins/*/skills/*/AUTOPROVER_REF.txt is tracked"
+            echo "::error::no plugins/*/skills/*/*AUTOPROVER_REF.txt is tracked"
             exit 1
           fi
           for pin in $pins; do

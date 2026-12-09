@@ -36,6 +36,32 @@ The Solana skill is the same marketplace, a second plugin:
 claude plugin install certora-autoprover-solana@certora-skills
 ```
 
+### Guided proofs and hosted runs
+
+Add the `Certora/autoprover-skill` marketplace in your client and install the plugin you need.
+
+```sh
+# Claude Code
+claude plugin marketplace add Certora/autoprover-skill
+claude plugin install certora-prover-skill@certora-skills
+claude plugin install certora-api-interface@certora-skills
+```
+
+```sh
+# Codex
+codex plugin marketplace add Certora/autoprover-skill
+codex plugin add certora-prover-skill@certora-skills
+codex plugin add certora-api-interface@certora-skills
+```
+
+For guided proofs, use `/certora-prover-skill:certora-prover-skill` in Claude Code or
+`$certora-prover-skill` in Codex. Set `CERTORAKEY` with Prover access and install the toolchain for
+your target.
+
+For hosted runs, use `/certora-api-interface:certora-api-interface` in Claude Code or
+`$certora-api-interface` in Codex. Set `CERTORA_API_KEY` or use an organization `CERTORAKEY`
+with the required Runs API scopes. [Certora API access](https://app.certora.com/docs/api-reference)
+
 ### Any agent with skill support
 
 Use your agent's skill installer and point it at the repository `Certora/autoprover-skill`.
