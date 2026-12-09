@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "certora-autoprover-web3",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "description": "End-to-end formal verification of Solidity contracts and Solana programs with Certora. Analyze a project, derive security properties, write CVL or CVLR rules, and run the prover to produce a verification report.",
       "source": {
         "source": "local",
@@ -34,7 +34,7 @@
     },
     {
       "name": "certora-api-interface",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs, retrieve reports and artifacts, or deliver generated files to a pull request.",
       "source": {
         "source": "local",
