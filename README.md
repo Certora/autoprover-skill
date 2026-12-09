@@ -20,7 +20,7 @@ The `certora-autoprover-web3` E2E skill selects the workflow for the target you 
 <p align="center">
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
   <a href="plugins/certora-autoprover-web3/skills/certora-autoprover-web3/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat" alt="E2E plugin version 0.13.0"></a>
-  <a href="plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat" alt="Guided plugin version 0.2.0"></a>
+  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat" alt="Guided plugin version 0.2.0"></a>
   <a href="plugins/certora-runs/skills/certora-runs/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.0-blue?style=flat" alt="Runs plugin version 0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
@@ -59,7 +59,7 @@ chain’s Prover workflow.
 
 ## Guided verification
 
-Choose `certora-autoprover-guided` to work through a specific property in Solidity or
+Choose `certora-prover-skill` to work through a specific property in Solidity or
 Solana. Invoke it explicitly to refine the property, author the rule and check it with the Prover.
 
 [Install the guided plugin](INSTALL.md#guided-verification)

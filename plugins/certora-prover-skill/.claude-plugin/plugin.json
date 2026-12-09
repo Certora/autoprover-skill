@@ -1,6 +1,6 @@
 {
-  "name": "certora-autoprover-guided",
-  "displayName": "Certora AutoProver Guided",
+  "name": "certora-prover-skill",
+  "displayName": "Certora Prover",
   "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
   "version": "0.2.0",
   "author": {

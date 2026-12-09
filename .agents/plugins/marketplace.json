@@ -19,12 +19,12 @@
       "category": "Developer Tools"
     },
     {
-      "name": "certora-autoprover-guided",
+      "name": "certora-prover-skill",
       "version": "0.2.0",
       "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
       "source": {
         "source": "local",
-        "path": "./plugins/certora-autoprover-guided"
+        "path": "./plugins/certora-prover-skill"
       },
       "policy": {
         "installation": "AVAILABLE",

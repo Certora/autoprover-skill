@@ -1,5 +1,5 @@
 ---
-name: certora-autoprover-guided
+name: certora-prover-skill
 description: Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.
 license: GPL-3.0-only
 disable-model-invocation: true
@@ -8,7 +8,7 @@ metadata:
   author: certora
 ---
 
-# Certora AutoProver Guided
+# Certora Prover
 
 ## System-wide proofs
 

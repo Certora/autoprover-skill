@@ -13,4 +13,4 @@ Use the [Runs API guide](references/runs-api.md#choose-the-action) for operation
 
 For new work, [select a supported operation](references/runs-api.md#choose-the-engine) and show the estimate for the exact request. An estimate-only request ends at the estimate. Wait for explicit approval of the price before launching any engine, including PropGen and Timeout Resolver. [Estimate, approval and launch](references/runs-api.md#estimate-and-launch)
 
-For a timed-out rule, read the [Timeout Resolver workflow](references/timeout-resolver.md) to identify the inputs and interpret the outputs. For a request to prove a whole system, use the `certora-autoprover-web3` E2E skill with the requested target. For a request to write a rule from a specific claim, use `certora-autoprover-guided`.
+For a timed-out rule, read the [Timeout Resolver workflow](references/timeout-resolver.md) to identify the inputs and interpret the outputs. For a request to prove a whole system, use the `certora-autoprover-web3` E2E skill with the requested target. For a request to write a rule from a specific claim, use `certora-prover-skill`.

@@ -10,7 +10,7 @@ The `certora-autoprover-web3` plugin provides one [E2E skill](plugins/certora-au
 
 Paths in the workflow notes below are relative to the E2E skill directory.
 
-The separately installable [`certora-autoprover-guided` skill](plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md)
+The separately installable [`certora-prover-skill` skill](plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md)
 covers interactive Solidity and Solana proofs. Use it when the user
 explicitly chooses the guided workflow. Route full system proofs to `certora-autoprover-web3`,
 including when the request starts in Guided.

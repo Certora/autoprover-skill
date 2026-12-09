@@ -60,7 +60,7 @@ Use the matching estimate and launch routes below. Show the estimate for the sel
 | Validate an audit finding | `/ai-auditor-finding-validations-runs` | `/ai-auditor-finding-validations-runs/estimate` |
 | Fuzz a Solidity contract | `/auto-fuzzer-runs` | `/auto-fuzzer-runs/estimate` |
 
-For a proof from an English claim, use `certora-autoprover-guided` to author and review the rule. For Solidity, hosted `evaluate` can run it once the reviewed spec and conf are present at the requested commit. Require evidence identifying that rule and its verdict.
+For a proof from an English claim, use `certora-prover-skill` to author and review the rule. For Solidity, hosted `evaluate` can run it once the reviewed spec and conf are present at the requested commit. Require evidence identifying that rule and its verdict.
 
 ## Estimate and launch
 

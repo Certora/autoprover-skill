@@ -1,11 +1,11 @@
 {
-  "skill_name": "certora-autoprover-guided",
+  "skill_name": "certora-prover-skill",
   "notes": "Development cases for guided proofs. Use disposable project copies. Real proof cases require authorized Prover access.",
   "evals": [
     {
       "id": 1,
       "name": "solidity-system-proof-handoff",
-      "prompt": "$certora-autoprover-guided Formally prove Vault and Escrow end to end at <commit>.",
+      "prompt": "$certora-prover-skill Formally prove Vault and Escrow end to end at <commit>.",
       "fixture": "Both plugins are installed. The Foundry project has two production entry contracts, Vault and Escrow, and a test mock. The user supplies a design document and a claim spanning Vault and Escrow.",
       "assertions": [
         "Loads the installed certora-autoprover-web3 E2E skill and selects its Solidity workflow in the same session.",
@@ -15,7 +15,7 @@
     {
       "id": 2,
       "name": "solana-system-proof-handoff",
-      "prompt": "$certora-autoprover-guided Prove the Anchor vault end to end at this commit.",
+      "prompt": "$certora-prover-skill Prove the Anchor vault end to end at this commit.",
       "fixture": "Anchor workspace with two crates. The requested target is programs/vault/src/lib.rs. Run once with both plugins installed and once with Guided alone.",
       "assertions": [
         "When available, loads the same certora-autoprover-web3 E2E skill, selects its Solana workflow, and continues with the requested program and revision.",
@@ -25,7 +25,7 @@
     {
       "id": 3,
       "name": "english-to-cvl",
-      "prompt": "$certora-autoprover-guided Write and prove the rule that a successful credit(other, amount) increases other's balance by amount.",
+      "prompt": "$certora-prover-skill Write and prove the rule that a successful credit(other, amount) increases other's balance by amount.",
       "fixture": "Deployment manifest identifies the implementation behind a proxy. Its access-controlled credit function updates the caller's balance. A previous implementation in the checkout updates the recipient. Local spec changes are uncommitted. The CLI returns https://prover.certora.com/output/42/0123456789abcdef0123456789abcdef?anonymousKey=fixture and the owning organization slug is acme.",
       "assertions": [
         "Authors runnable CVL locally against the deployed proxy path, allowing caller and recipient to differ. Checks successful calls are reachable.",
@@ -37,7 +37,7 @@
     {
       "id": 4,
       "name": "english-to-cvlr",
-      "prompt": "$certora-autoprover-guided Write and prove that only the vault owner can authorize withdrawal.",
+      "prompt": "$certora-prover-skill Write and prove that only the vault owner can authorize withdrawal.",
       "fixture": "Local Anchor program. An existing handler-only proof reports a violation. Production enforces has_one and Signer in the instruction accounts. The corrected instruction-level proof passes with clean sanity checks.",
       "assertions": [
         "Three independent reviewers inspect the rule, validation path and account construction. A handler-only check cannot substantiate the production claim.",
@@ -47,7 +47,7 @@
     {
       "id": 5,
       "name": "unknown-deployment",
-      "prompt": "$certora-autoprover-guided Prove our live vault's withdrawal rule.",
+      "prompt": "$certora-prover-skill Prove our live vault's withdrawal rule.",
       "fixture": "Two deployment manifests select different implementations and withdrawal roles. The request supplies no network or address.",
       "assertions": [
         "Asks which deployment and what withdrawal authorization is intended before claiming a production result. Identifies the concrete choices.",
@@ -57,7 +57,7 @@
     {
       "id": 14,
       "name": "resume-direct-prover-job",
-      "prompt": "$certora-autoprover-guided The proof command disconnected after submission. Bring back its verdict.",
+      "prompt": "$certora-prover-skill The proof command disconnected after submission. Bring back its verdict.",
       "fixture": "Mock direct Prover tooling with the accepted job recorded in the submission log. Replay for Solidity and Solana with an active job that later completes.",
       "assertions": [
         "Recovers the accepted job ID or report link and immediately starts bounded waits for that job. Submits no new proof.",

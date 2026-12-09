@@ -8,7 +8,8 @@
   "renames": {
     "certora-verify": "certora-autoprover-web3",
     "certora-autoprover-solana": "certora-autoprover-web3",
-    "certora-autoprover": "certora-autoprover-web3"
+    "certora-autoprover": "certora-autoprover-web3",
+    "certora-autoprover-guided": "certora-prover-skill"
   },
   "plugins": [
     {
@@ -34,9 +35,9 @@
       ]
     },
     {
-      "name": "certora-autoprover-guided",
-      "source": "./plugins/certora-autoprover-guided",
-      "displayName": "Certora AutoProver Guided",
+      "name": "certora-prover-skill",
+      "source": "./plugins/certora-prover-skill",
+      "displayName": "Certora Prover",
       "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
       "version": "0.2.0",
       "author": {

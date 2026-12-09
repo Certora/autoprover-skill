@@ -55,16 +55,16 @@ jobs:
                    plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/dependency-moves.md \
                    plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/references/prover-blockers.md \
                    plugins/certora-autoprover-web3/skills/certora-autoprover-web3/solana/evals/evals.json \
-                   plugins/certora-autoprover-guided/LICENSE \
-                   plugins/certora-autoprover-guided/.claude-plugin/plugin.json \
-                   plugins/certora-autoprover-guided/.claude-plugin/icon.png \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SKILL.md \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/agents/openai.yaml \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/AUTOPROVER_REF.txt \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/SOLANA_AUTOPROVER_REF.txt \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/solidity.md \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/references/solana.md \
-                   plugins/certora-autoprover-guided/skills/certora-autoprover-guided/evals/evals.json \
+                   plugins/certora-prover-skill/LICENSE \
+                   plugins/certora-prover-skill/.claude-plugin/plugin.json \
+                   plugins/certora-prover-skill/.claude-plugin/icon.png \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/agents/openai.yaml \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/AUTOPROVER_REF.txt \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/SOLANA_AUTOPROVER_REF.txt \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solidity.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solana.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/evals/evals.json \
                    plugins/certora-runs/LICENSE \
                    plugins/certora-runs/.claude-plugin/plugin.json \
                    plugins/certora-runs/.claude-plugin/icon.png \
@@ -268,7 +268,7 @@ jobs:
         run: |
           set -eu
           if git grep -niE 'Runs API|runs-api\.md|timeout-resolver\.md|CERTORA_API_KEY|/v2/(access|runs|quotes|[a-z-]+-runs|openapi)' -- \
-               plugins/certora-autoprover-web3 plugins/certora-autoprover-guided; then
+               plugins/certora-autoprover-web3 plugins/certora-prover-skill; then
             echo '::error::SaaS Runs API guidance belongs in plugins/certora-runs'
             exit 1
           fi

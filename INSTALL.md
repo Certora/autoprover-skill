@@ -43,18 +43,18 @@ Use `$certora-autoprover-web3` for Solidity and Solana targets.
 
 ### Guided verification
 
-After adding the marketplace, install `certora-autoprover-guided` for the interactive
+After adding the marketplace, install `certora-prover-skill` for the interactive
 Solidity and Solana workflow.
 
 ```sh
 # Claude Code
-claude plugin install certora-autoprover-guided@certora-skills
+claude plugin install certora-prover-skill@certora-skills
 # Codex
-codex plugin add certora-autoprover-guided@certora-skills
+codex plugin add certora-prover-skill@certora-skills
 ```
 
-Invoke it with `/certora-autoprover-guided:certora-autoprover-guided` in Claude Code
-or `$certora-autoprover-guided` in Codex.
+Invoke it with `/certora-prover-skill:certora-prover-skill` in Claude Code
+or `$certora-prover-skill` in Codex.
 
 ### Hosted runs
 
@@ -97,7 +97,7 @@ Use `uv tool uninstall` to remove tools installed with `uv tool`.
 | How you installed | How to update |
 |---|---|
 | Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover-web3` |
-| Guided Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover-guided` |
+| Guided Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-prover-skill` |
 | Runs Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-runs` |
 | A skill installer | Run the installer again for the same repository. |
 
@@ -118,6 +118,12 @@ In Codex, refresh the marketplace, remove `certora-autoprover@certora-skills` or
 `certora-autoprover-solana@certora-skills`, whichever was installed, and install
 `certora-autoprover-web3@certora-skills`. For a standalone skill installer, select `certora-autoprover-web3` and remove the older skill.
 Pass your Solidity contract or Solana program as the target when invoking the Web3 skill.
+
+### Migrating earlier Guided installs
+
+In Claude Code, refresh the marketplace to pick up the rename. Use `/certora-prover-skill:certora-prover-skill` for the guided workflow.
+In Codex, refresh the marketplace, remove `certora-autoprover-guided@certora-skills`, then install `certora-prover-skill@certora-skills`.
+For a standalone skill installer, select `certora-prover-skill` and remove the older skill.
 
 ### Updating the AutoProver dependency
 
