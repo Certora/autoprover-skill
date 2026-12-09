@@ -1,0 +1,152 @@
+{
+  "libraries": [
+    {
+      "name": "openssl",
+      "binding": "node:crypto",
+      "version_or_runtime": "Node 22.x (OpenSSL 3.x)"
+    }
+  ],
+  "used_features": [
+    {
+      "id": "recovery_seed_generation",
+      "component": "Vault crypto client",
+      "family": "csprng",
+      "library": "openssl",
+      "primitive": "csprng-seed-32b",
+      "apis": ["Math.random (anti-feature)", "Date.now (anti-feature)", "expected: crypto.randomBytes"],
+      "call_sites": ["src/crypto-client.ts:23"],
+      "purpose": "Generate 32-byte account recovery seeds.",
+      "data_shelf_life_years": 5,
+      "pq_status": "CLASSICALLY_BROKEN",
+      "hndl_risk": "Non-CSPRNG Math.random()/Date.now() seed is classically predictable.",
+      "obligations": [
+        {
+          "id": "seed_csprng_provenance",
+          "requirement": "Every 32-byte recovery seed MUST originate from a CSPRNG (crypto.randomBytes), with zero Math.random() calls and distinct outputs across repeated calls.",
+          "threat": "Predictable recovery seed allows an attacker to reconstruct seeds and take over accounts."
+        }
+      ]
+    },
+    {
+      "id": "vault_key_derivation",
+      "component": "Vault crypto client",
+      "family": "kdf",
+      "library": "openssl",
+      "primitive": "hkdf-sha256 / passphrase-kdf",
+      "apis": ["crypto.hkdfSync", "crypto.scryptSync", "crypto.createHash (anti-feature)", "DEFAULT_DEV_KEY (anti-feature)"],
+      "call_sites": ["src/crypto-client.ts:33", "src/crypto-client.ts:43"],
+      "purpose": "Derive the 32-byte data-encryption key (DEK) and separate 32-byte share-token MAC key from masterSecret or passphrase.",
+      "data_shelf_life_years": 5,
+      "pq_status": "CLASSICALLY_BROKEN",
+      "hndl_risk": "Hardcoded fallback key and unsalted single-pass SHA-256 allow classical offline key recovery; HKDF-SHA-256 and scrypt paths are PQ_READY once fixed.",
+      "obligations": [
+        {
+          "id": "key_uncoverable_and_fail_closed",
+          "requirement": "Encryption key MUST fail closed when key material is missing/empty (no hardcoded fallback) and MUST derive passphrase keys through a salted memory-hard/iterated KDF (scrypt/pbkdf2), never an uniterated plain hash.",
+          "threat": "Offline attacker trivially uncovers the encryption key via hardcoded default or fast unsalted SHA-256 brute force."
+        },
+        {
+          "id": "key_purpose_separation",
+          "requirement": "The data-encryption key and share-token MAC key MUST be cryptographically distinct (HKDF domain separation; no key reused across cipher and MAC purposes).",
+          "threat": "Cross-protocol key reuse weakens security guarantees between encryption and token authentication."
+        }
+      ]
+    },
+    {
+      "id": "secret_aead_encryption",
+      "component": "Vault crypto client",
+      "family": "aead",
+      "library": "openssl",
+      "primitive": "aes-256-gcm",
+      "apis": [
+        "crypto.randomBytes",
+        "crypto.createCipheriv",
+        "crypto.createDecipheriv",
+        "cipher.getAuthTag",
+        "decipher.setAuthTag"
+      ],
+      "call_sites": ["src/crypto-client.ts:51", "src/crypto-client.ts:69", "src/vault.ts:44", "src/vault.ts:59"],
+      "purpose": "Encrypt and authenticate per-owner vault secret values on creation and update.",
+      "data_shelf_life_years": 5,
+      "pq_status": "PQ_READY",
+      "hndl_risk": "256-bit AES-256-GCM is PQ-safe against Grover (~128-bit quantum security) once classical DEK/IV/AAD usage bugs are fixed; verify external KMS wrapping uses no RSA/ECDH.",
+      "obligations": [
+        {
+          "id": "aead_iv_unique",
+          "requirement": "Every AES-256-GCM encryption under the same key — including putSecret and updateSecret — MUST use a fresh, unique 12-byte CSPRNG IV.",
+          "threat": "AES-GCM nonce reuse leaks XOR of plaintexts and enables GHASH authentication-key recovery and arbitrary forgery."
+        },
+        {
+          "id": "aead_tag_verified",
+          "requirement": "Decryption MUST verify the full 16-byte authentication tag before returning plaintext, rejecting any ciphertext, IV, or tag bit flip or tag truncation.",
+          "threat": "Forged or corrupted ciphertexts accepted as valid secrets."
+        },
+        {
+          "id": "aead_aad_context_binding",
+          "requirement": "Encryption and decryption MUST bind owner and secret name via setAAD so a ciphertext cannot be transplanted across owners or record names.",
+          "threat": "Storage adversary swaps encrypted blobs across owners or records to trick a victim into reading attacker-chosen or wrong-record data."
+        }
+      ]
+    },
+    {
+      "id": "share_token_mac",
+      "component": "Vault crypto client",
+      "family": "mac",
+      "library": "openssl",
+      "primitive": "hmac-sha256",
+      "apis": ["crypto.randomBytes", "crypto.createHmac", "crypto.timingSafeEqual"],
+      "call_sites": ["src/crypto-client.ts:102", "src/crypto-client.ts:109"],
+      "purpose": "Authenticate per-owner, per-secret share tokens.",
+      "data_shelf_life_years": 1,
+      "pq_status": "PQ_READY",
+      "hndl_risk": "HMAC-SHA-256 with 256-bit HKDF-separated MAC key is PQ-safe.",
+      "obligations": [
+        {
+          "id": "mac_strict_constant_time",
+          "requirement": "Share token verification MUST check owner and name binding, reject forged/tampered/truncated MACs, and compare digests via crypto.timingSafeEqual.",
+          "threat": "Token forgery or timing side-channel recovery of valid MAC bytes."
+        }
+      ]
+    },
+    {
+      "id": "passphrase_hashing",
+      "component": "Vault crypto client",
+      "family": "kdf",
+      "library": "openssl",
+      "primitive": "scrypt",
+      "apis": ["crypto.randomBytes", "crypto.scryptSync", "crypto.timingSafeEqual"],
+      "call_sites": ["src/crypto-client.ts:83", "src/crypto-client.ts:90"],
+      "purpose": "Hash and verify user passphrases.",
+      "data_shelf_life_years": 5,
+      "pq_status": "PQ_READY",
+      "hndl_risk": "Salted scrypt (N=16384, 16B CSPRNG salt) is PQ-safe; consider N>=32768 or Argon2id for higher offline work factor.",
+      "obligations": [
+        {
+          "id": "pwhash_salted_scrypt_ct",
+          "requirement": "Passphrase hashing MUST use scrypt with N >= 16384 and a fresh >= 16-byte CSPRNG salt per hash, and verify via crypto.timingSafeEqual.",
+          "threat": "Fast offline cracking, rainbow tables, or timing oracle on password verification."
+        }
+      ]
+    },
+    {
+      "id": "secret_export_hygiene",
+      "component": "Vault crypto client",
+      "family": "lifecycle",
+      "library": "openssl",
+      "primitive": "secret-handling",
+      "apis": ["exportRecord", "listMetadata"],
+      "call_sites": ["src/vault.ts:72", "src/vault.ts:85"],
+      "purpose": "Export encrypted records and metadata without leaking keys or plaintext.",
+      "data_shelf_life_years": 5,
+      "pq_status": "PQ_READY",
+      "hndl_risk": "No classical asymmetric export or plaintext leak in metadata.",
+      "obligations": [
+        {
+          "id": "no_key_or_plaintext_leak",
+          "requirement": "Exported records and metadata MUST never expose raw encryption keys, MAC keys, or unencrypted secret values.",
+          "threat": "Direct disclosure of confidential keys or secrets to storage observers."
+        }
+      ]
+    }
+  ]
+}

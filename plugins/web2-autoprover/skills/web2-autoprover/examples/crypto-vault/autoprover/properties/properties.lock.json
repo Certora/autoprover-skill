@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "reviewed_by_user": false,
+  "files": {
+    "vault.properties.json": {
+      "sha256": "c8bcab4e6f5d4ea236aead1246b428e56c1570357f76e1c19a7b13d54567c37a",
+      "statements": [
+        {
+          "title": "recovery_seed_selected_from_csprng",
+          "sort": "safety_property",
+          "description": "Every 32-byte recovery seed returned by generateRecoverySeed() must be selected from OpenSSL's CSPRNG (node:crypto randomBytes) with zero Math.random() calls and distinct outputs across repeated invocations."
+        },
+        {
+          "title": "vault_encryption_key_not_uncoverable",
+          "sort": "safety_property",
+          "description": "createVault() must fail closed when key material is missing or empty (never falling back to a hardcoded default key) and must derive passphrase-based encryption keys through a salted memory-hard or iterated KDF rather than an uniterated plain hash."
+        },
+        {
+          "title": "aead_iv_never_reused_under_same_key",
+          "sort": "invariant",
+          "description": "Across any sequence of secret creations, updates, reads, and deletions under the same vault key, every AES-256-GCM encryption must use a fresh, unique 12-byte CSPRNG IV and never reuse a (key, IV) pair."
+        },
+        {
+          "title": "ciphertext_bound_to_owner_and_name",
+          "sort": "attack_vector",
+          "description": "An encrypted secret blob produced for one (owner, secret name) cannot be transplanted into another owner or another secret name and successfully decrypted; AAD must bind both owner and name."
+        },
+        {
+          "title": "tampered_ciphertext_tag_or_iv_rejected",
+          "sort": "safety_property",
+          "description": "Valid secrets decrypt back to their exact plaintext, and modifying any bit of the ciphertext, 16-byte auth tag, or 12-byte IV, or truncating the tag or IV, must cause decryption to fail without returning plaintext."
+        },
+        {
+          "title": "share_token_verified_in_constant_time",
+          "sort": "safety_property",
+          "description": "Share tokens use a MAC key cryptographically separated from the encryption key, verify strictly for the issuing owner and secret name using crypto.timingSafeEqual, and reject forged, tampered, truncated, or wrong-owner/wrong-name tokens."
+        },
+        {
+          "title": "password_hash_uses_salted_scrypt",
+          "sort": "safety_property",
+          "description": "hashPassphrase() derives password digests with scrypt (N >= 16384) and a fresh >= 16-byte CSPRNG salt per call, and verifyPassphrase() accepts the matching password while rejecting wrong passwords and malformed hashes using crypto.timingSafeEqual."
+        },
+        {
+          "title": "master_key_and_plaintext_never_leak_in_exports",
+          "sort": "safety_property",
+          "description": "Exported records and metadata listings never expose the vault's master secret, derived keys, or unencrypted secret plaintexts."
+        }
+      ]
+    }
+  },
+  "amendments": []
+}

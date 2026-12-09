@@ -1,0 +1,22 @@
+{
+  "package_manager": "npm",
+  "runner": "vitest",
+  "versions": {
+    "node": "24.15.0",
+    "vitest": "5.1.0",
+    "fast-check": "4.10.2",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1"
+  },
+  "commands": {
+    "typecheck": "npx tsc --noEmit -p autoprover/tsconfig.json",
+    "run_all": "npx vitest run --config autoprover/vitest.config.ts",
+    "run_component": "npx vitest run --config autoprover/vitest.config.ts autoprover/checks/<slug>.check.ts --reporter=default --reporter=json --outputFile.json=autoprover/logs/<slug>_run<N>.json",
+    "replay": "AUTOPROVER_SHOW_FINDINGS=1 AUTOPROVER_SEED=<seed> AUTOPROVER_PATH=<path> AUTOPROVER_REPLAY_PATH=<replayPath> npx vitest run --config autoprover/vitest.config.ts autoprover/checks/<slug>.check.ts -t <property_title>",
+    "mutation": "AUTOPROVER_MUTATION=1 AUTOPROVER_RUNS=25 npx stryker run autoprover/stryker.config.json",
+    "gate": "node <skill>/scripts/mutation-gate.mjs --report autoprover/logs/mutation.json --checks autoprover/properties/<slug>.property_checks.json",
+    "freeze": "node <skill>/scripts/gatekeeper.mjs freeze --properties autoprover/properties/*.properties.json --lock autoprover/properties/properties.lock.json",
+    "gatekeeper_run": "AUTOPROVER_SHOW_FINDINGS=1 npx vitest run --config autoprover/vitest.config.ts autoprover/checks/<slug>.check.ts --reporter=json --outputFile=autoprover/logs/<slug>_gate<N>.json",
+    "gatekeeper_verify": "node <skill>/scripts/gatekeeper.mjs verify --properties autoprover/properties/<slug>.properties.json --checks autoprover/properties/<slug>.property_checks.json --results autoprover/logs/<slug>_gate<N>.json --lock autoprover/properties/properties.lock.json"
+  }
+}

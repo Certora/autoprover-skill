@@ -1,0 +1,12 @@
+{
+  "package_manager": "npm",
+  "node": "v22.14.0",
+  "crypto_libraries": ["openssl (node:crypto)"],
+  "runner": "vitest",
+  "commands": {
+    "typecheck": "npx tsc --noEmit -p autoprover/tsconfig.json",
+    "check": "npx vitest run --config autoprover/vitest.config.ts autoprover/checks/<slug>.check.ts --reporter=default --reporter=json --outputFile.json=autoprover/logs/<slug>_run.json",
+    "gate": "AUTOPROVER_SHOW_FINDINGS=1 npx vitest run --config autoprover/vitest.config.ts autoprover/checks/<slug>.check.ts --reporter=json --outputFile=autoprover/logs/<slug>_gate.json",
+    "mutation": "AUTOPROVER_MUTATION=1 AUTOPROVER_RUNS=25 AUTOPROVER_DEPTH=3 npx stryker run autoprover/stryker.config.json"
+  }
+}

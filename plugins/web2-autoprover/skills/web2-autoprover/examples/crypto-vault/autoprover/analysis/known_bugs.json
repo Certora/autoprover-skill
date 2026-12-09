@@ -1,0 +1,5 @@
+{
+  "git_history": false,
+  "candidates": [],
+  "note": "The shipped fixture has no git history; known-bug replay was exercised separately on a scratch git copy with fixes committed and reverted via scripts/replay-diff.mjs."
+}

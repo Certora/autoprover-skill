@@ -1,0 +1,87 @@
+{
+  "application_type": "Multi-user notes API",
+  "description": "A small HTTP service where accounts sign up, log in with a bearer token, and keep private notes. Each note belongs to the account that created it and is invisible to every other account.",
+  "units": [
+    {
+      "name": "Notes service",
+      "path": "src/app.ts",
+      "sort": "service",
+      "role": "Serves every HTTP entry point: account creation, sessions, and note storage."
+    },
+    {
+      "name": "Store",
+      "path": "src/store.ts",
+      "sort": "module",
+      "role": "In-process storage of accounts, sessions and notes."
+    }
+  ],
+  "principals": [
+    {
+      "name": "Anonymous caller",
+      "authenticates_by": "Nothing.",
+      "trusted_for": "Creating an account and logging in. Nothing else."
+    },
+    {
+      "name": "Account holder",
+      "authenticates_by": "A bearer token returned by login, valid until logout.",
+      "trusted_for": "Reading, listing, changing and deleting the notes that account created."
+    }
+  ],
+  "external_actors": [],
+  "assets": [
+    {
+      "name": "Note",
+      "owner_key": "ownerId",
+      "never_leaves": ["ownerId"]
+    },
+    {
+      "name": "Account",
+      "owner_key": "id",
+      "never_leaves": ["passwordHash", "salt"]
+    },
+    {
+      "name": "Session token",
+      "owner_key": "the account it was issued to",
+      "never_leaves": ["another account's token"]
+    }
+  ],
+  "components": [
+    {
+      "unit": "Notes service",
+      "name": "Accounts and sessions",
+      "description": "Creates accounts, issues a token on login, and ends a token on logout.",
+      "entry_points": [
+        { "route": "POST /signup", "callers": ["Anonymous caller"] },
+        { "route": "POST /login", "callers": ["Anonymous caller"] },
+        { "route": "POST /logout", "callers": ["Account holder"] }
+      ],
+      "state": ["accounts", "sessions"],
+      "requirements": [
+        "The implementation must allow at most one account per email.",
+        "The implementation must stop accepting a token once its session is logged out.",
+        "The implementation must never return a password hash or salt."
+      ],
+      "interactions": ["Store"]
+    },
+    {
+      "unit": "Notes service",
+      "name": "Notes",
+      "description": "Stores notes for the account that created them and serves them back to that account only.",
+      "entry_points": [
+        { "route": "GET /notes", "callers": ["Account holder"] },
+        { "route": "POST /notes", "callers": ["Account holder"] },
+        { "route": "GET /notes/:id", "callers": ["Account holder"] },
+        { "route": "PATCH /notes/:id", "callers": ["Account holder"] },
+        { "route": "DELETE /notes/:id", "callers": ["Account holder"] }
+      ],
+      "state": ["notes"],
+      "requirements": [
+        "The implementation must require a valid token on every notes entry point.",
+        "The implementation must let only the owner read, list, change or delete a note.",
+        "The implementation must answer a request for another account's note exactly as it answers a request for a note that does not exist.",
+        "The implementation must reject a title outside 1 to 200 characters or a body outside 1 to 10,000 characters, and change nothing when it does."
+      ],
+      "interactions": ["Store"]
+    }
+  ]
+}

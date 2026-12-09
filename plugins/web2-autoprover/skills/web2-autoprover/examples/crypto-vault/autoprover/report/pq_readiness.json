@@ -1,0 +1,460 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-03T18:25:20.333Z",
+  "sources": {
+    "src": [
+      "src"
+    ],
+    "scanned_files": 3,
+    "spec": "../../../examples/crypto-vault/autoprover/analysis/crypto_spec.json",
+    "spy_log": null,
+    "agent_review": "../../../examples/crypto-vault/autoprover/analysis/pq_agent_review.json"
+  },
+  "mosca": {
+    "shelf_life_years": 5,
+    "migration_years": 3,
+    "combined_years": 8,
+    "target_year": 2034,
+    "assessment": "LOW IN CODE — zero classical asymmetric encryption/KEX usages found in analyzed code (still verify external TLS/KMS infrastructure)."
+  },
+  "summary": {
+    "overall_verdict": "NOT_READY_CLASSICALLY_BROKEN",
+    "total_items": 27,
+    "counts": {
+      "CLASSICALLY_BROKEN": 6,
+      "HNDL_VULNERABLE": 0,
+      "PQ_UPGRADE_RECOMMENDED": 2,
+      "PQ_READY": 19
+    }
+  },
+  "agent_review": {
+    "additional_count": 3,
+    "checklist": [
+      {
+        "area": "1. Third-party crypto dependencies & Node/OpenSSL runtime",
+        "status": "finding",
+        "notes": "No third-party crypto/JWT/KMS npm packages installed (uses built-in node:crypto only); flagged @types/node ^22.0.0 -> upgrade host runtime to Node 24+ (OpenSSL 3.5+) for native PQC."
+      },
+      {
+        "area": "2. Transitive DEK -> KEK -> KMS key-wrapping chains",
+        "status": "checked",
+        "notes": "DEK is derived directly via HKDF-SHA-256 (from masterSecret) or passphrase path; no classical RSA/ECDH KMS wrapping present in this library (callers supplying masterSecret must still protect it without classical asymmetric wrapping)."
+      },
+      {
+        "area": "3. Indirect/dynamic algorithm construction & fallback branches",
+        "status": "finding",
+        "notes": "Caught hardcoded DEFAULT_DEV_KEY fallback in deriveDataKey() and unversioned EncryptedBlob envelope missed by line-level regex scanning."
+      },
+      {
+        "area": "4. PII & secret shelf-life mapping",
+        "status": "checked",
+        "notes": "Vault secret values are modeled as 5-year secrets (or longer if callers store PII); symmetric AES-256-GCM at rest is PQ-safe once the classical DEK/IV/AAD bugs are fixed."
+      },
+      {
+        "area": "5. JWT, session & PQ buffer-size traps",
+        "status": "checked",
+        "notes": "No JWTs or HTTP cookies; share tokens use compact 256-bit HMAC-SHA-256 (already PQ-safe)."
+      },
+      {
+        "area": "6. Infrastructure, ingress & east-west TLS",
+        "status": "checked",
+        "notes": "In-process library with no network sockets (verified by no-egress.ts); any host API exposing this vault over HTTP must enforce TLS 1.3 + X25519MLKEM768."
+      },
+      {
+        "area": "7. Contextual review of static matches",
+        "status": "checked",
+        "notes": "Confirmed all static matches in src/crypto-client.ts; noted that updateSecret() IV reuse in src/vault.ts:63 is a cross-call semantic bug caught dynamically by bounded exploration + crypto-spy."
+      }
+    ],
+    "static_notes": [
+      {
+        "location": "src/vault.ts:63",
+        "note": "updateSecret() passes existing.blob.iv into encryptValue() — not matched by static regexes, caught dynamically by bounded exploration (2-step Put | Update) and crypto-spy.nonceReuses()."
+      }
+    ],
+    "runtime_and_infra_summary": null
+  },
+  "items": [
+    {
+      "source": "agent_review",
+      "location": "src/crypto-client.ts:21,38",
+      "rule_id": "agent:hardcoded_fallback_default_dev_key",
+      "category": "kdf",
+      "library": "openssl",
+      "primitive": "Hardcoded fallback encryption key (DEFAULT_DEV_KEY)",
+      "verdict": "CLASSICALLY_BROKEN",
+      "threat": "classical",
+      "hndl_exposed": true,
+      "snippet": "const DEFAULT_DEV_KEY = \"dev-vault-default-key-0000000000\"; return Buffer.from(DEFAULT_DEV_KEY, \"utf8\");",
+      "reason": "When passphrase and masterSecret are absent or empty, deriveDataKey silently encrypts under a hardcoded ASCII constant instead of failing closed.",
+      "remediation": "Fail closed (throw) when neither a 32-byte masterSecret nor a non-empty passphrase is provided; also confirmed dynamically by vault_encryption_key_not_uncoverable.",
+      "missed_by_static_reason": "The constant string is defined at module scope and returned via a named identifier in a branch, which line-level regexes do not link to createCipheriv."
+    },
+    {
+      "source": "crypto_spec",
+      "location": "src/crypto-client.ts:23",
+      "rule_id": "spec:recovery_seed_generation",
+      "category": "csprng",
+      "library": "openssl",
+      "primitive": "csprng-seed-32b",
+      "verdict": "CLASSICALLY_BROKEN",
+      "threat": "classical",
+      "hndl_exposed": true,
+      "snippet": "Generate 32-byte account recovery seeds.",
+      "reason": "Non-CSPRNG Math.random()/Date.now() seed is classically predictable.",
+      "remediation": "Review derived obligations in crypto_spec.json and references/post-quantum.md."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:25",
+      "rule_id": "broken-math-random-in-crypto-file",
+      "category": "csprng",
+      "library": "js-runtime",
+      "primitive": "Math.random() in crypto-bearing file",
+      "verdict": "CLASSICALLY_BROKEN",
+      "threat": "classical",
+      "hndl_exposed": false,
+      "snippet": "let state = Date.now() ^ Math.floor(Math.random() * 0xffffffff);",
+      "reason": "Math.random() is a non-cryptographic PRNG; using it for seeds, keys, IVs, salts, or tokens is trivially predictable.",
+      "remediation": "Replace with crypto.randomBytes(), crypto.randomInt(), or sodium.randombytes_buf()."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:28",
+      "rule_id": "broken-math-random-in-crypto-file",
+      "category": "csprng",
+      "library": "js-runtime",
+      "primitive": "Math.random() in crypto-bearing file",
+      "verdict": "CLASSICALLY_BROKEN",
+      "threat": "classical",
+      "hndl_exposed": false,
+      "snippet": "bytes[i] = (state >>> 24) ^ Math.floor(Math.random() * 256);",
+      "reason": "Math.random() is a non-cryptographic PRNG; using it for seeds, keys, IVs, salts, or tokens is trivially predictable.",
+      "remediation": "Replace with crypto.randomBytes(), crypto.randomInt(), or sodium.randombytes_buf()."
+    },
+    {
+      "source": "crypto_spec",
+      "location": "src/crypto-client.ts:33, src/crypto-client.ts:43",
+      "rule_id": "spec:vault_key_derivation",
+      "category": "kdf",
+      "library": "openssl",
+      "primitive": "hkdf-sha256 / passphrase-kdf",
+      "verdict": "CLASSICALLY_BROKEN",
+      "threat": "classical",
+      "hndl_exposed": true,
+      "snippet": "Derive the 32-byte data-encryption key (DEK) and separate 32-byte share-token MAC key from masterSecret or passphrase.",
+      "reason": "Hardcoded fallback key and unsalted single-pass SHA-256 allow classical offline key recovery; HKDF-SHA-256 and scrypt paths are PQ_READY once fixed.",
+      "remediation": "Review derived obligations in crypto_spec.json and references/post-quantum.md."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:40",
+      "rule_id": "broken-plain-hash-kdf",
+      "category": "kdf",
+      "library": "openssl",
+      "primitive": "Unsalted plain SHA-256 as key derivation",
+      "verdict": "CLASSICALLY_BROKEN",
+      "threat": "classical",
+      "hndl_exposed": true,
+      "snippet": "return crypto.createHash(\"sha256\").update(opts.passphrase, \"utf8\").digest();",
+      "reason": "Deriving an encryption key from an unsalted single-pass hash allows billion-guesses/sec offline key recovery.",
+      "remediation": "Use scrypt (N>=16384), Argon2id (crypto_pwhash), or PBKDF2-SHA-256 (>=600k iterations) with a unique >=16B CSPRNG salt."
+    },
+    {
+      "source": "agent_review",
+      "location": "package.json:12",
+      "rule_id": "agent:node22_target_lacks_native_openssl35_pqc",
+      "category": "tls",
+      "library": "openssl/node",
+      "primitive": "Node 22 runtime target (@types/node ^22.0.0 -> OpenSSL 3.0/3.2)",
+      "verdict": "PQ_UPGRADE_RECOMMENDED",
+      "threat": "shor_hndl",
+      "hndl_exposed": false,
+      "snippet": "\"@types/node\": \"^22.0.0\"",
+      "reason": "Node 22 ships OpenSSL 3.0/3.2 without native FIPS 203/204/205 or TLS 1.3 X25519MLKEM768 support; host services embedding this client on Node 22 will not negotiate PQ-hybrid TLS natively.",
+      "remediation": "Target Node 24 LTS+ (OpenSSL 3.5+) for native ML-KEM/ML-DSA/X25519MLKEM768, or ensure external edge/service-mesh TLS terminates on BoringSSL/OpenSSL 3.5+.",
+      "missed_by_static_reason": "Runtime/OpenSSL version capability lives in package.json dependencies rather than crypto API call sites."
+    },
+    {
+      "source": "agent_review",
+      "location": "src/crypto-client.ts:3-7",
+      "rule_id": "agent:unversioned_encrypted_blob_lacks_crypto_agility",
+      "category": "aead",
+      "library": "openssl",
+      "primitive": "EncryptedBlob envelope lacks alg and keyVersion metadata",
+      "verdict": "PQ_UPGRADE_RECOMMENDED",
+      "threat": "grover",
+      "hndl_exposed": false,
+      "snippet": "export interface EncryptedBlob { iv: string; ciphertext: string; tag: string; }",
+      "reason": "Stored blobs carry no algorithm identifier or keyVersion (kid) bound in AAD, making zero-downtime key rotation or future cipher/envelope migration difficult.",
+      "remediation": "Add version/alg/kid fields to EncryptedBlob and bind them (with owner and name) in GCM AAD.",
+      "missed_by_static_reason": "Absence of envelope versioning metadata is a data-model/architectural gap invisible to primitive regexes."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:100",
+      "rule_id": "pq-ready-kdf",
+      "category": "kdf",
+      "library": "openssl/libsodium",
+      "primitive": "Symmetric KDF / Password Hash (scrypt / Argon2id / HKDF / PBKDF2-SHA256+)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const actual = crypto.scryptSync(password, salt, 32, { N, r, p });",
+      "reason": "Symmetric KDFs and memory-hard password hashes remain PQ-safe with >=256-bit keys/outputs and unique >=16B CSPRNG salts.",
+      "remediation": "Prefer SHA-384/512 for HKDF when CNSA 2.0 alignment is required; ensure scrypt N>=16384 or Argon2id INTERACTIVE+."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:101",
+      "rule_id": "pq-ready-hmac-ct",
+      "category": "mac",
+      "library": "openssl/libsodium",
+      "primitive": "HMAC-SHA-256/384/512 / crypto_auth / HS256+ / constant-time equality",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);",
+      "reason": "Symmetric MACs with >=256-bit keys and constant-time comparison are post-quantum safe.",
+      "remediation": "Ensure MAC keys are >=256-bit CSPRNG/HKDF-derived and separated from encryption keys."
+    },
+    {
+      "source": "crypto_spec",
+      "location": "src/crypto-client.ts:102, src/crypto-client.ts:109",
+      "rule_id": "spec:share_token_mac",
+      "category": "mac",
+      "library": "openssl",
+      "primitive": "hmac-sha256",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "Authenticate per-owner, per-secret share tokens.",
+      "reason": "HMAC-SHA-256 with 256-bit HKDF-separated MAC key is PQ-safe.",
+      "remediation": "Review derived obligations in crypto_spec.json and references/post-quantum.md."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:105",
+      "rule_id": "pq-ready-csprng",
+      "category": "csprng",
+      "library": "openssl/libsodium",
+      "primitive": "CSPRNG (randomBytes / randombytes_buf / getRandomValues)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const nonce = nonceHex ?? crypto.randomBytes(16).toString(\"hex\");",
+      "reason": "OS-backed CSPRNGs are post-quantum safe.",
+      "remediation": "Ensure >=256-bit seeds/keys and >=128-bit salts/tokens."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:107",
+      "rule_id": "pq-ready-hmac-ct",
+      "category": "mac",
+      "library": "openssl/libsodium",
+      "primitive": "HMAC-SHA-256/384/512 / crypto_auth / HS256+ / constant-time equality",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const mac = crypto.createHmac(\"sha256\", macKey).update(payload, \"utf8\").digest(\"hex\");",
+      "reason": "Symmetric MACs with >=256-bit keys and constant-time comparison are post-quantum safe.",
+      "remediation": "Ensure MAC keys are >=256-bit CSPRNG/HKDF-derived and separated from encryption keys."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:121",
+      "rule_id": "pq-ready-hmac-ct",
+      "category": "mac",
+      "library": "openssl/libsodium",
+      "primitive": "HMAC-SHA-256/384/512 / crypto_auth / HS256+ / constant-time equality",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const expected = crypto.createHmac(\"sha256\", macKey).update(payload, \"utf8\").digest();",
+      "reason": "Symmetric MACs with >=256-bit keys and constant-time comparison are post-quantum safe.",
+      "remediation": "Ensure MAC keys are >=256-bit CSPRNG/HKDF-derived and separated from encryption keys."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:123",
+      "rule_id": "pq-ready-hmac-ct",
+      "category": "mac",
+      "library": "openssl/libsodium",
+      "primitive": "HMAC-SHA-256/384/512 / crypto_auth / HS256+ / constant-time equality",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "return provided.length === expected.length && crypto.timingSafeEqual(expected, provided);",
+      "reason": "Symmetric MACs with >=256-bit keys and constant-time comparison are post-quantum safe.",
+      "remediation": "Ensure MAC keys are >=256-bit CSPRNG/HKDF-derived and separated from encryption keys."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:35",
+      "rule_id": "pq-ready-kdf",
+      "category": "kdf",
+      "library": "openssl/libsodium",
+      "primitive": "Symmetric KDF / Password Hash (scrypt / Argon2id / HKDF / PBKDF2-SHA256+)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "return Buffer.from(crypto.hkdfSync(\"sha256\", opts.masterSecret, Buffer.alloc(0), \"vault-dek-v1\", 32));",
+      "reason": "Symmetric KDFs and memory-hard password hashes remain PQ-safe with >=256-bit keys/outputs and unique >=16B CSPRNG salts.",
+      "remediation": "Prefer SHA-384/512 for HKDF when CNSA 2.0 alignment is required; ensure scrypt N>=16384 or Argon2id INTERACTIVE+."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:47",
+      "rule_id": "pq-ready-kdf",
+      "category": "kdf",
+      "library": "openssl/libsodium",
+      "primitive": "Symmetric KDF / Password Hash (scrypt / Argon2id / HKDF / PBKDF2-SHA256+)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": ": crypto.scryptSync(opts.passphrase || DEFAULT_DEV_KEY, crypto.randomBytes(16), 32, { N: 16384, r: 8, p: 1 });",
+      "reason": "Symmetric KDFs and memory-hard password hashes remain PQ-safe with >=256-bit keys/outputs and unique >=16B CSPRNG salts.",
+      "remediation": "Prefer SHA-384/512 for HKDF when CNSA 2.0 alignment is required; ensure scrypt N>=16384 or Argon2id INTERACTIVE+."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:47",
+      "rule_id": "pq-ready-csprng",
+      "category": "csprng",
+      "library": "openssl/libsodium",
+      "primitive": "CSPRNG (randomBytes / randombytes_buf / getRandomValues)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": ": crypto.scryptSync(opts.passphrase || DEFAULT_DEV_KEY, crypto.randomBytes(16), 32, { N: 16384, r: 8, p: 1 });",
+      "reason": "OS-backed CSPRNGs are post-quantum safe.",
+      "remediation": "Ensure >=256-bit seeds/keys and >=128-bit salts/tokens."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:48",
+      "rule_id": "pq-ready-kdf",
+      "category": "kdf",
+      "library": "openssl/libsodium",
+      "primitive": "Symmetric KDF / Password Hash (scrypt / Argon2id / HKDF / PBKDF2-SHA256+)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "return Buffer.from(crypto.hkdfSync(\"sha256\", ikm, Buffer.alloc(0), \"vault-share-mac-v1\", 32));",
+      "reason": "Symmetric KDFs and memory-hard password hashes remain PQ-safe with >=256-bit keys/outputs and unique >=16B CSPRNG salts.",
+      "remediation": "Prefer SHA-384/512 for HKDF when CNSA 2.0 alignment is required; ensure scrypt N>=16384 or Argon2id INTERACTIVE+."
+    },
+    {
+      "source": "crypto_spec",
+      "location": "src/crypto-client.ts:51, src/crypto-client.ts:69, src/vault.ts:44, src/vault.ts:59",
+      "rule_id": "spec:secret_aead_encryption",
+      "category": "aead",
+      "library": "openssl",
+      "primitive": "aes-256-gcm",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "Encrypt and authenticate per-owner vault secret values on creation and update.",
+      "reason": "256-bit AES-256-GCM is PQ-safe against Grover (~128-bit quantum security) once classical DEK/IV/AAD usage bugs are fixed; verify external KMS wrapping uses no RSA/ECDH.",
+      "remediation": "Review derived obligations in crypto_spec.json and references/post-quantum.md."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:57",
+      "rule_id": "pq-ready-csprng",
+      "category": "csprng",
+      "library": "openssl/libsodium",
+      "primitive": "CSPRNG (randomBytes / randombytes_buf / getRandomValues)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const iv = reuseIvHex ? Buffer.from(reuseIvHex, \"hex\") : crypto.randomBytes(12);",
+      "reason": "OS-backed CSPRNGs are post-quantum safe.",
+      "remediation": "Ensure >=256-bit seeds/keys and >=128-bit salts/tokens."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:58",
+      "rule_id": "pq-ready-aead-256",
+      "category": "aead",
+      "library": "openssl/libsodium",
+      "primitive": "256-bit AEAD (AES-256-GCM / ChaCha20-Poly1305 / XChaCha20 / SecretBox)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const cipher = crypto.createCipheriv(\"aes-256-gcm\", key, iv, { authTagLength: 16 });",
+      "reason": "256-bit AEAD provides ~128-bit post-quantum security against Grover's algorithm.",
+      "remediation": "Verify the full DEK -> KEK -> KMS key-wrapping hierarchy uses no classical RSA/ECDH, and enforce unique CSPRNG nonces + AAD."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:78",
+      "rule_id": "pq-ready-aead-256",
+      "category": "aead",
+      "library": "openssl/libsodium",
+      "primitive": "256-bit AEAD (AES-256-GCM / ChaCha20-Poly1305 / XChaCha20 / SecretBox)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const decipher = crypto.createDecipheriv(\"aes-256-gcm\", key, iv, { authTagLength: 16 });",
+      "reason": "256-bit AEAD provides ~128-bit post-quantum security against Grover's algorithm.",
+      "remediation": "Verify the full DEK -> KEK -> KMS key-wrapping hierarchy uses no classical RSA/ECDH, and enforce unique CSPRNG nonces + AAD."
+    },
+    {
+      "source": "crypto_spec",
+      "location": "src/crypto-client.ts:83, src/crypto-client.ts:90",
+      "rule_id": "spec:passphrase_hashing",
+      "category": "kdf",
+      "library": "openssl",
+      "primitive": "scrypt",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "Hash and verify user passphrases.",
+      "reason": "Salted scrypt (N=16384, 16B CSPRNG salt) is PQ-safe; consider N>=32768 or Argon2id for higher offline work factor.",
+      "remediation": "Review derived obligations in crypto_spec.json and references/post-quantum.md."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:86",
+      "rule_id": "pq-ready-csprng",
+      "category": "csprng",
+      "library": "openssl/libsodium",
+      "primitive": "CSPRNG (randomBytes / randombytes_buf / getRandomValues)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const salt = crypto.randomBytes(16);",
+      "reason": "OS-backed CSPRNGs are post-quantum safe.",
+      "remediation": "Ensure >=256-bit seeds/keys and >=128-bit salts/tokens."
+    },
+    {
+      "source": "static_scan",
+      "location": "src/crypto-client.ts:87",
+      "rule_id": "pq-ready-kdf",
+      "category": "kdf",
+      "library": "openssl/libsodium",
+      "primitive": "Symmetric KDF / Password Hash (scrypt / Argon2id / HKDF / PBKDF2-SHA256+)",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "const derived = crypto.scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1 });",
+      "reason": "Symmetric KDFs and memory-hard password hashes remain PQ-safe with >=256-bit keys/outputs and unique >=16B CSPRNG salts.",
+      "remediation": "Prefer SHA-384/512 for HKDF when CNSA 2.0 alignment is required; ensure scrypt N>=16384 or Argon2id INTERACTIVE+."
+    },
+    {
+      "source": "crypto_spec",
+      "location": "src/vault.ts:72, src/vault.ts:85",
+      "rule_id": "spec:secret_export_hygiene",
+      "category": "lifecycle",
+      "library": "openssl",
+      "primitive": "secret-handling",
+      "verdict": "PQ_READY",
+      "threat": "none",
+      "hndl_exposed": false,
+      "snippet": "Export encrypted records and metadata without leaking keys or plaintext.",
+      "reason": "No classical asymmetric export or plaintext leak in metadata.",
+      "remediation": "Review derived obligations in crypto_spec.json and references/post-quantum.md."
+    }
+  ]
+}

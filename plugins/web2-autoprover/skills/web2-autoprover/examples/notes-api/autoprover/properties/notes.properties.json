@@ -1,0 +1,17 @@
+[
+  {
+    "title": "note_isolation_between_accounts",
+    "sort": "safety_property",
+    "description": "After any sequence of create, read, update and delete requests issued by any accounts, every account can read and list exactly the notes it created, with the content it last wrote, and a request by any other account for one of those notes is answered 404 and changes nothing."
+  },
+  {
+    "title": "password_material_never_leaves_the_service",
+    "sort": "safety_property",
+    "description": "No response of the service, to any caller on any route, success or refusal, contains a stored password hash or salt."
+  },
+  {
+    "title": "every_route_requires_a_token",
+    "sort": "safety_property",
+    "description": "Every route of the service other than POST /signup and POST /login answers 401 to a request that carries no valid bearer token, including a request that carries a live token outside the Bearer scheme."
+  }
+]

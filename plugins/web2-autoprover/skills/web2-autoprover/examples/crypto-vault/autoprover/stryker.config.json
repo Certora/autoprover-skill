@@ -1,0 +1,23 @@
+{
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "autoprover/vitest.config.ts"
+  },
+  "mutate": [
+    "src/**/*.ts",
+    "!src/index.ts"
+  ],
+  "reporters": [
+    "json",
+    "clear-text"
+  ],
+  "jsonReporter": {
+    "fileName": "autoprover/logs/mutation.json"
+  },
+  "tempDirName": "autoprover/.stryker-tmp",
+  "clearTextReporter": {
+    "logTests": false,
+    "reportScoreTable": true
+  },
+  "disableBail": true
+}

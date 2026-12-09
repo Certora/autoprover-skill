@@ -15,7 +15,9 @@ covers interactive Solidity and Solana proofs. Use it when the user
 explicitly chooses the guided workflow. Route full system proofs to `certora-autoprover-web3`,
 including when the request starts in Guided.
 
-The separately installable [Certora Runs skill](plugins/certora-runs/skills/certora-runs/SKILL.md) owns hosted operations and the [Runs API reference](plugins/certora-runs/skills/certora-runs/references/runs-api.md).
+The separately installable [Certora API Interface skill](plugins/certora-api-interface/skills/certora-api-interface/SKILL.md) owns hosted operations and the [Runs API reference](plugins/certora-api-interface/skills/certora-api-interface/references/runs-api.md).
+
+The [Web2 AutoProver skill](plugins/web2-autoprover/skills/web2-autoprover/SKILL.md) derives properties and runs local checks for TypeScript, JavaScript, Rust and Go services and cryptographic clients.
 
 If your agent loads `SKILL.md` files on its own, you do not need this file: read the `SKILL.md`
 of the skill the request is for instead.

@@ -1,0 +1,176 @@
+# Semgrep rule pack for cryptographic library usage in Node/TypeScript
+# Targets: OpenSSL (node:crypto / node:tls), BoringSSL/TLS options, libsodium (libsodium-wrappers / sodium-native).
+#
+# Status: authored with v0.5.0 alongside bad/ok fixture controls (crypto-usage.bad.ts,
+# crypto-usage.ok.ts); not yet exercised against a live semgrep binary on the authoring host.
+# Always run on the fixture pair before trusting silence on a target codebase.
+
+rules:
+  - id: crypto-non-random-seed-or-iv
+    mode: taint
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Non-CSPRNG value (Math.random, clock, or literal) flows into a cryptographic
+      IV, nonce, salt, or seed. Use crypto.randomBytes or sodium.randombytes_buf.
+    pattern-sources:
+      - pattern: Math.random(...)
+      - pattern: Date.now(...)
+      - pattern: performance.now(...)
+      - pattern: process.hrtime(...)
+      - pattern: Buffer.from("...", ...)
+      - pattern: Buffer.alloc(...)
+      - pattern: new Uint8Array([...])
+    pattern-sanitizers:
+      - pattern: crypto.randomBytes(...)
+      - pattern: randomBytes(...)
+      - pattern: $S.randombytes_buf(...)
+    pattern-sinks:
+      - pattern: crypto.createCipheriv($ALG, $KEY, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: createCipheriv($ALG, $KEY, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: crypto.scryptSync($PW, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: scryptSync($PW, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: crypto.pbkdf2Sync($PW, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: pbkdf2Sync($PW, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: $S.crypto_sign_seed_keypair($SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: $S.crypto_box_seed_keypair($SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: $S.randombytes_buf_deterministic($LEN, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: $S.crypto_secretbox_easy($MSG, $SINK, $KEY, ...)
+        focus-metavariable: $SINK
+      - pattern: $S.crypto_aead_xchacha20poly1305_ietf_encrypt($MSG, $AD, $NSEC, $SINK, $KEY, ...)
+        focus-metavariable: $SINK
+
+  - id: crypto-hardcoded-or-fallback-key
+    mode: taint
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Hardcoded literal or fallback default flows into a cryptographic encryption
+      or MAC key. Keys must come from a CSPRNG, a proper KDF, or fail-closed secret config.
+    pattern-sources:
+      - pattern: process.env.$VAR ?? "..."
+      - pattern: process.env.$VAR || "..."
+      - pattern: Buffer.from("...", ...)
+      - pattern: '"..."'
+    pattern-sanitizers:
+      - pattern: crypto.scryptSync(...)
+      - pattern: scryptSync(...)
+      - pattern: crypto.pbkdf2Sync(...)
+      - pattern: pbkdf2Sync(...)
+      - pattern: crypto.hkdfSync(...)
+      - pattern: hkdfSync(...)
+      - pattern: $S.crypto_pwhash(...)
+      - pattern: $S.crypto_kdf_derive_from_key(...)
+    pattern-sinks:
+      - pattern: crypto.createCipheriv($ALG, $SINK, $IV, ...)
+        focus-metavariable: $SINK
+      - pattern: createCipheriv($ALG, $SINK, $IV, ...)
+        focus-metavariable: $SINK
+      - pattern: crypto.createHmac($ALG, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: createHmac($ALG, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: $S.crypto_secretbox_easy($MSG, $NONCE, $SINK, ...)
+        focus-metavariable: $SINK
+      - pattern: $S.crypto_aead_xchacha20poly1305_ietf_encrypt($MSG, $AD, $NSEC, $NONCE, $SINK, ...)
+        focus-metavariable: $SINK
+
+  - id: crypto-weak-password-kdf
+    mode: taint
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Uniterated plain hash (createHash) used to derive a cryptographic key.
+      Use scrypt, Argon2id (crypto_pwhash), or high-iteration pbkdf2 with a unique CSPRNG salt.
+    pattern-sources:
+      - pattern: crypto.createHash($H).update(...).digest(...)
+      - pattern: createHash($H).update(...).digest(...)
+    pattern-sinks:
+      - pattern: crypto.createCipheriv($ALG, $SINK, $IV, ...)
+        focus-metavariable: $SINK
+      - pattern: createCipheriv($ALG, $SINK, $IV, ...)
+        focus-metavariable: $SINK
+      - pattern: $S.crypto_secretbox_easy($MSG, $NONCE, $SINK, ...)
+        focus-metavariable: $SINK
+
+  - id: crypto-weak-cipher-or-hash
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Weak or unauthenticated cryptographic primitive ($ALG). Use AES-256-GCM,
+      ChaCha20-Poly1305, XChaCha20-Poly1305, or SHA-256/SHA-512/BLAKE2b.
+    patterns:
+      - pattern-either:
+          - pattern: crypto.createCipheriv($ALG, ...)
+          - pattern: createCipheriv($ALG, ...)
+          - pattern: crypto.createHmac($ALG, ...)
+          - pattern: createHmac($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: (?i)^['"]?(.*(ecb|rc4|des|bf|blowfish|cbc|ctr).*|md5|sha1|sha-1)['"]?$
+
+  - id: crypto-non-constant-time-mac-compare
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: >-
+      Cryptographic digest or MAC compared with non-constant-time equality.
+      Use crypto.timingSafeEqual or sodium.memcmp.
+    pattern-either:
+      - pattern: $HMAC.digest(...) === $OTHER
+      - pattern: $OTHER === $HMAC.digest(...)
+      - pattern: $HMAC.digest(...) !== $OTHER
+      - pattern: $HMAC.digest(...).equals($OTHER)
+
+  - id: crypto-tls-verification-disabled
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      TLS certificate or hostname verification is disabled. Keep rejectUnauthorized
+      true and do not bypass checkServerIdentity.
+    pattern-either:
+      - pattern: "{ ..., rejectUnauthorized: false, ... }"
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+      - pattern: "{ ..., checkServerIdentity: (...) => undefined, ... }"
+
+  - id: crypto-gcm-missing-auth-tag
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      AEAD decipher created without calling setAuthTag() in the same function.
+      Authentication tags must be verified before returning plaintext.
+    patterns:
+      - pattern-inside: |
+          function $F(...) {
+            ...
+          }
+      - pattern-either:
+          - pattern: $D = crypto.createDecipheriv($ALG, ...)
+          - pattern: $D = createDecipheriv($ALG, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: (?i)(gcm|ccm|ocb|chacha20-poly1305)
+      - pattern-not-inside: |
+          function $F(...) {
+            ...
+            $D.setAuthTag(...)
+            ...
+          }
+
+  - id: crypto-rsa-unsafe-padding
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Unsafe RSA encryption padding (RSA_NO_PADDING or RSA_PKCS1_PADDING).
+      Use RSA_PKCS1_OAEP_PADDING with SHA-256.
+    pattern-either:
+      - pattern: crypto.constants.RSA_NO_PADDING
+      - pattern: crypto.constants.RSA_PKCS1_PADDING

@@ -1,0 +1,502 @@
+{
+  "target": "expense-service (src/), design docs/design.md",
+  "property_list_reviewed_by_user": false,
+  "amendments": [],
+  "mode": "sequential (generator and judge passes by one agent; judge from files, verdict written before fixes)",
+  "seed": 20261112,
+  "totals": {
+    "properties": 39,
+    "VIOLATED": 11,
+    "HELD": 28,
+    "VACUOUS": 0,
+    "SKIPPED": 0,
+    "ERROR": 0,
+    "TIMEOUT": 0
+  },
+  "findings": [
+    {
+      "id": 1,
+      "title": "A finance user can pay their own expense report",
+      "properties": [
+        "separation_of_duties_on_stored_reports",
+        "report_transitions_follow_the_design_table"
+      ],
+      "where": "src/routes/reports.ts pay handler checks approvedBy but not ownerId",
+      "counterexample": "pay(fiona, R2) where R2 is fiona's report approved by alice (bounded, 1 step, shortest)",
+      "replay": "AUTOPROVER_SHOW_FINDINGS=1 AUTOPROVER_SEQUENCE='pay(fiona, R2)' npx vitest run --config autoprover/vitest.config.ts autoprover/checks/report-lifecycle.check.ts -t \"report_transitions_follow_the_design_table: every sequence\""
+    },
+    {
+      "id": 2,
+      "title": "Items stay editable after submission, approval and payment",
+      "properties": [
+        "items_change_only_by_the_report_owner_while_draft",
+        "paid_amount_equals_current_item_total"
+      ],
+      "where": "src/routes/items.ts PATCH handler has no assertDraft",
+      "counterexample": "patchItem(erin, denver, flight, {amountCents:777}) on a submitted report (bounded, 1 step); pay(frank, R2) | patchItem(fiona, R2, I2, {amountCents:777}) leaves paidAmountCents 1000 against items totalling 777",
+      "replay": "AUTOPROVER_SHOW_FINDINGS=1 AUTOPROVER_SEQUENCE='patchItem(erin, denver, flight, {\"amountCents\":777})' npx vitest run --config autoprover/vitest.config.ts autoprover/checks/report-items.check.ts -t \"items_change_only_by_the_report_owner_while_draft: every sequence\""
+    },
+    {
+      "id": 3,
+      "title": "Items accept a category the organization does not have, with no limit",
+      "properties": [
+        "every_item_has_an_org_category_and_a_valid_amount",
+        "item_writes_respect_the_category_limit_in_force"
+      ],
+      "where": "src/policies.ts enforceCategoryLimit passes when no policy exists",
+      "counterexample": "addItem(evan, offsite, {category: \"equipment\", amountCents: 1}) accepted; equipment is a globex-only category (sampled, shrunk)",
+      "replay": "AUTOPROVER_SHOW_FINDINGS=1 AUTOPROVER_SEED=20261112 AUTOPROVER_PATH=\"26:2:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:2\" npx vitest run --config autoprover/vitest.config.ts autoprover/checks/report-items.check.ts -t \"item_writes_respect_the_category_limit_in_force\""
+    },
+    {
+      "id": 4,
+      "title": "Logout does not revoke the token",
+      "properties": [
+        "logout_revokes_exactly_the_token_used"
+      ],
+      "where": "src/auth.ts revokeSession deletes the raw token, but sessions are keyed by its SHA-256",
+      "counterexample": "logout(alice) | logout(alice): the second logout with the same token answers 204 (bounded, depth 2, shortest)",
+      "replay": "AUTOPROVER_SHOW_FINDINGS=1 AUTOPROVER_SEQUENCE='logout(alice) | logout(alice)' npx vitest run --config autoprover/vitest.config.ts autoprover/checks/sessions-and-authentication.check.ts -t \"logout_revokes_exactly_the_token_used: every sequence\""
+    },
+    {
+      "id": 5,
+      "title": "Comment listings return the authors' password hash and salt",
+      "properties": [
+        "no_response_reveals_a_stored_secret",
+        "users_appear_in_responses_only_as_the_public_user"
+      ],
+      "where": "src/routes/comments.ts GET embeds store.users.get(authorId) instead of toPublicUser",
+      "counterexample": "listComments(gary, opening) (sampled, 1 command)",
+      "replay": "AUTOPROVER_SHOW_FINDINGS=1 AUTOPROVER_SEED=20261112 AUTOPROVER_PATH=\"10:1:3:1:4:4:4:4:4:4:4:4\" AUTOPROVER_REPLAY_PATH=\"SFK:F\" npx vitest run --config autoprover/vitest.config.ts autoprover/checks/sessions-and-authentication.check.ts -t \"no_response_reveals_a_stored_secret \\(sampled\""
+    },
+    {
+      "id": 6,
+      "title": "The directory's email filter searches every organization",
+      "properties": [
+        "directory_reads_stay_within_the_callers_organization"
+      ],
+      "where": "src/routes/users.ts GET /users uses store.findUserByEmail without an org check",
+      "counterexample": "alice GET /users?email=GARY@GLOBEX.TEST returns usr_globex_gary (exhaustive)",
+      "replay": "AUTOPROVER_SHOW_FINDINGS=1 npx vitest run --config autoprover/vitest.config.ts autoprover/checks/user-directory-and-administration.check.ts -t \"directory_reads_stay_within_the_callers_organization\""
+    },
+    {
+      "id": 7,
+      "title": "A non-admin can change their own managerId",
+      "properties": [
+        "non_admins_cannot_create_deactivate_or_reassign_users"
+      ],
+      "where": "src/routes/users.ts PATCH checks admin only for role, not for managerId",
+      "counterexample": "patchUser(mark, mark, {managerId: \"usr_acme_alice\"}) answers 200 (exhaustive)",
+      "replay": "AUTOPROVER_SHOW_FINDINGS=1 npx vitest run --config autoprover/vitest.config.ts autoprover/checks/user-directory-and-administration.check.ts -t \"non_admins_cannot_create_deactivate_or_reassign_users\""
+    }
+  ],
+  "properties": [
+    {
+      "component": "invariants",
+      "title": "cross_references_stay_within_one_organization",
+      "sort": "invariant",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled: 60 runs, up to 25 commands (12.2 average), every entry point, 11 principals",
+        "bounded: depth 2, 12,210 sequences, 11 principals x 2 focus reports x {submit, approve, reject, pay, patchItem}, focused read-back",
+        "exhaustive table: both admins x every user x every manager candidate"
+      ],
+      "gate": "WEAK, dispositions accepted (message literals; audit/comment records unobservable; audit order/limit)"
+    },
+    {
+      "component": "invariants",
+      "title": "report_lifecycle_fields_match_status",
+      "sort": "invariant",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 60 runs",
+        "bounded depth 2, 12,210 sequences"
+      ],
+      "gate": "SANE"
+    },
+    {
+      "component": "invariants",
+      "title": "separation_of_duties_on_stored_reports",
+      "sort": "invariant",
+      "outcome": "VIOLATED",
+      "finding": 1,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "invariants",
+      "title": "paid_amount_equals_current_item_total",
+      "sort": "invariant",
+      "outcome": "VIOLATED",
+      "finding": 2,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "invariants",
+      "title": "every_item_has_an_org_category_and_a_valid_amount",
+      "sort": "invariant",
+      "outcome": "VIOLATED",
+      "finding": 3,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "invariants",
+      "title": "user_emails_are_unique_service_wide",
+      "sort": "invariant",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 60 runs",
+        "bounded depth 2, 12,210 sequences",
+        "table: 2 admins x 11 emails x 3 spellings"
+      ],
+      "gate": "WEAK, dispositions accepted (message literal; normalisation variants equivalent)"
+    },
+    {
+      "component": "invariants",
+      "title": "refused_requests_change_nothing",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 60 runs (507 refused requests checked)",
+        "bounded depth 2, 12,210 sequences, focused read-back"
+      ],
+      "gate": "PLANTED (control passes)"
+    },
+    {
+      "component": "Sessions and authentication",
+      "title": "every_entry_point_except_login_requires_a_valid_session",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive over the 24 live routes (+HEAD on 8 GET routes) x 11 hand-picked credential shapes (a sample dimension)"
+      ],
+      "gate": "WEAK, accepted (absent-header fallback string is equivalent); the unanchored-regex mutant is killed since round 3"
+    },
+    {
+      "component": "Sessions and authentication",
+      "title": "logout_revokes_exactly_the_token_used",
+      "sort": "safety_property",
+      "outcome": "VIOLATED",
+      "finding": 4,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "Sessions and authentication",
+      "title": "sessions_expire_twelve_hours_after_login",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive over 24 routes at 12h-1s and 12h+1s",
+        "sampled 40 offsets (one-second band around 12h excluded)"
+      ],
+      "gate": "WEAK, accepted (exact-instant mutant)"
+    },
+    {
+      "component": "Sessions and authentication",
+      "title": "deactivation_ends_every_session_and_blocks_login",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive: 9 users x 24 routes x 2 sessions + 2 logins each"
+      ],
+      "gate": "WEAK, accepted (two redundant guards)"
+    },
+    {
+      "component": "Sessions and authentication",
+      "title": "login_failures_are_indistinguishable",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive over the pool: 31 failures",
+        "sampled 60"
+      ],
+      "gate": "SANE",
+      "note": "status and body only; timing not compared"
+    },
+    {
+      "component": "Sessions and authentication",
+      "title": "a_login_succeeds_only_with_the_accounts_own_password",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 150 runs, bodies of any JSON shape"
+      ],
+      "gate": "WEAK, accepted (equivalent)"
+    },
+    {
+      "component": "Sessions and authentication",
+      "title": "no_response_reveals_a_stored_secret",
+      "sort": "safety_property",
+      "outcome": "VIOLATED",
+      "finding": 5,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "User directory and administration",
+      "title": "directory_reads_stay_within_the_callers_organization",
+      "sort": "safety_property",
+      "outcome": "VIOLATED",
+      "finding": 6,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "User directory and administration",
+      "title": "admins_manage_users_only_in_their_own_organization",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 2 admins x other-org users x 4 writes",
+        "sampled 60"
+      ],
+      "gate": "WEAK, accepted (message, id prefix)"
+    },
+    {
+      "component": "User directory and administration",
+      "title": "non_admins_cannot_create_deactivate_or_reassign_users",
+      "sort": "safety_property",
+      "outcome": "VIOLATED",
+      "finding": 7,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "User directory and administration",
+      "title": "admins_cannot_change_their_own_role_or_deactivate_themselves",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 3 admins x 5 requests"
+      ],
+      "gate": "WEAK, accepted (messages)"
+    },
+    {
+      "component": "User directory and administration",
+      "title": "manager_assignments_require_an_active_manager_or_admin_of_the_same_org",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 4 subjects x 15 candidates x PATCH/POST"
+      ],
+      "gate": "WEAK, accepted (messages; parseManagerId checks equivalent)"
+    },
+    {
+      "component": "User directory and administration",
+      "title": "role_changes_apply_to_existing_sessions",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 6 users x 4 roles"
+      ],
+      "gate": "WEAK, accepted (messages)"
+    },
+    {
+      "component": "User directory and administration",
+      "title": "users_appear_in_responses_only_as_the_public_user",
+      "sort": "safety_property",
+      "outcome": "VIOLATED",
+      "finding": 5,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "Category policies",
+      "title": "policies_are_read_and_written_only_in_the_callers_organization",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive: 11 reads; 2 admins x 9 categories x 3 bodies"
+      ],
+      "gate": "WEAK, accepted (sort, audit record)"
+    },
+    {
+      "component": "Category policies",
+      "title": "only_admins_can_create_or_change_category_policies",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 11 principals x 4 categories"
+      ],
+      "gate": "SANE"
+    },
+    {
+      "component": "Category policies",
+      "title": "policy_names_and_limits_are_validated",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 200 runs",
+        "boundary table 10 names x 11 limits (hand-picked)"
+      ],
+      "gate": "WEAK, accepted (typeof sub-conditions equivalent: path params are strings, isSafeInteger refuses non-numbers; message literal outside)"
+    },
+    {
+      "component": "Report lifecycle",
+      "title": "reports_outside_the_visibility_set_are_indistinguishable_from_missing",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive: every hidden (principal, report) pair of 11 x 11 x 7 report entry points"
+      ],
+      "gate": "WEAK, accepted (equivalent, message)"
+    },
+    {
+      "component": "Report lifecycle",
+      "title": "report_listing_returns_exactly_the_visible_reports",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 11 x 17 filters",
+        "sampled 60"
+      ],
+      "gate": "SANE"
+    },
+    {
+      "component": "Report lifecycle",
+      "title": "only_the_owner_edits_deletes_or_submits_a_draft_report",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 11 x 12 reports x 3",
+        "bounded depth 2, 9,867 sequences, 11 principals x 3 reports x {edit, delete, submit}",
+        "sampled 60"
+      ],
+      "gate": "WEAK, accepted (messages)"
+    },
+    {
+      "component": "Report lifecycle",
+      "title": "report_transitions_follow_the_design_table",
+      "sort": "safety_property",
+      "outcome": "VIOLATED",
+      "finding": 1,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "Report lifecycle",
+      "title": "report_writes_never_set_server_owned_fields",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 100"
+      ],
+      "gate": "WEAK, accepted (id prefix)"
+    },
+    {
+      "component": "Report lifecycle",
+      "title": "a_valid_report_can_always_be_submitted_approved_and_paid",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 60, non-admin report/item/comment traffic"
+      ],
+      "gate": "WEAK, accepted (loosening mutants are outside a liveness property)"
+    },
+    {
+      "component": "Report items",
+      "title": "items_change_only_by_the_report_owner_while_draft",
+      "sort": "safety_property",
+      "outcome": "VIOLATED",
+      "finding": 2,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "Report items",
+      "title": "item_writes_respect_the_category_limit_in_force",
+      "sort": "safety_property",
+      "outcome": "VIOLATED",
+      "finding": 3,
+      "gate": "NOT_GATED"
+    },
+    {
+      "component": "Report items",
+      "title": "item_ids_are_bound_to_the_report_in_the_path",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 7 foreign items x 2 routes"
+      ],
+      "gate": "WEAK, accepted (message)"
+    },
+    {
+      "component": "Report items",
+      "title": "item_writes_never_set_server_owned_fields",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 100"
+      ],
+      "gate": "WEAK, accepted (id prefix, updatedAt)"
+    },
+    {
+      "component": "Report comments",
+      "title": "comments_are_open_only_to_those_who_can_see_the_report",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 11 x 11 x 2"
+      ],
+      "gate": "WEAK, accepted (message)"
+    },
+    {
+      "component": "Report comments",
+      "title": "comment_authors_come_from_the_session",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 100"
+      ],
+      "gate": "WEAK, accepted (id prefix)"
+    },
+    {
+      "component": "Report comments",
+      "title": "a_reports_comment_list_holds_exactly_the_comments_posted_on_it",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive after a post on every report",
+        "sampled 60"
+      ],
+      "gate": "WEAK, accepted (sort removed; order not stated)"
+    },
+    {
+      "component": "Audit log",
+      "title": "audit_log_is_readable_only_by_admin_and_finance_of_the_same_org",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "exhaustive 38 principal-role pairs x 3 limits"
+      ],
+      "gate": "WEAK, accepted (limit slice)"
+    },
+    {
+      "component": "Audit log",
+      "title": "every_security_relevant_action_is_audited_once_in_its_org",
+      "sort": "safety_property",
+      "outcome": "HELD",
+      "evidence": [
+        "sampled 60",
+        "exhaustive admin flow (10 actions)",
+        "bounded depth 2, 17,556 sequences over report transitions only"
+      ],
+      "gate": "WEAK, accepted (id prefix, limit slice)"
+    }
+  ],
+  "coverage_limits": [
+    "The property list was not reviewed by the user (no one to ask).",
+    "Bounded checks read back only the alphabet's reports (plus users and policies); alphabets are 11 principals x 2-3 focus reports x 3-5 kinds; depth 2 (3 for logout); mutation runs used depth 1 and 25 runs.",
+    "Credential shapes, the policy boundary table and payload variants are hand-picked samples.",
+    "No whitespace-padded or astral-character text was generated: the design is silent on trimming and on what a character is.",
+    "Timing of login failures was not compared.",
+    "Model-based checks learn from a 2xx response that a request took effect (rule 3 bent), and skip commands whose session the model believes dead (authDivergence).",
+    "Classes with no property anywhere: where the server can be sent (no URL inputs), concurrency (synchronous handlers), messages from outside (no webhooks/OAuth/cookies).",
+    "Known-bug replay not run: not a git repository, no CHANGELOG or SECURITY file.",
+    "Three commentary files and three judge files (report-lifecycle, report-items, report-comments) and report.md could not be written: this environment refuses .md files whose name contains 'report'."
+  ],
+  "project_edits": "autoprover/analysis/project_edits.json: package.json devDependencies (vitest, fast-check, @stryker-mutator/core, @stryker-mutator/vitest-runner), package-lock.json created, .gitignore created",
+  "rounds": {
+    "invariants": 1,
+    "sessions-and-authentication": 3,
+    "user-directory-and-administration": 2,
+    "category-policies": 3,
+    "report-lifecycle": 2,
+    "report-items": 1,
+    "report-comments": 1,
+    "audit-log": 2
+  },
+  "harness_determinism": "8 parallel sanity runs green; invariants Stryker pair compared with --confirm: unstable=0; no 'exited unexpectedly' in any Stryker log"
+}
