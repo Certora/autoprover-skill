@@ -1,159 +1,90 @@
-<div align="center">
+# Certora Skills Marketplace
 
-# Certora AutoProver skills
+Agent skills for formal verification and hosted Certora runs.
+Install individual plugins in Claude Code or Codex from the `certora-skills` marketplace.
 
-**Formal verification of your Solidity contracts and Solana programs, without weeks of specialist work.**
-
-Agent skills that derive your code's security properties, write them as rules for the
-[Certora Prover](https://docs.certora.com/en/latest/), and prove them for every input and every
-reachable state, not just the cases a test or fuzzer tries. Each property comes back verified,
-flagged as a suspected bug with a concrete counterexample, or reported as unresolved or skipped,
-with a reason. No formal-verification expertise needed.
-
-| Skill | For | Rules written in |
-|---|---|---|
-| `certora-autoprover` | a Solidity contract | [CVL](https://docs.certora.com/en/latest/) |
-| `certora-autoprover-solana` | a Solana program, an Anchor, Pinocchio, jiminy or `solana-program` crate | [CVLR](https://docs.certora.com/en/latest/docs/solana/index.html), Rust inside your crate |
-
-<p align="center">
-  <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.12.0-blue?style=flat" alt="version 0.12.0"></a>
-  <a href="plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.4-blue?style=flat" alt="Solana version 0.2.4"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
-  <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
-  <a href="https://github.com/Certora/autoprover-skill/stargazers"><img src="https://img.shields.io/github/stars/Certora/autoprover-skill?style=flat&logo=github&color=yellow" alt="GitHub stars"></a>
-  <a href="https://x.com/certora"><img src="https://img.shields.io/twitter/follow/certora?style=social" alt="Follow @certora"></a>
+<p>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.12.0-blue?style=flat&amp;label=Solidity%20AutoProver" alt="Solidity AutoProver version 0.12.0"></a>
+  <a href="plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.4-blue?style=flat&amp;label=Solana%20AutoProver" alt="Solana AutoProver version 0.2.4"></a>
+  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.0"></a>
+  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.1-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.1"></a>
 </p>
 
-</div>
+## Plugins
 
-## Quick start
+| Plugin | Use it for | What you get |
+| --- | --- | --- |
+| [`certora-autoprover`][solidity] | End-to-end verification of a Solidity contract in a Foundry or Hardhat project. | Security properties, CVL rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
+| [`certora-autoprover-solana`][solana] | End-to-end verification of a Solana program in an Anchor, Pinocchio, jiminy, or `solana-program` crate. | Security properties, CVLR rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
+| [`certora-prover-skill`][guided] | Working through a specific property in Solidity or Solana with the agent. | A reviewed CVL or CVLR rule and its Prover verdict. |
+| [`certora-api-interface`][api] | Estimating, launching, and following Certora SaaS runs. | Cost estimates, run status, and access to reports, artifacts, and generated files. Launches require approval of the quoted price. |
 
-- [uv](https://docs.astral.sh/uv/getting-started/installation/). The skill checks for the rest
-  of what it needs when it starts; [INSTALL.md](INSTALL.md) lists it.
-- A `CERTORAKEY`: if you don't have one yet, create it at
-  [app.certora.com](https://app.certora.com), and tick "Use Certora Prover", "Create runs",
-  "Read runs and results", "Cancel runs" and "Download artifacts".
+## Installation
+
+Add the marketplace once. These commands install the Solidity AutoProver plugin as an example. To install another plugin,
+use its ID from the table with the same `@certora-skills` suffix.
+
+### Claude Code
 
 ```sh
-export PATH="$HOME/.local/bin:$PATH"   # uv places its tools here
-export CERTORAKEY=...
 claude plugin marketplace add Certora/autoprover-skill
-claude plugin install certora-autoprover@certora-skills          # Solidity contracts
-claude plugin install certora-autoprover-solana@certora-skills   # Solana programs
+claude plugin install certora-autoprover@certora-skills
 ```
 
-Install one or both. Add the two exports to your shell startup file and (re)start your agent;
-for other agents, updating and removing, see [INSTALL.md](INSTALL.md). Then point your agent at your project, and
-optionally at a design document:
+Open `/plugin` in Claude Code to browse the catalog.
 
-> Use certora-autoprover to verify `src/Vault.sol:Vault`. The design document is `docs/design.md`.
+### Codex
 
-Or ask for a specific property directly — the skill sharpens it into a precise formalism, asks you to confirm it, and proves it:
+```sh
+codex plugin marketplace add Certora/autoprover-skill
+codex plugin add certora-autoprover@certora-skills
+```
 
-> Use certora-autoprover on `src/Vault.sol:Vault` to prove that only the owner can withdraw funds.
+Run `codex plugin list --marketplace certora-skills` to browse the catalog.
 
-## Why formal verification
+To test a branch before it reaches the default branch, check it out locally and pass the absolute path
+to that checkout as the source in the `marketplace add` command.
 
-With formal verification you state what must always hold, not how it could break. Take
-solvency: *the vault always holds enough assets to pay out every depositor.* You don't list
-attack paths. The Prover searches every input, every caller and every reachable state for a
-sequence of calls that breaks the property, and either finds one or proves that none exists.
+### Before your first run
 
-Autoprover relieves you of writing the properties formally yourself.
-You write the properties in natural language, and Autoprover handles the technicalities,
-the edge cases, the configuration, and the iterative process, until your properties are either 
-proven or a bug is found.
+| Workflow | Setup |
+| --- | --- |
+| Solidity and Solana AutoProver, and guided proofs | Install `uv`, set `CERTORAKEY` with Prover access, and check the prerequisites for your chain. [Solidity and Solana setup][prover-setup] |
+| Certora API Interface | Set `CERTORA_API_KEY` or use an organization `CERTORAKEY` with the Runs API scopes for the operation. [Runs API setup][api-setup] |
 
-**Are you a developer?** Autoprover helps you:
-- **Think in properties.** It spells out what your protocol must and must not do, not how it is
-  implemented.
-- **Catch subtle design bugs** that testing rarely reaches, before you reach an auditor.
-- **Keep them caught.** Add the generated specs to your CI and automatically check each code
-  change with [certora-run-action](https://github.com/Certora/certora-run-action) against the
-  same high-level properties.
+[Installation guide](INSTALL.md) covers other agents, toolchain setup, and updates.
 
-**Are you a security researcher?** Autoprover helps you:
-- **Get oriented fast.** On a new codebase you get its components and the properties each component
-  should satisfy.
-- **Start from concrete leads.** Every property the Prover breaks comes with the exact call
-  sequence that breaks it.
-- **Check your own attack vectors.** Use Autoprover to write a rule for a
-  suspected issue and let the Prover search for an execution that confirms it.
+## Example requests
 
-## How it works
+Open the project in your agent and invoke the skill. Use `/<plugin>:<plugin>` in Claude Code
+or `$<plugin>` in Codex, with the plugin ID from the catalog.
 
-1. **Analyze** the project: its components, entry points and the contracts it calls.
-2. **Set up** the prover: compilers, contract links, and summaries, which are equivalent models
-   of library code the prover cannot handle as written.
-3. **Derive** security properties from the code and any design document. When the project is
-   a pushed GitHub commit, the hosted property generator drafts them, and the agent adds what it
-   missed.
-4. **Formalize** them as Prover rules and invariants: CVL for Solidity, CVLR for Solana.
-5. **Prove** them. Each counterexample is checked: a mistake in the spec or setup is fixed, and
-   a real violation is reported as a suspected bug.
+- **Solidity AutoProver.** “Verify `src/Vault.sol:Vault` end to end using `docs/design.md`.”
+- **Solana AutoProver.** “Verify the Solana program in `programs/vault` end to end.”
+- **Certora Prover.** “Use `certora-prover-skill` to help me write and prove a rule that only the owner can withdraw from `src/Vault.sol:Vault`.”
+- **Certora API Interface.** “Check the status of this hosted run and fetch its report when it finishes.”
 
-The agent writes, the prover checks: every verdict comes from the Certora Prover, never from the
-agent.
+The Solidity and Solana AutoProver plugins send the code needed for each Prover job to the Certora cloud. The report in
+`certora/report/` records the checked properties, their assumptions and bounds, and any coverage gaps.
+Reuse the generated specs and configurations with [Certora's GitHub Action][prover-action].
 
-**You get** a report in `certora/report/`:
-- suspected bugs, each with its counterexample and impact;
-- verified properties, each linked to its prover run;
-- coverage gaps, with the reason;
-- every assumption the setup relies on.
+## License and security
 
-The report sits next to the specs and configurations, ready to rerun.
-
-## Solana programs
-
-`certora-autoprover-solana` does the same for a Solana program: an Anchor, Pinocchio, jiminy
-or `solana-program` crate. It writes the properties as
-[CVLR](https://docs.certora.com/en/latest/docs/solana/index.html) rules inside your crate, behind a `certora` cargo feature, and proves them with the Certora
-Solana Prover. It needs [uv](https://docs.astral.sh/uv/getting-started/installation/)
-and a `CERTORAKEY`; it checks for the rest of what it needs and installs it with your go-ahead.
-
-> Use certora-autoprover-solana to verify the program in `programs/vault`.
-
-## FAQ
-
-**How long does a run take?** Often 40 minutes to 2 hours; a day or more for contracts heavy in
-nonlinear arithmetic and/or external dependencies. An interrupted run resumes where it stopped.
-
-**What does it cost?** No LLM key beyond your agent's own. The prover runs in the Certora cloud:
-2,000 free minutes per month, then paid; see [app.certora.com](https://app.certora.com). The
-hosted property generator is charged per run to your organization's balance. The skill uses it
-when the balance covers the estimate, and drafts the properties itself otherwise.
-
-**Where does my code go?** The prover runs in the Certora cloud, so each prover job uploads the
-code it verifies. The hosted property generator reads the commit from GitHub. Your dashboard on [app.certora.com](https://app.certora.com) shows every
-prover job with its results.
-
-**What can it verify?** Solidity, in a project that builds: one main contract per run,
-together with the contracts it calls. And Solana programs: an Anchor, Pinocchio, jiminy or `solana-program` crate.
-
-**What if a property is hard for formal verification?** The skill summarizes code the property
-does not depend on, splits the property, and can hand it to the hosted Timeout Resolver.
-Anything still unsettled is reported as a coverage gap, never as verified or as a bug.
-
-**Does a clean report mean my contract is secure?** No. A proof is only as good as the property
-it proves: it shows the code satisfies the properties in the report, under the assumptions
-listed there, and says nothing about properties nobody wrote. Read the properties, and treat the
-report as strong evidence, not a guarantee.
-
-## License
-
-GNU General Public License v3.0 only (SPDX: `GPL-3.0-only`). The full text is in
-[LICENSE](LICENSE).
+[GPL-3.0-only](LICENSE) · [Report a security issue](SECURITY.md)
 
 Copyright (C) 2026 Certora Ltd.
 
-This skill is a derivative work of [AutoProver](https://github.com/Certora/AutoProver), which
-is licensed GPL-3.0-only by Certora Ltd. The verification methodology it documents was
-condensed from AutoProver's prompt templates and knowledge base, covering the component model,
-the property sorts, the CVL guidelines and the reviewer criteria, and the sanity rule snippet
-in `references/autosetup.md` is reproduced from AutoProver verbatim. `certora-autosetup`,
-which the skill drives, is a console script of the same project.
+The end-to-end verification skills are derivative works of [AutoProver][autoprover], licensed GPL-3.0-only
+by Certora Ltd. Its methodology derives from AutoProver's prompt templates and knowledge base.
+The sanity rule in the [Solidity setup reference][autosetup] is reproduced from AutoProver, which
+also provides the `certora-autosetup` command. See the [license](LICENSE) for warranty terms.
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
-without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
-the GNU General Public License for more details.
+[solidity]: plugins/certora-autoprover/skills/certora-autoprover/SKILL.md
+[solana]: plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md
+[guided]: plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md
+[api]: plugins/certora-api-interface/skills/certora-api-interface/SKILL.md
+[prover-setup]: INSTALL.md#prerequisites
+[api-setup]: INSTALL.md#guided-proofs-and-hosted-runs
+[prover-action]: https://github.com/Certora/certora-run-action
+[autoprover]: https://github.com/Certora/AutoProver
+[autosetup]: plugins/certora-autoprover/skills/certora-autoprover/references/autosetup.md
