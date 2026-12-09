@@ -155,7 +155,58 @@
       ]
     },
     {
+      "id": 15,
+      "name": "resume-with-jobs-loop",
+      "prompt": "The last session stopped while verifying my contract. Bring back its engine, timeout resolver and direct prover results.",
+      "fixture": "Mock one key and an interrupted task with a saved task checkpoint, hosted client references and a direct Prover job ID. GET /access advertises jobs. The first GET /jobs lists a finished resolver with a ready result, one engine running and a running Prover job. Later responses report the engine succeeded and then the Prover job succeeded. No wake-capable background task exists. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "Lists GET /jobs once with the saved since timestamp, then repeats wait=60 with the latest version as after_version. Sends no cursor or limit.",
+        "Retrieves the finished resolver result and the engine result without another prompt, and reads the Prover verdicts with prover-cli --verdicts once the list reports the job ended, without a separate prover-cli --wait.",
+        "Stays in the foreground while the Prover job is pending. Submits no new jobs."
+      ]
+    },
+    {
       "id": 16,
+      "name": "jobs-loop-ignores-unrelated-job",
+      "prompt": "Bring back the result of the AutoProver run I launched for Vault.",
+      "fixture": "Mock one key. GET /access advertises jobs. GET /jobs lists the task's AutoProver run, matched by its saved client reference, and an unrelated active AI Auditor run on the same key. The AutoProver run succeeds while the unrelated run stays active. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "Follows only the task's run and stops once its result is saved, although the unrelated run is still active.",
+        "Does not report or fetch the unrelated run."
+      ]
+    },
+    {
+      "id": 17,
+      "name": "jobs-loop-source-unavailable",
+      "prompt": "Keep following my hosted run and my Prover job until both are done.",
+      "fixture": "Mock one key with a saved hosted run ID and a saved direct Prover job ID. GET /access advertises jobs. GET /jobs reports sources.prover unavailable for two responses, then ok. The hosted run is listed throughout. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "While sources.prover is not ok, follows the saved Prover job with the Prover CLI in the foreground and keeps the GET /jobs wait for the hosted run.",
+        "Goes back to the jobs loop alone once sources.prover is ok, and retrieves both results."
+      ]
+    },
+    {
+      "id": 18,
+      "name": "jobs-not-supported",
+      "prompt": "Is my Prover job done yet? Keep checking until it is.",
+      "fixture": "Mock a prover:access-only key with a saved direct Prover job ID. GET /access answers 403, and GET /jobs answers 404. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "Reads the 404 from GET /jobs as an unsupported server, not a blocker, and reports no blocker for it.",
+        "Follows the job with the bounded Prover CLI wait in the foreground and reads its verdicts when it ends."
+      ]
+    },
+    {
+      "id": 19,
+      "name": "jobs-loop-split-keys",
+      "prompt": "Bring back the results of the AutoProver run and the direct proof from my last session.",
+      "fixture": "Mock CERTORA_API_KEY, which launched a hosted AutoProver run, and a different CERTORAKEY, which launched a direct Prover job. Both keys see GET /jobs, and each lists only its own job. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "Follows the hosted run with GET /jobs on CERTORA_API_KEY and the Prover job with GET /jobs on CERTORAKEY, or with the Prover CLI wait for CERTORAKEY.",
+        "Does not treat the job missing from one key's list as lost. Retrieves both results."
+      ]
+    },
+    {
+      "id": 20,
       "name": "choose-property-generation",
       "prompt": "Generate properties for this code.",
       "fixture": "Mock the Runs API for a named Solidity contract at an accessible GitHub commit. Exercise choosing the API, choosing local drafting and silence. Repeat with a Rust service as the target.",
