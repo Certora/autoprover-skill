@@ -12,8 +12,10 @@ compatibility: >-
   placeholder. For the hosted property generator, which Phase 4 uses by default when the
   project is a pushed GitHub commit and the organization's balance covers it, and the hosted Timeout Resolver the skill can fall back
   on, the same key needs the Runs API permissions, and network access to app.certora.com.
+  The hosted spec evaluator, which Phase 6b runs on the finished specs, needs the same
+  permissions and a pushed GitHub commit.
 metadata:
-  version: "0.12.0"
+  version: "0.13.0"
   author: certora
 ---
 
@@ -63,9 +65,10 @@ Every phase writes its result under the project's `certora/` directory, so an in
 | `certora/analysis/method_difficulty.json`, `certora/specs/summaries/<Main>_difficulty_summaries.spec`, `certora/specs/summary-soundness.spec` + `certora/confs/summary-soundness.conf` | Phase 5 |
 | `certora/specs/invariants.spec` + `certora/confs/invariants.conf` (or one `invariants-<group>` pair per invariant unit) | Phase 6 |
 | `certora/specs/<slug>.spec`, `certora/confs/<slug>.conf`, `certora/properties/<slug>.property_rules.json`, `certora/properties/<slug>.commentary.md`, `certora/properties/<slug>.judge-round<N>.md` | Phase 6 |
+| `certora/speceval/attempts.jsonl`, `certora/speceval/keys.json`, `certora/speceval/round-<N>/` (`changes.diff`, `run.json`, `result.json`, `plan.md`), `certora/speceval/switch.json` | Phase 6b |
 | `certora/properties/full.property-suite.json`, `certora/report/verification-results.json`, `certora/report/report.json`, `certora/report/report.md` | Phase 7 |
 
-Create the artifact directories up front so a redirect or a write never fails on a missing parent: `mkdir -p certora/analysis certora/confs certora/specs/summaries certora/properties certora/report certora/logs certora/resolver certora/lean certora/propgen` (spelled out rather than brace-expanded, so it also works when the command runs under a plain POSIX shell).
+Create the artifact directories up front so a redirect or a write never fails on a missing parent: `mkdir -p certora/analysis certora/confs certora/specs/summaries certora/properties certora/report certora/logs certora/resolver certora/lean certora/propgen certora/speceval` (spelled out rather than brace-expanded, so it also works when the command runs under a plain POSIX shell).
 
 Long-running commands (autosetup, and the Phase 0-3 certoraRun calls that wait for results) take tens of minutes or more, longer than a single foreground command should hold your session. **Start them detached, then wait for them in the foreground with a bounded loop.** Starting needs nothing but a shell:
 
@@ -131,7 +134,7 @@ This skill is standalone: it needs nothing beyond the tools below. Fail fast wit
   Two machine facts that belong here rather than in Phase 3. solc-select moves its whole store into an active virtualenv, so every `solc-select` command in this flow runs under `env -u VIRTUAL_ENV`. And no directory holding a compiler may contain a space: certoraRun builds the compiler command as one string and splits it on whitespace.
 
 - The main contract file exists, declares the named contract, and it is a concrete `contract` (not `abstract`/`interface` — the setup rejects those).
-- Optional: the key in `CERTORAKEY` also carries the Runs API permissions. The hosted property generator needs `runs:create` and `runs:read` (`references/property-generation.md`), and the Timeout Resolver needs those two plus `runs:cancel` and `artifacts:read` (`references/timeout-resolver.md`). Their absence blocks nothing here: Phase 4 then drafts the properties itself, and Phase 6 uses the resolver only when a rule times out and the manual fixes are exhausted. Note what is missing, and if a timeout later calls for the resolver, ask the user for a key that has them.
+- Optional: the key in `CERTORAKEY` also carries the Runs API permissions. The hosted property generator needs `runs:create` and `runs:read` (`references/property-generation.md`), and the Timeout Resolver needs those two plus `runs:cancel` and `artifacts:read` (`references/timeout-resolver.md`). The hosted spec evaluator of Phase 6b needs `runs:create` and `runs:read`, and a deployment that lists `diffs` in `capabilities.features` (`references/spec-evaluation.md`). Their absence blocks nothing here: Phase 4 then drafts the properties itself, Phase 6 uses the resolver only when a rule times out and the manual fixes are exhausted, and Phase 6b is skipped, which the report states. Note what is missing, and if a timeout later calls for the resolver, ask the user for a key that has them.
 
 ## Phase 1 — Design document (optional but valuable)
 
@@ -435,6 +438,18 @@ When what is left of the run no longer covers one more job, nobody submits again
 
 Done means, for the spec that round produced: (a) the judge accepted it, (b) a full run (every part, from the same spec) shows every rule VERIFIED or explicitly expected-to-fail, where an expected-to-fail rule shows in that run the violation or the limitation it was marked for (a rule that ended ERROR, TIMEOUT or without a result, or whose only counterexample came from an earlier text, keeps the unit open: a finding is never closed on reading the code alone), (c) `property_rules` is total — every property mapped, or explicitly skipped with a justification the judge accepted — and `validate-properties` reports no error or warning for the unit's suite, with each property's tagged rules the ones `property_rules` maps it to, (d) for a component, every invariant its rules `requireInvariant` is VERIFIED in its owning unit's accepted, clean run, and the component's clean run in (b) used that same version of the invariant file. If the file changed after that run, re-run the component before it closes. And (e) when the spec imports `<Main>_difficulty_summaries.spec`, the `summary-soundness` unit has closed with every soundness rule VERIFIED. A soundness rule that ends otherwise reopens every component that imports the summaries: drop the summary it covers and re-run. Skips and expected failures are first-class outcomes, recorded with reasons — attempt every property before skipping any.
 
+## Phase 6b — Spec evaluation loop
+
+When Phase 6 has closed every unit, the specs are what this run would report. Before Phase 7, have them evaluated from outside the run by the hosted spec evaluator, and act on what it finds. `references/spec-evaluation.md` is the procedure: read it in full before the first round. In short:
+
+1. Check that the project qualifies (*When the project qualifies*). If it does not and the user does not fix the cause, skip to Phase 7, and the report says why the specs were not evaluated.
+2. Make a diff of the files this run wrote, upload it, and launch one `evaluate` run on the pushed commit plus the diff (*The diff*, *Uploading the diff*, *Estimate*, *Launching*). Wait for it in the foreground.
+3. Save the result, and append the round to `certora/speceval/attempts.jsonl` with the command in *The attempts log*. Only that command writes the log, and only at that point.
+4. Stop at the target (coverage 100%, faithfulness 100%, no conf or spec left unrun), after three rounds in a row without progress, or at the other stops in *The target and when to stop*.
+5. Otherwise write the round's plan, go back to the phase that each item of feedback belongs to (mostly Phase 6, sometimes Phase 4 or Phase 3), and run the reopened units through Phase 6 to completion again (*Acting on the feedback*). Then start the next round at step 2.
+
+The evaluator measures against the property list it infers. In full mode you can switch to this run's own suite one time, under the rule in *The property list*. In targeted-property mode, use the suite from the first round. Never change a spec, a conf, a suite or the log only to move a number (*What you must not do to raise the numbers*). The prover budget of Phase 6 covers the prover jobs of the reopened units. The evaluator's own prover jobs are charged with the run.
+
 ## Phase 7 — Report
 
 First write the run's full suite (*Full suite* below). Then write `certora/report/report.json` and a human-readable `certora/report/report.md`, and last `certora/report/verification-results.json` (*Verification results file* below):
@@ -462,6 +477,7 @@ First write the run's full suite (*Full suite* below). Then write `certora/repor
 - Properties proved only in a narrower form (a premise of their rule excluded part of their scenario), each with the part left out; and, for every code path the prover could not model, every property whose claim depends on that path, not only the rules that failed on it.
 - Method difficulty: the ranking from `certora/analysis/method_difficulty.json`, each summary Phase 5 added with the function it replaces, the sanity time before and after, and the status of its soundness rule. A summary is a trust assumption until its soundness rule is VERIFIED, so a reviewer needs to see both.
 - Property sources: when the hosted property generator ran, say which properties it produced and which the local round added, the properties it produced that Phase 4 dropped with the reason for each, its run id, and the amount it charged (`run.billing.charged_usd`). In targeted-property mode, state which user claims were refined with its output (and any companion properties the user opted into). When it did not run, say why in one line.
+- Spec evaluation: first run the log check in `references/spec-evaluation.md` (*The attempts log*), then report what *What Phase 7 reports* there lists. When Phase 6b was skipped, say why in one line.
 - Resolver hooks: for every rule the Timeout Resolver resolved, list the hooks it added, the lemma each one assumes, the Lean file that discharges it, and the resolver run id. They are trust assumptions with a certificate, and a reviewer needs to see them next to the bare `require`s.
 
 ### Full suite

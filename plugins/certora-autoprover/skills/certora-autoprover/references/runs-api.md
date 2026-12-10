@@ -1,6 +1,6 @@
 # The Certora Runs API
 
-The hosted property generator (`property-generation.md`) and the Timeout Resolver (`timeout-resolver.md`) are both driven through the Certora Runs API. This page holds what the two share: the key, the optional additions a deployment serves, how the API answers, starting a run exactly once, approval keys, waiting for a run, reading its result and what it costs. Each service's page says what is its own.
+The hosted property generator (`property-generation.md`), the hosted spec evaluator (`spec-evaluation.md`) and the Timeout Resolver (`timeout-resolver.md`) are all driven through the Certora Runs API. This page holds what they share: the key, the optional additions a deployment serves, how the API answers, starting a run exactly once, approval keys, waiting for a run, reading its result and what it costs. Each service's page says what is its own.
 
 Every call is a plain HTTPS request, by whatever means your agent has. Every call carries the key as a bearer token, sends and receives JSON, and answers with a `request_id`. `<base>` is `https://app.certora.com`.
 
@@ -25,6 +25,7 @@ The names these pages use:
 - `quote_approval`: a key can require a member's approval before each run (*Approval keys*).
 - `rate_limits`: `GET <base>/v2/access` reports the request allowance left (*How the API answers*).
 - `openapi_operation`: the API's contract can be read one operation at a time (*How the API answers*).
+- `diffs`: a run can take a diff of uncommitted changes on top of its commit (`spec-evaluation.md`, *Uploading the diff*).
 
 ## How the API answers
 
@@ -44,7 +45,7 @@ These refusals can come from any call:
 
 *(with `rate_limits`)* `GET <base>/v2/access` also holds `rate_limits`, one entry per bucket (`launch`, `estimate`, `read`, `delivery`, `artifact`), each with its `limit`, `remaining` and `window_seconds`. Read it before a burst of calls, such as downloading many artifacts or waiting on several runs at once, and space the calls out when `remaining` is low, rather than finding the limit with a 429.
 
-To check a field or a code, read the API's contract at `<base>/v2/openapi.json`. *(with `openapi_operation`)* Read one operation instead: `<base>/v2/openapi.json?operation=<operationId>` returns that operation and only the schemas it uses. The operations these pages call are `getAccess`, `estimateTimeoutResolverRun`, `createTimeoutResolverRun`, `getQuote`, `launchQuote`, `listRuns`, `getRun`, `getRunResult`, `listRunArtifacts` and `cancelRun`.
+To check a field or a code, read the API's contract at `<base>/v2/openapi.json`. *(with `openapi_operation`)* Read one operation instead: `<base>/v2/openapi.json?operation=<operationId>` returns that operation and only the schemas it uses. The operations these pages call are `getAccess`, `estimateTimeoutResolverRun`, `createTimeoutResolverRun`, `getQuote`, `launchQuote`, `listRuns`, `getRun`, `getRunResult`, `listRunArtifacts`, `cancelRun` and `createDiffUpload`.
 
 ## Starting a run exactly once
 

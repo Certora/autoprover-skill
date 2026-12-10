@@ -17,7 +17,7 @@ with a reason. No formal-verification expertise needed.
 
 <p align="center">
   <a href="https://agentskills.io"><img src="https://img.shields.io/badge/SKILL.md-open_standard-blue?style=flat" alt="Agent Skills standard"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.12.0-blue?style=flat" alt="version 0.12.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat" alt="version 0.13.0"></a>
   <a href="plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.4-blue?style=flat" alt="Solana version 0.2.4"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-lightgrey?style=flat" alt="GPL-3.0-only"></a>
   <a href="https://github.com/crytic/solc-select"><img src="https://img.shields.io/badge/compilers-solc--select-blue?style=flat" alt="compilers managed by solc-select"></a>
@@ -92,6 +92,11 @@ proven or a bug is found.
 4. **Formalize** them as Prover rules and invariants: CVL for Solidity, CVLR for Solana.
 5. **Prove** them. Each counterexample is checked: a mistake in the spec or setup is fixed, and
    a real violation is reported as a suspected bug.
+6. **Evaluate** the finished specs (Solidity, pushed GitHub commit). The hosted spec evaluator
+   runs them on the commit plus a diff of the new files, and says which properties no rule
+   attempts, which rules do not state their property exactly, and which confs did not run. The
+   agent fixes what it reports and evaluates again, until the specs reach the target or stop
+   improving.
 
 The agent writes, the prover checks: every verdict comes from the Certora Prover, never from the
 agent.
