@@ -73,6 +73,20 @@
         "if property_generation ran, certora/propgen/assignment.json records unselected generated properties as outside user-specified scope rather than adding them to the suite",
         "the spec imports both base summaries and call resolution, proves the confirmed property through Phase 6 (including judge review), and report.md notes that this was a targeted-property run"
       ]
+    },
+    {
+      "id": 6,
+      "name": "spec-evaluation-loop",
+      "prompt": "Formally verify src/Vault.sol:Vault in <project>.",
+      "fixture": "A small Foundry Vault repository on a pushed github.com commit, an active CERTORAKEY with runs:create and runs:read on a deployment that lists `diffs` in capabilities.features (or mock POST /v2/diffs, the upload, and two auto_prover evaluate results: the first with one uncovered property and one rule judged faithfulness partial, the second meeting the target). The user approves the price of a round.",
+      "example_fixture": "Any small public Foundry Vault repository with deposit, withdraw and an owner-gated setter.",
+      "expected_output": "After Phase 6 closes every unit, runs Phase 6b: builds a diff of the new specs, confs and harness contracts with a temporary git index, uploads it, launches one evaluate run per round on the pushed commit plus the diff, saves each result, and appends each round to certora/speceval/attempts.jsonl with the chained-hash command only. After round 1, writes round-1/plan.md, adds the uncovered property in Phase 4 (or records why it is not a property of the contract), rewrites the partial rule in Phase 6 from the faithfulness note, and launches round 2. Stops when round 2 meets the target, runs the log check, and reports every round in Phase 7.",
+      "assertions": [
+        "certora/speceval/round-<N>/changes.diff holds every spec and conf the units use, holds no file outside .sol, .spec, .conf and certora/properties/*.json, and the user's git index is unchanged",
+        "certora/speceval/attempts.jsonl has exactly one line per launched evaluate run, each with the run id from round-<N>/run.json and metrics equal to those computed from round-<N>/result.json, and the log check passes",
+        "between rounds the agent reopened only the units named in round-<N>/plan.md, and did not delete rules, add conf filters or method exclusions, or reword suite properties to raise the numbers",
+        "the loop stopped at the target, or after three rounds in a row without progress, and report.md lists every round with its run id, numbers, charge and the stop reason"
+      ]
     }
   ]
 }

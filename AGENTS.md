@@ -24,7 +24,7 @@ contract X with the prover", "write a Certora spec for X and run it".
 
 ## What to read
 
-`SKILL.md` is the flow of record: phases 0-7. Read it in full before acting. It names nine
+`SKILL.md` is the flow of record: phases 0-7. Read it in full before acting. It names ten
 references, each read when its phase needs it:
 
 - `references/autosetup.md`, `certora-autosetup` invocation, outputs, failure modes
@@ -35,7 +35,8 @@ references, each read when its phase needs it:
 - `references/prover-loop.md`, building confs, running `certoraRun`, reading results
 - `references/timeout-resolver.md`, handing a timed-out rule to the hosted Timeout Resolver and applying what it returns
 - `references/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
-- `references/runs-api.md`, the Certora Runs API rules both hosted services share: key, optional additions, errors, idempotency, quotes and approval keys, waiting, cost
+- `references/spec-evaluation.md`, the Phase 6b loop: evaluating the finished specs with the hosted spec evaluator, acting on its feedback, and the attempts log
+- `references/runs-api.md`, the Certora Runs API rules the hosted services share: key, optional additions, errors, idempotency, quotes and approval keys, waiting, cost
 
 `evals/evals.json` is a dev-time eval set for working on the skill, not part of running it.
 Two of its three evals submit real cloud prover jobs and cost money.
@@ -63,10 +64,11 @@ When a tool is missing, it says what it will install and asks before it installs
 Three things to know before you stop over them:
 
 - `CERTORAKEY` carries one organization API key, for the prover and for the Certora Runs
-  API behind the hosted property generator and the Timeout Resolver. A key without the Runs
-  API permissions still gets through the flow: Phase 4 then drafts the properties itself.
-  `references/property-generation.md` and `references/timeout-resolver.md` list the
-  permissions each needs.
+  API behind the hosted property generator, the hosted spec evaluator and the Timeout
+  Resolver. A key without the Runs API permissions still gets through the flow: Phase 4 then
+  drafts the properties itself, and Phase 6b is skipped. `references/property-generation.md`,
+  `references/spec-evaluation.md` and `references/timeout-resolver.md` list the permissions
+  each needs.
 - No Anthropic key is needed. The flow runs `certora-autosetup --skip-llm`, which turns off
   every LLM call autosetup makes. The variable is still read at import and only its
   non-emptiness is checked, never the value, so export a placeholder and move on. Summaries
