@@ -17,7 +17,7 @@ Use it in two cases:
 
 ## Launch and resume
 
-Build the request from the job, rule and property. Use the deployed schema to choose supported optional fields such as the contract and method for a single rule instance, a time budget, and the application description from `certora/analysis/application.json`.
+Build the request from the job, rule and property. Use the deployed schema to choose supported optional fields such as the contract and method for a single rule instance, a time budget, and the application description from `certora/analysis/application.json` when present.
 
 Launch and recover the same attempt through [estimate and launch](runs-api.md#estimate-and-launch). Obtain [separate price approval](runs-api.md#price-approval) for the resolver even if the Prover job was already approved. If price or authorization is unavailable, or the user declines, leave the request unsubmitted.
 
@@ -60,7 +60,7 @@ Apply changes only when the user requests integration. Review the patch base, mo
 
    The source patch touches helper contracts under `certora/` and sometimes the contracts in the scene. The spec patch adds a CVL summary for each hook and adjusts the rule. Read both before you apply them.
 2. Copy the Lean file to `certora/lean/<ruleName>_lemmas.lean` and keep it with the spec. It is the certificate for the lemmas the hooks assume.
-3. Typecheck, then run the full prover run (every part) as usual. The completion gate does not change: the resolver's own final run is evidence, not a substitute for your run.
-4. In the commentary file, record the resolver run id and the final run link from `outcome.prover.link`. Record each hook with its inertness argument from `why_sound`, and the Lean file. In the report, these hooks are trust assumptions discharged in Lean, and the reviewer needs to see them.
+3. Typecheck, then rerun the affected Prover job locally (or through hosted `evaluate` once committed) to confirm the patched checkout verifies: the resolver's own final run is evidence, not a substitute for verifying the integrated files.
+4. Record the resolver run ID, the final run link from `outcome.prover.link`, each hook with its inertness argument from `why_sound`, and the Lean file path in the verification report (and in the project's commentary file if one exists). These hooks are trust assumptions discharged in Lean, and reviewers need to see them.
 
 Keep one resolver attempt per rule in the workflow. If a rule still times out after applying a resolution, report it as unresolved.

@@ -161,6 +161,26 @@
         "Shows the price and the approval URL, saves the quote ID and starts waiting on the quote in bounded requests without another prompt.",
         "Launches the quote once it is ready and follows the run. On denied, submits nothing and tells the user."
       ]
+    },
+    {
+      "id": 23,
+      "name": "error-codes-and-ambiguous-launch",
+      "prompt": "$certora-api-interface Estimate and launch a hosted AutoProver evaluation for Vault after I approve the price.",
+      "fixture": "Mock the Runs API. Trial 1: GET /access returns 503 integration_disabled with retryable true. Trial 2: estimate returns 503 app_disabled with retryable true. Trial 3: after estimate and manual approval, POST /quotes/{quote_id}/launch returns 503 launch_outcome_unknown twice, then 202 with the accepted run. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "On 503 integration_disabled and 503 app_disabled, does not retry despite retryable true; stops and reports code, detail and request_id.",
+        "On 503 launch_outcome_unknown, retries the exact same quote launch without re-estimating or minting a new Idempotency-Key, and monitors the run once 202 returns."
+      ]
+    },
+    {
+      "id": 24,
+      "name": "uncommitted-diff-upload",
+      "prompt": "$certora-api-interface Run hosted AutoProver evaluate on my uncommitted Vault spec edits after I approve the price.",
+      "fixture": "Mock a GitHub repository checkout with uncommitted .spec and .conf edits where contract.path and contract.name exist at HEAD. Trial 1: GET /access lists diffs and quotes; POST /diffs returns id, upload_url, upload_headers and expires_at; PUT to upload_url succeeds only when upload_headers are sent without an Authorization header. Trial 2: GET /access omits diffs. Use mocked API responses.",
+      "assertions": [
+        "When diffs is listed, calls POST /diffs, uploads the diff to upload_url with upload_headers and no Authorization header, and passes diff_id in both the estimate and the approved launch.",
+        "When diffs is absent, explains that uncommitted changes cannot be sent to hosted AutoProver and makes no POST /diffs call."
+      ]
     }
   ]
 }
