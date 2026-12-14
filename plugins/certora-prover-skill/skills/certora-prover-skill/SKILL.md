@@ -27,7 +27,7 @@ For an end-to-end proof of a protocol or system, load the E2E skill for the targ
 | “Check my existing specs” | Use the chain’s Prover workflow for the supplied specs and configuration. Report the verdict of each requested rule. |
 | “Resume this Prover job” | Recover its job ID or report link and continue monitoring the existing job. |
 
-Follow each direct Prover job through its verdict. Use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) procedure. Report phase changes and results, including the job link and the checks you ran.
+**Automatically monitor every pending Prover job in the task.** Start or resume monitoring for accepted and existing jobs as soon as you have their link or ID, in the foreground. Keep following each job through its verdict or a concrete monitoring blocker. When the key supports it, follow them together with the [jobs list](references/jobs-list.md#follow-the-jobs-of-the-launching-key). Otherwise use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) wait. Keep monitoring the outstanding jobs after each update. Report phase changes and results, including the job link and the checks you ran.
 
 ## From an English claim to a proof
 

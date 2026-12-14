@@ -76,6 +76,7 @@ jobs:
                    plugins/certora-prover-skill/skills/certora-prover-skill/SOLANA_AUTOPROVER_REF.txt \
                    plugins/certora-prover-skill/skills/certora-prover-skill/agents/openai.yaml \
                    plugins/certora-prover-skill/skills/certora-prover-skill/evals/evals.json \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/jobs-list.md \
                    plugins/certora-prover-skill/skills/certora-prover-skill/references/solana.md \
                    plugins/certora-prover-skill/skills/certora-prover-skill/references/solidity.md; do
             if [ -z "$(git ls-files -- "$f")" ]; then
