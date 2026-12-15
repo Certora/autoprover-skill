@@ -21,7 +21,7 @@ For an end-to-end proof of a protocol or system, load the E2E skill for the targ
 
 | Request | Route |
 |---|---|
-| “Review this code” or “Review this PR” | Review the requested checkout or diff and report findings with source evidence. |
+| “Review this code” or “Review this PR” | Review the requested checkout or diff and report findings with source evidence. For a hosted AI Auditor review, use `certora-api-interface`. |
 | “Suggest properties” | Draft candidates from the design, production entry points, state transitions and authority boundaries. |
 | “Write and prove this rule” | Author the exact CVL or CVLR rule and follow the proof procedure below. |
 | “Check my existing specs” | Use the chain’s Prover workflow for the supplied specs and configuration. Report the verdict of each requested rule. |
