@@ -49,7 +49,7 @@ For `invalid_input`, read `message` to identify the mismatched job link, rule or
 
 ## Applying a resolution
 
-Apply changes only when the user requests integration. Review the patch base, models and assumptions first. Coordinate changes to the checkout with any verification work still using that revision.
+Apply changes only when the user requests integration. A workflow that asked for the run as one of its own steps, such as `certora-autoprover`, has that request: it applies the resolution at the point its procedure names. Review the patch base, models and assumptions first. Coordinate changes to the checkout with any verification work still using that revision.
 
 1. Apply the patches that `products.patches` names, inside the directory `run.patch_base.run_dir` names, relative to the project root. `.` means the project root itself. A patch the list does not name is not on disk, so do not run `git apply` on it.
 

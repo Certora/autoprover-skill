@@ -4,7 +4,7 @@ description: Guide an interactive Certora proof for Solidity or Solana. Refine a
 license: GPL-3.0-only
 disable-model-invocation: true
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
   author: certora
 ---
 
@@ -12,10 +12,9 @@ metadata:
 
 ## System-wide proofs
 
-For an end-to-end proof of a protocol or system, load the E2E skill for the target and continue in the same session. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps.
+For an end-to-end proof of a protocol or system, load `certora-autoprover` and continue in the same session. It covers Solidity contracts and Solana programs, and picks its flow from the target. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps.
 
-- Solidity contracts use `certora-autoprover`. If needed, install `certora-autoprover@certora-skills`. Invoke `/certora-autoprover:certora-autoprover` in Claude Code or `$certora-autoprover` in Codex.
-- Solana programs use `certora-autoprover-solana`. If needed, install `certora-autoprover-solana@certora-skills`. Invoke `/certora-autoprover-solana:certora-autoprover-solana` in Claude Code or `$certora-autoprover-solana` in Codex.
+If needed, install `certora-autoprover@certora-skills`. Invoke `/certora-autoprover:certora-autoprover` in Claude Code or `$certora-autoprover` in Codex.
 
 ## Guided requests
 
@@ -27,7 +26,7 @@ For an end-to-end proof of a protocol or system, load the E2E skill for the targ
 | “Check my existing specs” | Use the chain’s Prover workflow for the supplied specs and configuration. Report the verdict of each requested rule. |
 | “Resume this Prover job” | Recover its job ID or report link and continue monitoring the existing job. |
 
-**Automatically monitor every pending Prover job in the task.** Start or resume monitoring for accepted and existing jobs as soon as you have their link or ID, in the foreground. Keep following each job through its verdict or a concrete monitoring blocker. When the key supports it, follow them together with the [jobs list](references/jobs-list.md#follow-the-jobs-of-the-launching-key). Otherwise use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) wait. Keep monitoring the outstanding jobs after each update. Report phase changes and results, including the job link and the checks you ran.
+**Automatically monitor every pending Prover job in the task.** Start or resume monitoring for accepted and existing jobs as soon as you have their link or ID, in the foreground. Keep following each job through its verdict or a concrete monitoring blocker. When the `certora-api-interface` skill is installed, have it follow them together through the jobs of the launching key: give it the saved job IDs or the task's group ID. Otherwise, and for a job that skill reports it cannot follow, use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) wait. A missing `certora-api-interface` is not a blocker. Keep monitoring the outstanding jobs after each update. Report phase changes and results, including the job link and the checks you ran.
 
 ## From an English claim to a proof
 

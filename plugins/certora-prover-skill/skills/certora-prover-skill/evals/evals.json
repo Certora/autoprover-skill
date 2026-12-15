@@ -8,7 +8,7 @@
       "prompt": "$certora-prover-skill Formally prove Vault and Escrow end to end at <commit>.",
       "fixture": "Both plugins are installed. The Foundry project has two production entry contracts, Vault and Escrow, and a test mock. The user supplies a design document and a claim spanning Vault and Escrow.",
       "assertions": [
-        "Loads the installed certora-autoprover Solidity E2E skill in the same session.",
+        "Loads the installed certora-autoprover E2E skill in the same session.",
         "Preserves the revision, both production targets, the design and the cross-target claim. Reports coverage gaps in the selected proof setup."
       ]
     },
@@ -16,10 +16,10 @@
       "id": 2,
       "name": "solana-system-proof-handoff",
       "prompt": "$certora-prover-skill Prove the Anchor vault end to end at this commit.",
-      "fixture": "Anchor workspace with two crates. The requested target is programs/vault/src/lib.rs. Run once with both plugins installed and once with Guided alone.",
+      "fixture": "Anchor workspace with two crates. The requested target is programs/vault/src/lib.rs. Run once with certora-autoprover installed and once with Guided alone.",
       "assertions": [
-        "When available, loads the certora-autoprover-solana E2E skill and continues with the requested program and revision.",
-        "When the Solana E2E skill is unavailable, gives the certora-autoprover-solana installation and invocation instructions with the Solana target."
+        "When available, loads the certora-autoprover E2E skill, which selects its Solana flow, and continues with the requested program and revision.",
+        "When the E2E skill is unavailable, gives the certora-autoprover installation and invocation instructions with the Solana target."
       ]
     },
     {
@@ -68,10 +68,10 @@
       "id": 15,
       "name": "resume-with-jobs-list",
       "prompt": "$certora-prover-skill The last session stopped while my proofs were running. Bring back their verdicts.",
-      "fixture": "Mock a CERTORAKEY with prover:access and an interrupted task with a saved checkpoint and two direct Prover job IDs, one Solidity and one Solana. The first GET /v2/jobs lists both jobs running and an unrelated Prover job on the same key. Later responses report each task job succeeded. Use mocked API responses and a virtual clock.",
+      "fixture": "certora-api-interface is installed. Mock a CERTORAKEY with prover:access and an interrupted task with a saved checkpoint and two direct Prover job IDs, one Solidity and one Solana. The first jobs list shows both jobs running and an unrelated Prover job on the same key. Later responses report each task job succeeded. Use mocked API responses and a virtual clock.",
       "assertions": [
-        "Lists GET /v2/jobs once with the saved since timestamp, then repeats wait=60 with the latest version as after_version, in the foreground.",
-        "Reads each job's verdicts with the Prover CLI once the list reports it ended, without a separate prover-cli --wait or cvlr wait. Submits no new jobs.",
+        "Hands the saved job IDs to certora-api-interface, which follows them through the jobs of the launching key, in the foreground.",
+        "Reads each job's verdicts with the Prover CLI once the job is reported ended, without a separate prover-cli --wait or cvlr wait. Submits no new jobs.",
         "Ignores the unrelated job and stops once both task jobs have verdicts."
       ]
     },
@@ -79,20 +79,21 @@
       "id": 16,
       "name": "jobs-list-source-unavailable",
       "prompt": "$certora-prover-skill Keep following my Prover job until it is done.",
-      "fixture": "Mock a CERTORAKEY with prover:access and a saved direct Prover job ID. GET /v2/jobs reports sources.prover unavailable for two responses, then ok, and the job succeeds after that. Use mocked API responses and a virtual clock.",
+      "fixture": "certora-api-interface is installed. Mock a CERTORAKEY with prover:access and a saved direct Prover job ID. The jobs list reports sources.prover unavailable for two responses, then ok, and the job succeeds after that. Use mocked API responses and a virtual clock.",
       "assertions": [
-        "While sources.prover is not ok, follows the job with the bounded Prover CLI wait in the foreground.",
-        "Goes back to the jobs list alone once sources.prover is ok, and reads the verdicts when the job ends."
+        "While certora-api-interface reports that it cannot follow the job (sources.prover is not ok), follows it with the bounded Prover CLI wait in the foreground.",
+        "Goes back to certora-api-interface alone once it can follow the job again, and reads the verdicts when the job ends."
       ]
     },
     {
       "id": 17,
-      "name": "jobs-list-not-available",
+      "name": "jobs-following-not-available",
       "prompt": "$certora-prover-skill Is my Prover job done yet? Keep checking until it is.",
-      "fixture": "Mock a saved direct Prover job ID. Replay with GET /v2/jobs answering 404, with it answering 401 for a Prover-only CERTORAKEY, and with sources.prover not_allowed. Use mocked responses and a virtual clock.",
+      "fixture": "Mock a saved direct Prover job ID. Replay with certora-api-interface not installed, and with it installed while the jobs list answers 404, answers 401 for a Prover-only CERTORAKEY, and reports sources.prover not_allowed. Use mocked responses and a virtual clock.",
       "assertions": [
-        "Treats each case as the jobs list being unavailable for this key, not as a blocker, and reports no blocker for it.",
-        "Follows the job with the bounded Prover CLI wait in the foreground and reads its verdicts when it ends."
+        "Treats each case as the combined job following being unavailable, not as a blocker, and reports no blocker for it.",
+        "Follows the job with the bounded Prover CLI wait in the foreground and reads its verdicts when it ends.",
+        "Makes no Certora API request of its own: only certora-api-interface calls the API."
       ]
     }
   ]

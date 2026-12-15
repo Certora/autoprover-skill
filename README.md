@@ -1,34 +1,39 @@
 # Certora Skills Marketplace
 
 Agent skills for formal verification and hosted Certora runs.
-Install individual plugins in Claude Code or Codex from the `certora-skills` marketplace.
+Install the plugins in Claude Code or Codex from the `certora-skills` marketplace.
 
 <p>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.12.0-blue?style=flat&amp;label=Solidity%20AutoProver" alt="Solidity AutoProver version 0.12.0"></a>
-  <a href="plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.4-blue?style=flat&amp;label=Solana%20AutoProver" alt="Solana AutoProver version 0.2.4"></a>
-  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.0"></a>
-  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.1-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.1"></a>
+  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.2-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.2"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat&amp;label=AutoProver" alt="AutoProver version 0.13.0"></a>
+  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.1-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.1"></a>
 </p>
+
+> [!IMPORTANT]
+> **Always install `certora-api-interface`, and install it first.** It is the one skill that talks to
+> the Certora Runs API. The other skills do not describe that API themselves: they hand every hosted run
+> (hosted property generation, the Timeout Resolver, following jobs) to `certora-api-interface` by
+> name. Install it with every setup, whichever other plugin you came for.
 
 ## Plugins
 
 | Plugin | Use it for | What you get |
 | --- | --- | --- |
-| [`certora-autoprover`][solidity] | End-to-end verification of a Solidity contract in a Foundry or Hardhat project. | Security properties, CVL rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
-| [`certora-autoprover-solana`][solana] | End-to-end verification of a Solana program in an Anchor, Pinocchio, jiminy, or `solana-program` crate. | Security properties, CVLR rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
+| [`certora-api-interface`][api] | **Install it with every setup, and first.** Estimating, launching, and following Certora SaaS runs, for you and for the other skills. | Cost estimates, run status, and access to reports, artifacts, and generated files. Launches require approval of the quoted price. |
+| [`certora-autoprover`][autoprover-skill] | End-to-end verification of a Solidity contract (Foundry or Hardhat) or a Solana program (Anchor, Pinocchio, jiminy, or `solana-program`). It picks the Solidity or the Solana flow from your request and your project, so you do not say which. | Security properties, CVL or CVLR rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
 | [`certora-prover-skill`][guided] | Working through a specific property in Solidity or Solana with the agent. | A reviewed CVL or CVLR rule and its Prover verdict. |
-| [`certora-api-interface`][api] | Estimating, launching, and following Certora SaaS runs. | Cost estimates, run status, and access to reports, artifacts, and generated files. Launches require approval of the quoted price. |
 
 ## Installation
 
-Add the marketplace once. These commands install the Solidity AutoProver plugin as an example. To install another plugin,
-use its ID from the table with the same `@certora-skills` suffix.
+Add the marketplace once. Install `certora-api-interface` first, then the plugins you need.
 
 ### Claude Code
 
 ```sh
 claude plugin marketplace add Certora/autoprover-skill
+claude plugin install certora-api-interface@certora-skills   # always, and first
 claude plugin install certora-autoprover@certora-skills
+claude plugin install certora-prover-skill@certora-skills
 ```
 
 Open `/plugin` in Claude Code to browse the catalog.
@@ -37,7 +42,9 @@ Open `/plugin` in Claude Code to browse the catalog.
 
 ```sh
 codex plugin marketplace add Certora/autoprover-skill
+codex plugin add certora-api-interface@certora-skills   # always, and first
 codex plugin add certora-autoprover@certora-skills
+codex plugin add certora-prover-skill@certora-skills
 ```
 
 Run `codex plugin list --marketplace certora-skills` to browse the catalog.
@@ -49,8 +56,8 @@ to that checkout as the source in the `marketplace add` command.
 
 | Workflow | Setup |
 | --- | --- |
-| Solidity and Solana AutoProver, and guided proofs | Install `uv`, set `CERTORAKEY` with Prover access, and check the prerequisites for your chain. [Solidity and Solana setup][prover-setup] |
 | Certora API Interface | Set `CERTORA_API_KEY` or use an organization `CERTORAKEY` with the Runs API scopes for the operation. [Runs API setup][api-setup] |
+| AutoProver and guided proofs | Install `uv`, set `CERTORAKEY` with Prover access, and check the prerequisites for your chain. [Solidity and Solana setup][prover-setup] |
 
 [Installation guide](INSTALL.md) covers other agents, toolchain setup, and updates.
 
@@ -59,12 +66,13 @@ to that checkout as the source in the `marketplace add` command.
 Open the project in your agent and invoke the skill. Use `/<plugin>:<plugin>` in Claude Code
 or `$<plugin>` in Codex, with the plugin ID from the catalog.
 
-- **Solidity AutoProver.** “Verify `src/Vault.sol:Vault` end to end using `docs/design.md`.”
-- **Solana AutoProver.** “Verify the Solana program in `programs/vault` end to end.”
+- **AutoProver, Solidity.** “Verify `src/Vault.sol:Vault` end to end using `docs/design.md`.”
+- **AutoProver, Solana.** “Verify the program in `programs/vault` end to end.”
+- **AutoProver, either.** “Formally verify this codebase.” The skill says which target it picked, and asks when the project holds both.
 - **Certora Prover.** “Use `certora-prover-skill` to help me write and prove a rule that only the owner can withdraw from `src/Vault.sol:Vault`.”
 - **Certora API Interface.** “Check the status of this hosted run and fetch its report when it finishes.”
 
-The Solidity and Solana AutoProver plugins send the code needed for each Prover job to the Certora cloud. The report in
+The AutoProver plugin sends the code needed for each Prover job to the Certora cloud. The report in
 `certora/report/` records the checked properties, their assumptions and bounds, and any coverage gaps.
 Reuse the generated specs and configurations with [Certora's GitHub Action][prover-action].
 
@@ -74,17 +82,16 @@ Reuse the generated specs and configurations with [Certora's GitHub Action][prov
 
 Copyright (C) 2026 Certora Ltd.
 
-The end-to-end verification skills are derivative works of [AutoProver][autoprover], licensed GPL-3.0-only
+The end-to-end verification skill is a derivative work of [AutoProver][autoprover], licensed GPL-3.0-only
 by Certora Ltd. Its methodology derives from AutoProver's prompt templates and knowledge base.
 The sanity rule in the [Solidity setup reference][autosetup] is reproduced from AutoProver, which
 also provides the `certora-autosetup` command. See the [license](LICENSE) for warranty terms.
 
-[solidity]: plugins/certora-autoprover/skills/certora-autoprover/SKILL.md
-[solana]: plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md
+[autoprover-skill]: plugins/certora-autoprover/skills/certora-autoprover/SKILL.md
 [guided]: plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md
 [api]: plugins/certora-api-interface/skills/certora-api-interface/SKILL.md
 [prover-setup]: INSTALL.md#prerequisites
-[api-setup]: INSTALL.md#guided-proofs-and-hosted-runs
+[api-setup]: INSTALL.md#keys
 [prover-action]: https://github.com/Certora/certora-run-action
 [autoprover]: https://github.com/Certora/AutoProver
-[autosetup]: plugins/certora-autoprover/skills/certora-autoprover/references/autosetup.md
+[autosetup]: plugins/certora-autoprover/skills/certora-autoprover/references/solidity/autosetup.md

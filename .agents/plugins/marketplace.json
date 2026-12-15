@@ -5,9 +5,23 @@
   },
   "plugins": [
     {
+      "name": "certora-api-interface",
+      "version": "0.1.2",
+      "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs (AI Auditor, AutoProver, AutoFuzzer, hosted PropGen, Timeout Resolver), retrieve reports and artifacts, or commit generated files to a pull request.",
+      "source": {
+        "source": "local",
+        "path": "./plugins/certora-api-interface"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
       "name": "certora-autoprover",
-      "version": "0.12.0",
-      "description": "End-to-end formal verification of a Solidity contract with the Certora Prover. Given a project (Foundry/Hardhat) and a main contract, this skill analyzes the system's components, runs certora-autosetup to build a working prover configuration and summaries, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them in CVL, and iterates certoraRun until every rule is verified, excused as a suspected bug, or skipped with justification \u2014 ending with a verification report.",
+      "version": "0.13.0",
+      "description": "End-to-end formal verification of a Solidity contract or a Solana program with the Certora Prover. The skill detects the target from the request and the project (a Foundry or Hardhat project, or an Anchor, Pinocchio, jiminy or solana-program crate), analyzes the system's components, sets up the prover, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVL or CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification \u2014 ending with a verification report.",
       "source": {
         "source": "local",
         "path": "./plugins/certora-autoprover"
@@ -19,40 +33,12 @@
       "category": "Developer Tools"
     },
     {
-      "name": "certora-autoprover-solana",
-      "version": "0.2.4",
-      "description": "End-to-end formal verification of a Solana program with the Certora Solana Prover. Given an Anchor, Pinocchio, jiminy or solana-program crate, this skill analyzes the program's instructions and accounts, scaffolds a CVLR harness into the crate behind a cargo feature, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification \u2014 ending with a verification report.",
-      "source": {
-        "source": "local",
-        "path": "./plugins/certora-autoprover-solana"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools"
-    },
-    {
       "name": "certora-prover-skill",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
       "source": {
         "source": "local",
         "path": "./plugins/certora-prover-skill"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools"
-    },
-    {
-      "name": "certora-api-interface",
-      "version": "0.1.1",
-      "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs (AI Auditor, AutoProver, AutoFuzzer, hosted PropGen, Timeout Resolver), retrieve reports and artifacts, or commit generated files to a pull request.",
-      "source": {
-        "source": "local",
-        "path": "./plugins/certora-api-interface"
       },
       "policy": {
         "installation": "AVAILABLE",

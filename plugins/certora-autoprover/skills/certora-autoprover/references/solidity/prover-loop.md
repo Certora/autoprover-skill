@@ -31,7 +31,7 @@ Never hand-roll a conf — start from the autosetup base (`certora/confs/<Main>.
 
 Each job can take up to 30 minutes (`"global_timeout": 1800` caps it), longer than a single foreground command should hold your session. Aim for far less: see *Keep each run under about 30 minutes* below.
 
-With `wait_for_results: none`, certoraRun compiles the part locally, uploads it, prints the job link and exits; the job runs in the cloud. Submit the parts one after another, never all at once: each certoraRun runs a local Java compile, and dozens of them at the same time exhaust the machine's memory. The commands below take every `certora/confs/<slug>-p*.conf` as a part of this run, so write each run's confs fresh: delete the component's old part confs first (`rm -f certora/confs/<slug>-p*.conf`), or a part left from an earlier, larger split is submitted again. A rule-filtered run is a single part, `<slug>-p1.conf`. Every run is submitted this way, a re-run after a fix included. First check that the parts fit the run's prover budget (SKILL.md, *Prover budget*): `"$(uv tool dir)"/ai-composer/bin/prover-cli --budget --budget-file certora/logs/budget.json --more-jobs <K>`, with `<K>` the number of parts, exits with code 3 when they do not. If they do not fit, do not submit. Then start the submission detached, with each part's output in its own log, never as certoraRun calls in the foreground:
+With `wait_for_results: none`, certoraRun compiles the part locally, uploads it, prints the job link and exits; the job runs in the cloud. Submit the parts one after another, never all at once: each certoraRun runs a local Java compile, and dozens of them at the same time exhaust the machine's memory. The commands below take every `certora/confs/<slug>-p*.conf` as a part of this run, so write each run's confs fresh: delete the component's old part confs first (`rm -f certora/confs/<slug>-p*.conf`), or a part left from an earlier, larger split is submitted again. A rule-filtered run is a single part, `<slug>-p1.conf`. Every run is submitted this way, a re-run after a fix included. First check that the parts fit the run's prover budget (`flow.md`, *Prover budget*): `"$(uv tool dir)"/ai-composer/bin/prover-cli --budget --budget-file certora/logs/budget.json --more-jobs <K>`, with `<K>` the number of parts, exits with code 3 when they do not. If they do not fit, do not submit. Then start the submission detached, with each part's output in its own log, never as certoraRun calls in the foreground:
 
 ```bash
 cd <project_root>
@@ -39,13 +39,13 @@ nohup sh -c 'for c in certora/confs/<slug>-p*.conf; do certoraRun "$c" --group_i
 echo $! > certora/logs/<slug>_run<N>.pid
 ```
 
-Give every submission a new `<N>`, so no log is overwritten. `<group_id>` is the run's group id from `certora/logs/budget.json`; the budget is counted over that group (SKILL.md, *Prover budget*).
+Give every submission a new `<N>`, so no log is overwritten. `<group_id>` is the run's group id from `certora/logs/budget.json`; the budget is counted over that group (`flow.md`, *Prover budget*).
 
 ### Waiting for a run
 
 Wait in the foreground, in two steps, each a bounded call repeated until it ends.
 
-1. **Until every part is submitted.** Wait for the submission (`<name>` is `<slug>_run<N>`) with the bounded loop in SKILL.md (*Inputs, artifacts, resume*), until it prints `ENDED`. Then read each part's job link from its log:
+1. **Until every part is submitted.** Wait for the submission (`<name>` is `<slug>_run<N>`) with the bounded loop in `flow.md` (*Inputs, artifacts, resume*), until it prints `ENDED`. Then read each part's job link from its log:
 
    ```bash
    cd <project_root>
@@ -71,8 +71,8 @@ After every call that prints `RUNNING`, write a one-line progress note (elapsed 
 Do not wait any other way:
 
 - Do not start a background monitor, a watcher script, a scheduled check or a timer, and do not end your turn and expect a notice to wake you when the job ends. In real runs these wake-ups did not come, monitors expired, and the agent sat idle for hours after its job had finished.
-- **A sub-agent never ends its turn while it owns a running job.** A job here is a certoraRun job or a Timeout Resolver run. The sub-agent repeats the wait call until every part's job has ended, or until the resolver run reaches `succeeded`, `failed` or `cancelled` (`runs-api.md`, *Waiting*). It reads the result, and only then continues or hands over. A sub-agent that must stop early, for example at a usage limit, says in its last message which job it owns and the job's link or resolver run id.
-- The orchestrator does not take a quiet sub-agent as proof that its job is still running. Before it reports a sub-agent as idle or waiting, it checks the state of that sub-agent's job on the server: *Checking a job on the server* below for a certoraRun job, `GET <base>/v2/runs/<run_id>` for a resolver run. If the job has ended, it resumes the sub-agent and tells it which job ended.
+- **A sub-agent never ends its turn while it owns a running job.** A job here is a certoraRun job: a sub-agent launches no hosted run. The sub-agent repeats the wait call until every part's job has ended. It reads the result, and only then continues or hands over. A sub-agent that must stop early, for example at a usage limit, says in its last message which job it owns and the job's link.
+- The orchestrator does not take a quiet sub-agent as proof that its job is still running. Before it reports a sub-agent as idle or waiting, it checks the state of that sub-agent's job on the server, as *Checking a job on the server* below says. If the job has ended, it resumes the sub-agent and tells it which job ended.
 
 certoraRun's own output holds the compile messages and the job link, not the verdicts. Take the verdicts from the results (method 2 below).
 
@@ -104,7 +104,7 @@ Each full run should finish in about 30 minutes. A rule that runs for an hour co
 1. **Summarize expensive internals the property does not depend on.** Find what the slow rule spends its time in: heavy math, loops, hashing, deep internal calls. If the property does not depend on how that code computes its result, replace it with a sound summary: a ghost or an uninterpreted function with the facts the rule needs, or `DELETE` for a method the rule never calls. Record each summary and its soundness argument in the commentary. Never summarize the code the property is about.
 2. **Split rules.** Give each case its own rule, or narrow a parametric rule into several rules, each over a group of methods. While you iterate, run only the slow rules with a `rule` filter.
 3. **Move slow rules into the spec's shared slow part**, so they no longer hold back the verdicts of the others. All slow rules of a spec go into that one part; the 5-part limit still holds.
-4. **A timeout that remains** goes to the Timeout Resolver (`timeout-resolver.md`), once the steps above are exhausted.
+4. **A timeout that remains** becomes a request for the hosted Timeout Resolver (`timeout-resolver.md`), once the steps above are exhausted. The generator hands the request back; the orchestrator decides on it at the barrier.
 5. **Only then raise `global_timeout`** for that rule, in the slow part, never above 7200, with the reason in the commentary.
 
 The completion gate still needs one full run: every part, from the same spec.
@@ -155,7 +155,7 @@ Reconstruct the concrete failing scenario from the trace — what state the prov
 | **Parametric rule persistently fails on a method that genuinely shouldn't be covered** | `filtered { f -> ... }` — only at ~95% certainty that exclusion is correct. |
 | **The property itself is wrong** | Skip it with justification (judge must accept); remove its rules. |
 | **SANITY_FAILED** | The assert is unreachable: your `require`s contradict the code's own assumptions, or a non-`@withrevert` call always reverts under your preconditions. Hunt the contradiction; don't paper over it. |
-| **TIMEOUT** | Reduce scope as in *Keep each run under about 30 minutes*: summarize expensive internals the property does not depend on (`DELETE` for timeout-causing irrelevant methods), split the rule, check the user-guide timeout page. If that does not resolve it, hand the run and the rule to the hosted Timeout Resolver (`timeout-resolver.md`), which finds the lemmas the proof rests on, encodes them as inert hooks with Lean certificates, and returns patches. |
+| **TIMEOUT** | Reduce scope as in *Keep each run under about 30 minutes*: summarize expensive internals the property does not depend on (`DELETE` for timeout-causing irrelevant methods), split the rule, check the user-guide timeout page. If that does not resolve it, hand back a request for the hosted Timeout Resolver with the run and the rule (`timeout-resolver.md`). The resolver, which the orchestrator asks for through `certora-api-interface`, finds the lemmas the proof rests on, encodes them as inert hooks with Lean certificates, and returns patches. |
 | **ERROR** | Read the rule's error message in the report; often conf/scene problems (missing file, bad link). |
 
 Anything else: consult the docs and make *principled* changes — never brute-force random edits hoping the prover accepts.
@@ -182,7 +182,7 @@ A model is sound for rules of both kinds only when it is exact; otherwise write 
 
 ## The generator's inner loop
 
-This is the write↔prove loop the generator role runs on its own component (judging is a separate step that happens after generation — see SKILL.md Phase 6; the generator never judges its own spec in the same pass, and in sequential mode judging is a deliberate fresh-context re-read of the files on disk):
+This is the write↔prove loop the generator role runs on its own component (judging is a separate step that happens after generation — see `flow.md` Phase 6; the generator never judges its own spec in the same pass, and in sequential mode judging is a deliberate fresh-context re-read of the files on disk):
 
 1. Edit spec → typecheck-only run → full (or rule-filtered) run.
 2. Analyze every non-verified rule per the table; apply the fix; re-run. Iterate prover-only through tight counterexample-fix cycles.
