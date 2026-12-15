@@ -27,7 +27,7 @@ dependencies, build settings, and the blockers no recipe covers yet.
 ## Patching a dependency
 
 Several recipes below change a dependency's source, by the same mechanics as a dependency move
-(`references/dependency-moves.md`). Unlike a move that clears a refusal of `setup`, these patches are
+(`dependency-moves.md`). Unlike a move that clears a refusal of `setup`, these patches are
 made during Phase 6 without asking the user: the run does not stop for approval. Make one at a
 barrier, since the workspace `Cargo.toml` is shared by every component, and record it in
 `certora/analysis/dependency_moves.json` with the function changed and why the change keeps the

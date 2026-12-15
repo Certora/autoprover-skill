@@ -2,7 +2,7 @@
 
 Naming a failure mode is not the same as asking a question. "Consider front-running" produces nothing. "An actor sees this call before it lands. What is that worth to them?" That question produces a property, or a reason there is none.
 
-Work this list for every component in Phase 4, before you draft. For each class, record the property it produced, or one line on why the component does not expose that surface. A class nobody mentions reads as a class nobody considered. That is how half a system ends up with no properties and the other half with twenty.
+Work this list for every component in Phase 4, before you draft: the classes both targets share, then the section for your target. For each class, record the property it produced, or one line on why the component does not expose that surface. A class nobody mentions reads as a class nobody considered. That is how half a system ends up with no properties and the other half with twenty.
 
 ## Before any property: name who is harmed
 
@@ -22,21 +22,55 @@ The tell is simple. You wrote the property by reading one function body. A prope
 
 **The empty state and the first participant.** The component holds nothing, or one unit. What happens then? Can someone move its holdings directly and bypass the accounting meant to track them? This applies wherever a price or share is a ratio of two quantities, and either quantity changes from outside.
 
-**What must not be blocked, and who can block it.** Which operations must succeed, for whom, and who is in a position to stop them? A system satisfies every property of the form "if the call succeeds, the effects are correct" and is still unusable. This applies to a loop over participants. It applies to control handed to an address a participant chose. It applies to an operation gated behind a threshold or a queue position, and to a dependency on an external system that fails. Formalize it with a reverting call and an assertion that it did not revert. Model the untrusted callee as free to revert. There are two traps. A reachability or `satisfy` rule shows that one execution succeeds, which is a weaker claim. A minimum meant as a guard rail leaves a small position with no way out.
-
 **Who the attacker is allowed to be.** For each privileged action, who performs it, and does your rule's adversary respect that? The ordinary half is that an unprivileged caller cannot reach a privileged effect. The other half is a discipline on every adversarial rule. Constrain the adversary so that it does not hold the privileges the source grants to trusted parties. A counterexample where a trusted administrator attacks the system it administers is not a finding. It crowds out the real ones. Privilege transitions belong here, including a handover that leaves a required role with no holder.
-
-**Whether two inputs can share a key.** A key, an id or an address comes from part of a hash. Can two different inputs get the same key, and who gains if they do? This applies wherever the code casts, masks or shifts a hash before it uses the result as a key. `hash-collisions.md` gives the cost of each width and says when that cost is in reach.
-
-**How stale a value from elsewhere is allowed to be.** The component reads values from an oracle, another contract, another chain, or a cache. The component acts on such a value. How old is it allowed to be at that moment? What does its age cost? This applies to any read whose source updates independently of the call that reads it.
-
-**What a re-entering actor can do.** The component hands control to an address someone else controls. At that moment, which of its own invariants are temporarily false? Ask about state, not about code shape. "The transfer happens before the write" observes the implementation. The property is different: the invariant holds at the moment control leaves, or no re-entrant path exploits the gap.
 
 **Fees, splits and intermediaries.** Does the sum of what every party receives equal what was paid? Can a share be taken twice, skipped through another path, or applied to a quantity it was not meant for?
 
 **Lifecycle.** Which states can the component be in? Which transitions exist? Which operations stay available in each state? The interesting properties connect the halves: an operation that survives a pause, a transition that strands no value, a state nothing leaves.
 
+## Classes for a Solidity contract
+
+**What must not be blocked, and who can block it.** Which operations must succeed, for whom, and who is in a position to stop them? A system satisfies every property of the form "if the call succeeds, the effects are correct" and is still unusable. This applies to a loop over participants. It applies to control handed to an address a participant chose. It applies to an operation gated behind a threshold or a queue position, and to a dependency on an external system that fails. Formalize it with a reverting call and an assertion that it did not revert. Model the untrusted callee as free to revert. There are two traps. A reachability or `satisfy` rule shows that one execution succeeds, which is a weaker claim. A minimum meant as a guard rail leaves a small position with no way out.
+
+**Whether two inputs can share a key.** A key, an id or an address comes from part of a hash. Can two different inputs get the same key, and who gains if they do? This applies wherever the code casts, masks or shifts a hash before it uses the result as a key. `references/solidity/hash-collisions.md` gives the cost of each width and says when that cost is in reach.
+
+**How stale a value from elsewhere is allowed to be.** The component reads values from an oracle, another contract, another chain, or a cache. The component acts on such a value. How old is it allowed to be at that moment? What does its age cost? This applies to any read whose source updates independently of the call that reads it.
+
+**What a re-entering actor can do.** The component hands control to an address someone else controls. At that moment, which of its own invariants are temporarily false? Ask about state, not about code shape. "The transfer happens before the write" observes the implementation. The property is different: the invariant holds at the moment control leaves, or no re-entrant path exploits the gap.
+
 **Two roles, one address.** Two parties in a flow are the same address. What happens then, and at the extremes of an amount? When the collapse breaks an accounting step, this is one property. Otherwise it is nothing.
+
+## Classes for a Solana program
+
+`reference/` below is the directory `certora-cvlr setup` writes (`references/solana/flow.md`, Phase 3).
+
+**What going first is worth, on Solana.** `reference/properties.md` excludes front-running as an off-chain event: no rule can say who lands first, since the leader and bundles decide that. The profit is on-chain, and a rule can state it: run the first actor's handler, then the victim's, and assert that the victim gets what it would have got alone, or that the first actor ends with no more than it started with.
+
+**What must not be blocked, and who can block it.** Which operations must succeed, for whom, and who is in a position to stop them? A system satisfies every property of the form "if the call succeeds, the effects are correct" and is still unusable. This applies to a loop over participants. It applies to a CPI into a program a participant chose. It applies to an operation gated behind a threshold or a queue position, and to a dependency on an external program that fails. Formalize it as a handler call that must return `Ok` under the stated conditions. Model the untrusted callee as free to fail. There are two traps. A reachability or `cvlr_satisfy!` rule shows that one execution succeeds, which is a weaker claim. A minimum meant as a guard rail leaves a small position with no way out.
+
+**How stale a value from elsewhere is allowed to be.** The component reads values from an oracle, another program's account, a sysvar, or a cache. The component acts on such a value. How old is it allowed to be at that moment? What does its age cost? This applies to any read whose source updates independently of the call that reads it.
+
+**What a callee can do with the accounts it is given.** The component makes a CPI into a program someone else controls, passing accounts it then reads again. At that moment, which of its own invariants are temporarily false, and which of the passed accounts can the callee change? Ask about state, not about code shape. Solana forbids reentry into the caller, but not a callee writing an account the caller passed as writable, nor the caller trusting data it read before the call.
+
+**Two roles, one account.** Two accounts in an instruction are the same account, or two parties are the same signer. What happens then, and at the extremes of an amount? When the collapse breaks an accounting step, this is one property. Otherwise it is nothing.
+
+An instruction's accounts are inputs the caller chooses. Most Solana exploits are an account the program trusted without checking it, so ask each of these of every handler that reads or writes an account.
+
+**Who signed.** Which accounts must have signed for this instruction to do what it does? A property states that the handler fails when that signer is missing, or is not the key the state names (an owner, an authority, an admin). Check the key against the state, not only the `is_signer` flag.
+
+**Who owns the account.** Every account the handler deserializes and trusts must be owned by the program that defines its type: this program for its own state, the token program for a token account. A property states that an account owned by another program is rejected. In Anchor, `Account<T>` checks this and `AccountInfo` / `UncheckedAccount` do not.
+
+**Which account it is.** An account of the right type and owner can still be the wrong one: another user's position, another pool's vault, a mint the pool does not use. A property ties each account to the state that names it (`has_one`, a stored key, a PDA derived from it), and states that a substitute is rejected.
+
+**Where a PDA comes from.** A PDA's seeds decide who can make one and which state it belongs to. A property states that the handler accepts only the address its seeds and canonical bump derive, and that two different states cannot derive the same address.
+
+**Which program a CPI calls.** A CPI into a program id taken from an account is a call into whatever program the caller passed. A property states that the handler invokes only the program it means to (the token program, the system program, a known oracle).
+
+**Closing and resizing an account.** Closing must move every lamport out, and leave nothing a later instruction can mistake for a live account in the same transaction. Resizing must keep the account rent-exempt and initialize what it adds. A property states each of those, and that a closed account cannot be used again.
+
+**Arithmetic a release build does not check.** A Solana release build may wrap an integer operation that overflows instead of failing. Check `overflow-checks` under `[profile.release]` in the workspace `Cargo.toml` first: Anchor's workspace template sets it to `true`, and then an overflow fails the transaction. Where the program uses unchecked arithmetic, a property states that the result is in range, or that the handler rejects inputs that would leave it. Saying that a handler "cannot panic" is not a property: a panic only fails the transaction.
+
+**The accounts the instruction does not declare.** `remaining_accounts`, and accounts a handler indexes by position, carry no constraint unless the code checks them. A property states what the handler must check before trusting one.
 
 ## Where this sits among the three sorts
 

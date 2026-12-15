@@ -27,7 +27,7 @@ cvlr prove . --component "$module"
 
 ### Follow the Prover jobs
 
-Save the returned report link and job ID, and start monitoring automatically in the foreground. When the [jobs list](jobs-list.md#follow-the-jobs-of-the-launching-key) follows the job with the key that launched it, wait there and do not also run `cvlr wait` or `prover-cli --wait`. Once it reports the job ended, use `cvlr` or `prover-cli --verdicts` only to read the result. For a job the jobs list cannot follow, use the bounded wait below. Use the original Prover report link for the CVLR commands. Resume with the same link for an existing job or an interrupted wait.
+Save the returned report link and job ID, and start monitoring automatically in the foreground. When the `certora-api-interface` skill follows the job with the key that launched it, wait there and do not also run `cvlr wait` or `prover-cli --wait`. Once it reports the job ended, use `cvlr` or `prover-cli --verdicts` only to read the result. For a job that skill cannot follow, or when it is not installed, use the bounded wait below. Use the original Prover report link for the CVLR commands. Resume with the same link for an existing job or an interrupted wait.
 
 ```bash
 cvlr wait "$report_url" --for 20
