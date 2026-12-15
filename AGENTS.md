@@ -84,7 +84,8 @@ Most of its evals submit real cloud prover jobs and cost money; its notes say wh
 ## Environment
 
 Each flow opens by checking the machine and stops with a specific message if something is
-missing. When a tool is missing, it says what it will install and asks before it installs it.
+missing. A missing `CERTORAKEY` is the exception: the flow says how to create one at
+`app.certora.com` and goes on until the first prover job needs it. When a tool is missing, it says what it will install and asks before it installs it.
 Both need `uv` and `CERTORAKEY`. The Solidity flow also needs `certoraRun`,
 `certora-autosetup`, Java 19 or newer, and a compiler manager. The Solana flow also needs
 rustup, a C compiler, and the Rust and Solana toolchain `certora-cvlr toolchain` lists.

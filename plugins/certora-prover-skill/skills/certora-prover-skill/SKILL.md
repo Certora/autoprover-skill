@@ -14,7 +14,7 @@ metadata:
 
 For an end-to-end proof of a protocol or system, load `certora-autoprover` and continue in the same session. It covers Solidity contracts and Solana programs, and picks its flow from the target. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps.
 
-If needed, install `certora-autoprover@certora-skills`. Invoke `/certora-autoprover:certora-autoprover` in Claude Code or `$certora-autoprover` in Codex.
+If needed, install `certora-autoprover@certora-skills`, and invoke it the way your agent invokes a skill.
 
 ## Guided requests
 
@@ -27,6 +27,8 @@ If needed, install `certora-autoprover@certora-skills`. Invoke `/certora-autopro
 | “Resume this Prover job” | Recover its job ID or report link and continue monitoring the existing job. |
 
 **Automatically monitor every pending Prover job in the task.** Start or resume monitoring for accepted and existing jobs as soon as you have their link or ID, in the foreground. Keep following each job through its verdict or a concrete monitoring blocker. When the `certora-api-interface` skill is installed, have it follow them together through the jobs of the launching key: give it the saved job IDs or the task's group ID. Otherwise, and for a job that skill reports it cannot follow, use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) wait. A missing `certora-api-interface` is not a blocker. Keep monitoring the outstanding jobs after each update. Report phase changes and results, including the job link and the checks you ran.
+
+**A missing `CERTORAKEY` does not stop the work.** Define the claim and write the rule first: only a submission to the prover needs the key. Tell the user once how to get one: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API Access page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment your agent runs in. Never ask for the key in the conversation. A key of 32 or 40 hexadecimal characters is a key of the earlier Certora Prover account: it runs the prover, so use it, and recommend once that the user switch to a key from https://app.certora.com.
 
 ## From an English claim to a proof
 

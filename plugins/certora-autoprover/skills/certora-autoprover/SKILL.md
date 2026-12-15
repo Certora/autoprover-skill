@@ -89,7 +89,19 @@ Fail fast with a specific message rather than improvising around a broken enviro
 
 - `uv` must already be on PATH. If it is not, stop and point the user at https://docs.astral.sh/uv/getting-started/installation/. Never download and run an installer yourself.
 - The main tools of a target are built from the AutoProver commit this skill pins for it; your flow names the others and their versions. Before the first build or install, tell the user what will be built or installed and from which commit, and ask for their go-ahead. Install only after they agree. If they decline or the install fails, stop and give them the commands. Do not substitute or hand-roll a setup.
-- `CERTORAKEY` is set, for the cloud prover. No model API key is needed.
+- `CERTORAKEY`, for the cloud prover. Check it without printing it:
+
+  ```bash
+  if [ -z "${CERTORAKEY:-}" ]; then echo missing
+  elif printf %s "$CERTORAKEY" | grep -qxE '[0-9a-fA-F]{32}|[0-9a-fA-F]{40}'; then echo legacy
+  else echo set; fi
+  ```
+
+  - **`set`**: go on, and say nothing about the key.
+  - **`missing`**: do not stop. Tell the user once how to get one: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API Access page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment your agent runs in. Never ask for the key in the conversation, and never write it to a file. Then go on: the phases before the first prover job need no key. Before the first command that submits a job, run the check again. If the key is still missing, stop there and say that the run resumes from its artifacts once the key is set, after a restart of the agent if the session cannot see the new variable.
+  - **`legacy`**: this is a key of the earlier Certora Prover account. It runs the prover, so go on. Tell the user once that a key created at https://app.certora.com also runs the prover, shows their jobs in the dashboard, and is the key the hosted runs need, and recommend that they switch to one.
+
+  No model API key is needed.
 - The prover budget of this run (`references/generate-judge-loop.md`, *Prover budget*). If `certora/logs/budget.json` does not exist, write it: `{"jobs": 500, "minutes": 5000, "group_id": "<a new UUID>"}` (`python3 -c 'import uuid; print(uuid.uuid4())'`), with the numbers the user gave if any. Every cloud prover job of the run carries that group id. On resume, keep the file as it is. Tell the user the budget.
 
 ### Design document (Phase 1)
