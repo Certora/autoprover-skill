@@ -26,7 +26,7 @@ Paths are relative to the production v2 base. Consult the [production OpenAPI sc
 
 | Formal verification | Launch (POST) | Estimate (POST) | Inputs and modes |
 | --- | --- | --- | --- |
-| Solidity | `/auto-prover-runs` | `/auto-prover-runs/estimate` | `contract: {path, name}`. Set `run_mode` explicitly to `evaluate` for committed specs and confs or [`property_generation`](#property-generation) for candidate properties. |
+| Solidity | `/auto-prover-runs` | `/auto-prover-runs/estimate` | `contract: {path, name}`, or `contracts` to [verify several together](#several-contracts-together). Set `run_mode` explicitly to `evaluate` for committed specs and confs or [`property_generation`](#property-generation) for candidate properties. |
 | Timeout Resolver | `/timeout-resolver-runs` | `/timeout-resolver-runs/estimate` when deployed | `run_url`, `rule`, `property: {title, description, sort}`. Optional `contract` and `method` select one instance. |
 
 Environments that enable hosted Solana or Soroban AutoProver also expose `/auto-prover-solana-runs` and `/auto-prover-soroban-runs` (with `/estimate` routes). Still route new end-to-end Solana system proofs to `certora-autoprover-solana` when available; hosted `property_generation` is Solidity-only (`/auto-prover-runs`).
@@ -35,11 +35,19 @@ Treat `prioritized` and `comprehensive` as legacy modes. Use the existing run en
 
 ### Property generation
 
-Hosted PropGen accepts one named Solidity contract at a GitHub commit accessible to Certora. Resolve the target from the checkout or ask if it is unclear. If the target or revision is outside the hosted scope, explain which input is unsupported. For a request to draft properties from local code, use `certora-prover-skill`.
+Hosted PropGen accepts one named Solidity contract, or [several verified together](#several-contracts-together), at a GitHub commit accessible to Certora. Resolve the target from the checkout or ask if it is unclear. If the target or revision is outside the hosted scope, explain which input is unsupported. For a request to draft properties from local code, use `certora-prover-skill`.
 
 For a hosted PropGen run, use the [Solidity request body](#estimate-and-launch) with `run_mode: "property_generation"`. Send that body to `POST /auto-prover-runs/estimate` and follow [price approval](#price-approval) before launching. The choice of API is separate from confirmation of the displayed price.
 
-[Follow the run](#follow-each-hosted-run) and read `result.data.property_set` from `GET /runs/{run_id}/result`. The hosted mode returns candidate properties by component and ends after inference. Present the returned candidates by component. Use the requested proof workflow for later rule authoring and verification. If the hosted run cannot start, ends in failure or cancellation, or has no result, tell the user why. Draft local candidates only when the user requests or accepts that fallback.
+[Follow the run](#follow-each-hosted-run) and read `result.data.property_set` from `GET /runs/{run_id}/result`. The hosted mode returns candidate properties by component and ends after inference. `property_set.mains` lists the run's main contracts, and each component's `owner` names the main it belongs to, or `cross` for a component about several of them. Read `mains`, not the deprecated `contract_name`. Present the returned candidates by component. Use the requested proof workflow for later rule authoring and verification. If the hosted run cannot start, ends in failure or cancellation, or has no result, tell the user why. Draft local candidates only when the user requests or accepts that fallback.
+
+### Several contracts together
+
+*(feature `verify_together`)* One AutoProver run in `property_generation` or `evaluate` can take 2 to 10 main contracts and verify them together, so its properties can cover how they interact, such as a vault and the token it holds. Use it when the user asks for contracts of one system together. Send `contracts: [{path, name}, …]` in place of `contract`, never both. Two contracts may share a file, but each `(path, name)` appears once. Every contract must exist and declare its name at the commit, or the estimate returns `422 contract_not_found`. Other run modes and AutoFuzzer refuse `contracts` with `422 validation_error`.
+
+It is one run: one estimate over the files of all the contracts, one quote, one hold and one result. Show it as one priced run that names every contract, not as one price per contract. When reading the result, check that it covers every contract you sent.
+
+Without the feature, or when the estimate or launch answers `422 verify_together_unavailable` (nothing is reserved), the service cannot verify them together in that environment. Tell the user. Offer one run per contract instead, and say that those properties will not cover how the contracts interact. Estimate each run, show the itemized total, and launch only after fresh approval.
 
 ### Timeout Resolver
 
@@ -94,7 +102,7 @@ Never write API keys, `ephemeral_token` or `source_token` into any file. Retriev
 
 ### Price approval
 
-1. **Price the exact request.** For every engine with an estimate route, POST the intended launch body with `Content-Type: application/json` to `/estimate` under that engine. Estimates are free. Show the engine, target, revision, mode, estimated USD cost and minimum required balance. Explain any variable charge, including runtime billed on top of a Solidity balance hold. For multiple targets, itemize each run and show the total estimate. *(feature `quotes`)* The response also carries a `quote` for that exact body, valid until `quote.expires_at`. Save `quote.id` with the credential-free launch record.
+1. **Price the exact request.** For every engine with an estimate route, POST the intended launch body with `Content-Type: application/json` to `/estimate` under that engine. Estimates are free. Show the engine, target, revision, mode, estimated USD cost and minimum required balance. Explain any variable charge, including runtime billed on top of a Solidity balance hold. For multiple targets, itemize each run and show the total estimate. Contracts [verified together](#several-contracts-together) are one run with one price. *(feature `quotes`)* The response also carries a `quote` for that exact body, valid until `quote.expires_at`. Save `quote.id` with the credential-free launch record.
 2. **Ask and wait.** Proceed only after the user explicitly confirms the priced runs. Record the confirmation with the approved request fields and pricing, omitting credentials. On refusal or silence, leave the work unsubmitted.
    - *(feature `quote_approval`)* When `GET /access` shows `key.spend_policy.require_approval: true`, the key cannot launch directly: a launch POST returns `403 approval_required`. The quote's `status` is `awaiting_approval`. Show the price with `quote.approval.url` and ask the user to approve the run on that dashboard page. Only the member who created the key or an organization admin can approve. A member's approval there is the manual confirmation for that quote. Save the quote ID and immediately start monitoring `GET /quotes/{quote_id}?wait=60` in bounded requests until approval, denial or expiry. Cycle through any other pending items while it runs. On `denied` or `expired`, leave the work unsubmitted and tell the user.
    - A quote that is `ready` because the key's automatic limit approved it (`approval.auto_approved: true`) still needs the user's confirmation in the conversation.
