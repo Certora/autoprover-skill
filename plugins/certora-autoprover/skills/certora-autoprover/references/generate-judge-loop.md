@@ -1,8 +1,8 @@
-# The generate and judge loop (Phase 6), for both targets
+# The generate and judge loop (Phase 6)
 
-Your flow's Phase 6 gives the steps of a round, the generator's procedure and the judge's inputs for its target. This page holds the rules those steps obey on both targets.
+Your flow's Phase 6 gives the steps of a round, the generator's procedure and the judge's inputs for its target. This page holds the rules those steps obey across targets.
 
-Three terms. A **unit** is what one generator writes and one judge reviews. In the Solidity flow it is a component, an invariant unit or the `summary-soundness` unit, each with a spec and a conf. In the Solana flow it is a component's rule module, and in Phase 5 the shared invariants' module, `invariant_rules`, which goes through the same procedure first. A **full run** checks every rule of a unit: every part of its spec in the Solidity flow, a `prove` with no `--rule` in the Solana flow. A **job** is one cloud prover job.
+Three terms. A **unit** is what one generator writes and one judge reviews. In the Solidity flow it is a component, an invariant unit or the `summary-soundness` unit, each with a spec and a conf. In the Solana and Soroban flows it is a component's rule module, and in Phase 5 the shared invariants' module, `invariant_rules`, which goes through the same procedure first. A **full run** checks every rule of a unit: every part of its spec in the Solidity flow, a `prove` with no `--rule` in the Solana and Soroban flows. A **job** is one cloud prover job.
 
 ## Roles and modes
 
@@ -52,7 +52,7 @@ If the judge keeps demanding a change that then makes the prover fail, or the re
 
 ## Prover budget
 
-A skill run has a fixed prover budget: by default **500 prover jobs and 5000 prover minutes**, set in Phase 0 and stored in `certora/logs/budget.json`. Minutes are what the run costs: each job's runtime on the server, rounded up to whole minutes. Nothing stops a submission past the budget except you: never submit a job that does not fit what is left, and spread the budget so that every unit gets a fair share and no single hard property drains it.
+A skill run has a fixed prover budget: by default **500 prover jobs and 5000 prover minutes**, set in Phase 0 and stored in `certora/logs/budget.json` for flows whose prover command accepts `--group-id` (Solidity and Solana). The Soroban flow does not take `--group-id` at its current pin, so it skips `budget.json` and `prover-cli` and enforces the per-unit limits directly (8 `prove` runs per round, 2 principled fixes, 2 timeouts, and the 3-round cap). Minutes are what the run costs: each job's runtime on the server, rounded up to whole minutes. Nothing stops a submission past the budget except you: never submit a job that does not fit what is left, and spread the budget so that every unit gets a fair share and no single hard property drains it.
 
 Only cloud prover jobs count, and every one passes the group id in `budget.json`. A typecheck submits no job. The server lists the group's jobs with their runtimes, and `prover-cli --budget --budget-file certora/logs/budget.json` prints what is used, what is left, and the use per unit, taken from the first word of each job's message. Your flow gives the exact command and says which commands submit jobs.
 

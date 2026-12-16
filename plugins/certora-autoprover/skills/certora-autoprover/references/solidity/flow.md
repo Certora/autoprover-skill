@@ -1,6 +1,6 @@
 # Solidity flow
 
-The flow of `certora-autoprover` for a Solidity contract: CVL specs, `certora-autosetup`, `certoraRun`. `SKILL.md` holds what this flow shares with the Solana flow: what a verdict means, the prime directives, the phases, the rules for waiting, the common preflight, the search for a design document, the rules for properties, and the framing of the report. `references/generate-judge-loop.md` holds the Phase 6 rules both share. This file adds what a Solidity target needs, and repeats neither.
+The flow of `certora-autoprover` for a Solidity contract: CVL specs, `certora-autosetup`, `certoraRun`. `SKILL.md` holds what this flow shares with the Solana and Soroban flows: what a verdict means, the prime directives, the phases, the rules for waiting, the common preflight, the search for a design document, the rules for properties, and the framing of the report. `references/generate-judge-loop.md` holds the Phase 6 rules the flows share. This file adds what a Solidity target needs, and repeats neither.
 
 ## Background: how Certora verification works
 
@@ -69,7 +69,7 @@ You may start the command with your agent's own background-execution facility, b
 
 ## Phase 0 — Preflight
 
-The checks both flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead before any install, `CERTORAKEY`, and the prover budget. This flow adds:
+The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead before any install, `CERTORAKEY`, and the prover budget. This flow adds:
 
 - `certoraRun`, `certora-autosetup`, `validate-properties` and `certora-results-check` on PATH (`which certoraRun certora-autosetup validate-properties certora-results-check`), built from the AutoProver commit this skill pins. If they are missing or stale, you install them as described here. There is no separate installer. `certoraRun` comes from `pip install certora-cli`; `certora-autosetup` is the CLI of the `ai-composer` package (https://github.com/Certora/AutoProver), which is not published on PyPI. One uv command brings in all four: `validate-properties` and `certora-results-check` are two more CLIs of `ai-composer`. `certora-cli` arrives through the `[certora-cli]` extra, and `--with-executables-from` is what puts its commands on PATH: `uv tool install` otherwise links only the console scripts of the package you named, not those of its dependencies.
 
@@ -249,7 +249,7 @@ When the user specifies one or more properties in plain English, turn each claim
 
 ### Component property formulation (full mode)
 
-Formulate the properties of each component of the main contract as `SKILL.md` says (*Properties*): the three sorts, properties that state something must be possible, the classes of `references/property-classes.md` (the classes both targets share, then the section for a Solidity contract), the hard rules, the direction of formalization, and up to 3 rounds. In this flow:
+Formulate the properties of each component of the main contract as `SKILL.md` says (*Properties*): the three sorts, properties that state something must be possible, the classes of `references/property-classes.md` (the classes all targets share, then the section for a Solidity contract), the hard rules, the direction of formalization, and up to 3 rounds. In this flow:
 
 - **The three sorts, for a contract:**
   1. **invariant** — representational, holds always from construction. Good: "the sum of all user balances equals totalSupply". Bad: "state fields should be correct" (broad).
@@ -296,7 +296,7 @@ When the 30 minutes run out, keep the summaries whose per-method check already p
 
 Each component gets one spec `certora/specs/<slug>.spec` + conf `certora/confs/<slug>.conf` covering all its properties. The structural invariants are formalized in the same loop: by default they form one more work unit, `invariants`, with `certora/specs/invariants.spec` and `certora/confs/invariants.conf`. A large batch (more than about 8 invariants) may be split into several invariant units, each owning its own file `certora/specs/invariants-<group>.spec` with conf `certora/confs/invariants-<group>.conf`; a component spec then imports the files whose invariants it uses. Phase 5's soundness rules, when it wrote any, are one more unit, `summary-soundness`, with `certora/specs/summary-soundness.spec` and its conf. Below, "unit" means a component, an invariant unit, or that unit. Not all invariants are required to prove all properties, so no need to sequence the properties after the invariants.
 
-`references/generate-judge-loop.md` holds the rules of this loop that both targets share: the orchestrator's role, parallel and sequential mode, the rules of a round, what a generator and a judge may do, the round cap, the prover budget and the completion gate. Read it before the first round. What follows is what this flow adds. Every unit, invariant units and components alike, gets a generator and a judge each round, and the ownership rule for invariant files below holds in both modes.
+`references/generate-judge-loop.md` holds the rules of this loop that the flows share: the orchestrator's role, parallel and sequential mode, the rules of a round, what a generator and a judge may do, the round cap, the prover budget and the completion gate. Read it before the first round. What follows is what this flow adds. Every unit, invariant units and components alike, gets a generator and a judge each round, and the ownership rule for invariant files below holds in both modes.
 
 **Cloud jobs in parallel mode.** A sub-agent waits for its prover job in the foreground loop of `references/solidity/prover-loop.md` (*Waiting for a run*), until every part's job has ended on the server. Before you call a silent sub-agent idle, check its job as *Checking a job on the server* in the same file says. A sub-agent launches no hosted run: it hands back a request (*Timeout Resolver* below).
 

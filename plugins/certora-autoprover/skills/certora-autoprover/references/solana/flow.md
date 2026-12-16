@@ -1,6 +1,6 @@
 # Solana flow
 
-The flow of `certora-autoprover` for a Solana program: CVLR rules in the program's crate, `certora-cvlr`, the Certora Solana Prover. `SKILL.md` holds what this flow shares with the Solidity flow: what a verdict means, the prime directives, the phases, the rules for waiting, the common preflight, the search for a design document, the rules for properties, and the framing of the report. `references/generate-judge-loop.md` holds the Phase 6 rules both share. This file adds what a Solana target needs, and repeats neither.
+The flow of `certora-autoprover` for a Solana program: CVLR rules in the program's crate, `certora-cvlr`, the Certora Solana Prover. `SKILL.md` holds what this flow shares with the Solidity and Soroban flows: what a verdict means, the prime directives, the phases, the rules for waiting, the common preflight, the search for a design document, the rules for properties, and the framing of the report. `references/generate-judge-loop.md` holds the Phase 6 rules the flows share. This file adds what a Solana target needs, and repeats neither.
 
 Two directory names differ by one letter. `references/` is this skill's own. `reference/` is the directory `certora-cvlr setup` writes for the project (Phase 3).
 
@@ -59,9 +59,9 @@ Create the artifact directories up front: `mkdir -p certora/analysis certora/pro
 
 ## Phase 0 — Preflight
 
-The checks both flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead before any build or install, `CERTORAKEY`, and the prover budget. This flow adds:
+The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead before any build or install, `CERTORAKEY`, and the prover budget. This flow adds:
 
-- **`certora-cvlr`.** It is a command of the `ai-composer` package (https://github.com/Certora/AutoProver), which is not on PyPI. The commit is pinned because this skill names its subcommands and flags: it is the single line in `SOLANA_AUTOPROVER_REF.txt`, in the skill directory beside `SKILL.md`. Run it through `uvx`, never `uv tool install`: the Solidity flow of this skill installs the same package as a tool at its own pin (`AUTOPROVER_REF.txt`), and two installs at two pins would replace each other.
+- **`certora-cvlr`.** It is a command of the `ai-composer` package (https://github.com/Certora/AutoProver), which is not on PyPI. The commit is pinned because this skill names its subcommands and flags: it is the single line in `SOLANA_AUTOPROVER_REF.txt`, in the skill directory beside `SKILL.md`. Run it through `uvx`, never `uv tool install`: the Solidity flow of this skill installs the same package as a tool at its own pin (`AUTOPROVER_REF.txt`), and the Soroban flow runs it through `uvx` at `SOROBAN_AUTOPROVER_REF.txt`; installs at different pins would replace each other.
 
   Write a wrapper once, from the project root, substituting the pin for `<ref>`, and call it for every command below:
 
@@ -77,7 +77,7 @@ The checks both flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead 
   chmod +x .certora_internal/cvlr/certora-cvlr
   ```
 
-  The `GIT_CONFIG_*` rewrite clones AutoProver's public `graphcore` submodule over HTTPS, so no GitHub SSH key is needed. `env -u CERTORA` is load-bearing: a `CERTORA` variable in the environment makes the prover CLI refuse every submission before upload, with a message that names neither. Below, `certora-cvlr` means this wrapper, `<project root>/.certora_internal/cvlr/certora-cvlr`; give sub-agents its absolute path. When `SOLANA_AUTOPROVER_REF.txt` changes, rewrite it.
+  The `GIT_CONFIG_*` rewrite clones AutoProver's public `graphcore` submodule over HTTPS, so no GitHub SSH key is needed. `env -u CERTORA` is load-bearing: a `CERTORA` variable in the environment makes the prover CLI refuse every submission before upload, with a message that names neither. Below, `certora-cvlr` means this wrapper, `<project root>/.certora_internal/cvlr/certora-cvlr`; give sub-agents its absolute path. When `SOLANA_AUTOPROVER_REF.txt` changes, or the wrapper points at another pin, rewrite it.
 
   The first call builds the package, which takes a few minutes; later calls reuse the build. Before that first call, tell the user what will be built (`ai-composer` with `certora-cli`, from the AutoProver repository at the pinned commit) and ask for their go-ahead.
 - **The toolchain.** Run `certora-cvlr toolchain`. Every line must read `ok`. For a `MISSING` line with an `install:` command, show the user the commands and ask for their go-ahead, run them only after they agree, and run `toolchain` again. A `MISSING` line without one (rustup, a C compiler) is the user's to install: stop and tell them.
@@ -137,7 +137,7 @@ List the edits setup made in the Phase 7 report (`git diff` shows them, and `set
 
 ## Phase 4 — Property formulation (per component)
 
-Formulate the properties of each component as `SKILL.md` says (*Properties*): the three sorts, properties that state something must be possible, the classes of `references/property-classes.md` (the classes both targets share, then the section for a Solana program), the hard rules, the direction of formalization, and up to 3 rounds. In this flow:
+Formulate the properties of each component as `SKILL.md` says (*Properties*): the three sorts, properties that state something must be possible, the classes of `references/property-classes.md` (the classes all targets share, then the section for a Solana program), the hard rules, the direction of formalization, and up to 3 rounds. In this flow:
 
 - **Read `reference/properties.md` first:** it says what makes a property checkable by a rule, which is narrower than what is true.
 - **A description names the instruction handlers the property is checked at.**
@@ -173,7 +173,7 @@ A component uses an invariant with `cvlr_assume!(<predicate>(...))` on the rule'
 
 Each component's rules go in its module, `<package>/src/certora/specs/<module>.rs`.
 
-`references/generate-judge-loop.md` holds the rules of this loop that both targets share: the orchestrator's role, parallel and sequential mode, the rules of a round, what a generator and a judge may do, the round cap, the prover budget and the completion gate. Read it before the first round. What follows is what this flow adds.
+`references/generate-judge-loop.md` holds the rules of this loop that the flows share: the orchestrator's role, parallel and sequential mode, the rules of a round, what a generator and a judge may do, the round cap, the prover budget and the completion gate. Read it before the first round. What follows is what this flow adds.
 
 - **Parallel mode**: each round is two barrier-synchronized batches, both spawned by you. Start a batch's sub-agents together and wait for them in the foreground: if your agent's sub-agent tool can run them in the background, do not, and never end your turn while one is running. A background sub-agent's completion is a notice that wakes you, and the rule for prover jobs applies to it too: in a headless run, an orchestrator that ended its turn "waiting for" a generator had that generator stopped by the runtime ten minutes later. Generators of different components may build and prove at the same time: `prove` queues on the crate until a job is accepted, and one component's module is not compiled into another's build.
 - **When sub-agents always run in the background** (the tool returns before the sub-agent finishes, with no way to wait on it), wait on files instead. As its very last step, after everything it hands over, every generator writes `certora/properties/<module>.done-round<N>` and every judge `certora/properties/<module>.judge-done-round<N>`, so the file means its output is complete; no other file does. Wait in the foreground with a bounded shell loop that checks for the batch's done files every few seconds and stops when all exist, under the same foreground limit as `wait`, e.g. `for i in $(seq 1 45); do [ -f a.done-round1 ] && [ -f b.done-round1 ] && break; sleep 10; done`. Repeat it with a progress note naming the sub-agents still running, and never end your turn in between.

@@ -8,8 +8,8 @@ that directory and nothing else. It holds three skills:
   for estimates, launches, monitoring and results. It is the only skill that describes the
   Certora Runs API. **Always have it available, and load it first**: the other two skills hand
   every hosted run to it by name.
-- `certora-autoprover`, an end-to-end formal-verification flow for Solidity contracts and
-  Solana programs using the Certora Prover, in
+- `certora-autoprover`, an end-to-end formal-verification flow for Solidity contracts,
+  Solana programs, and Soroban contracts using the Certora Prover, in
   `plugins/certora-autoprover/skills/certora-autoprover/`. The rest of this file is about it,
   and its paths are relative to that directory.
 - `certora-prover-skill` is the [guided proof workflow](plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md)
@@ -20,26 +20,27 @@ of the skill the request is for instead.
 
 ## When it applies
 
-Use it when the request is to formally verify a Solidity contract or a Solana program, prove
-properties about one, or produce and check CVL or CVLR rules with the prover: "formally verify
-src/Vault.sol:Vault", "verify the Solana program in programs/vault", "come up with properties
-for this contract and prove them", "audit X with the prover", "write a Certora spec for X and
-run it".
+Use it when the request is to formally verify a Solidity contract, a Solana program, or a
+Soroban contract, prove properties about one, or produce and check CVL or CVLR rules with the
+prover: "formally verify src/Vault.sol:Vault", "verify the Solana program in programs/vault",
+"formally verify the Soroban contract in contracts/token", "come up with properties for this
+contract and prove them", "audit X with the prover", "write a Certora spec for X and run it".
 
 The user does not have to say which chain the code is for. `SKILL.md` says how to tell from the
-request and the project, and what to do when the project holds both.
+request and the project, and what to do when the project holds more than one.
 
 ## What to read
 
 `SKILL.md` first, in full. It picks the target, says how hosted runs are handed to
-`certora-api-interface`, and holds the rules both targets share: what a verdict means, the
+`certora-api-interface`, and holds the rules the flows share: what a verdict means, the
 phases 0-7 and their artifacts, waiting for a job, preflight, properties, and the report. Then
 read the flow of record for the target, in full, before acting:
 
 - `references/solidity/flow.md`, the Solidity flow, with CVL rules and `certoraRun`
 - `references/solana/flow.md`, the Solana flow, with CVLR rules and the Certora Solana Prover
+- `references/soroban/flow.md`, the Soroban flow, with CVLR rules and the Certora Soroban Prover
 
-Both flows use two shared references:
+All three flows use two shared references:
 
 - `references/property-classes.md`, the questions to work through before drafting properties
 - `references/generate-judge-loop.md`, the generate and judge loop of Phase 6: roles, modes, round cap, prover budget, completion
@@ -60,6 +61,11 @@ pins, not from this repository:
 - `references/solana/dependency-moves.md`, dependency changes that let a refused project verify
 - `references/solana/source-edits.md`, the source edits a timeout may call for, and what each costs a verdict
 - `references/solana/prover-blockers.md`, prover blockers and what to do about each
+
+The Soroban flow names one more, and also reads its CVLR reference from the AutoProver commit it
+pins, not from this repository:
+
+- `references/soroban/sdk-versions.md`, patch-level `soroban-sdk` updates that let a refused project verify, and when an unsupported SDK generation must stop
 
 `evals/evals.json` is a dev-time eval set for working on the skill, not part of running it.
 Most of its evals submit real cloud prover jobs and cost money; its notes say which.
@@ -86,15 +92,17 @@ Most of its evals submit real cloud prover jobs and cost money; its notes say wh
 Each flow opens by checking the machine and stops with a specific message if something is
 missing. A missing `CERTORAKEY` is the exception: the flow says how to create one at
 `app.certora.com` and goes on until the first prover job needs it. When a tool is missing, it says what it will install and asks before it installs it.
-Both need `uv` and `CERTORAKEY`. The Solidity flow also needs `certoraRun`,
+All three need `uv` and `CERTORAKEY`. The Solidity flow also needs `certoraRun`,
 `certora-autosetup`, Java 19 or newer, and a compiler manager. The Solana flow also needs
-rustup, a C compiler, and the Rust and Solana toolchain `certora-cvlr toolchain` lists.
+rustup, a C compiler, and the Rust and Solana toolchain `certora-cvlr toolchain` lists. The
+Soroban flow also needs rustup, a C compiler, and the Rust toolchains and `wasm32v1-none`
+target `certora-cvlr toolchain --chain soroban` lists.
 
 Three things to know before you stop over them:
 
 - `CERTORAKEY` carries one organization API key. The flows use it for the prover. What a hosted
   run needs from a key is `certora-api-interface`'s to check and to report.
-- No model API key is needed. The Solana flow makes no model call. The Solidity flow runs
+- No model API key is needed. The Solana and Soroban flows make no model call. The Solidity flow runs
   `certora-autosetup --skip-llm`, which turns off every LLM call autosetup makes. The
   `ANTHROPIC_API_KEY` variable is still read at import and only its non-emptiness is checked,
   never the value, so export a placeholder and move on. Summaries
