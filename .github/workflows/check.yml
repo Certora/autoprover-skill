@@ -51,6 +51,7 @@ jobs:
                    plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt \
                    plugins/certora-autoprover/skills/certora-autoprover/SKILL.md \
                    plugins/certora-autoprover/skills/certora-autoprover/SOLANA_AUTOPROVER_REF.txt \
+                   plugins/certora-autoprover/skills/certora-autoprover/SOROBAN_AUTOPROVER_REF.txt \
                    plugins/certora-autoprover/skills/certora-autoprover/evals/evals.json \
                    plugins/certora-autoprover/skills/certora-autoprover/references/generate-judge-loop.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/property-classes.md \
@@ -66,6 +67,8 @@ jobs:
                    plugins/certora-autoprover/skills/certora-autoprover/references/solidity/property-generation.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/solidity/prover-loop.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/solidity/timeout-resolver.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/soroban/flow.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/soroban/sdk-versions.md \
                    plugins/certora-prover-skill/.claude-plugin/icon.png \
                    plugins/certora-prover-skill/.claude-plugin/plugin.json \
                    plugins/certora-prover-skill/LICENSE \

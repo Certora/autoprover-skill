@@ -7,7 +7,8 @@
   "description": "Certora agent skills for formal verification and hosted runs.",
   "renames": {
     "certora-verify": "certora-autoprover",
-    "certora-autoprover-solana": "certora-autoprover"
+    "certora-autoprover-solana": "certora-autoprover",
+    "certora-autoprover-soroban": "certora-autoprover"
   },
   "plugins": [
     {
@@ -36,8 +37,8 @@
       "name": "certora-autoprover",
       "source": "./plugins/certora-autoprover",
       "displayName": "Certora AutoProver",
-      "description": "End-to-end formal verification of a Solidity contract or a Solana program with the Certora Prover. The skill detects the target from the request and the project (a Foundry or Hardhat project, or an Anchor, Pinocchio, jiminy or solana-program crate), analyzes the system's components, sets up the prover, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVL or CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification \u2014 ending with a verification report.",
-      "version": "0.13.0",
+      "description": "End-to-end formal verification of a Solidity contract, a Solana program, or a Soroban contract with the Certora Prover. The skill detects the target from the request and the project (a Foundry or Hardhat project, an Anchor, Pinocchio, jiminy or solana-program crate, or a Soroban contract crate on soroban-sdk 22 or 25), analyzes the system's components, sets up the prover, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVL or CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification \u2014 ending with a verification report.",
+      "version": "0.14.0",
       "author": {
         "name": "Certora Ltd."
       },
@@ -52,6 +53,8 @@
         "cvl",
         "solana",
         "anchor",
+        "soroban",
+        "stellar",
         "cvlr",
         "rust"
       ]

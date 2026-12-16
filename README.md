@@ -5,7 +5,7 @@ They work in any coding agent that can read a skill.
 
 <p>
   <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.2-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.2"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.13.0-blue?style=flat&amp;label=AutoProver" alt="AutoProver version 0.13.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.14.0-blue?style=flat&amp;label=AutoProver" alt="AutoProver version 0.14.0"></a>
   <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.1-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.1"></a>
 </p>
 
@@ -20,7 +20,7 @@ in that repository: certora-api-interface first, then certora-autoprover and cer
 Tell me if you need a restart to load them. Then formally verify this project end to end.
 ```
 
-That is all. The skill finds out whether the project is Solidity or Solana, asks before it installs
+That is all. The skill finds out whether the project is Solidity, Solana or Soroban, asks before it installs
 a tool, and starts working. If you have no `CERTORAKEY` yet, it tells you how to create one at
 [app.certora.com](https://app.certora.com), with no credit card, and carries on in the meantime.
 
@@ -29,7 +29,7 @@ a tool, and starts working. If you have no `CERTORAKEY` yet, it tells you how to
 | Skill | Use it for | What you get |
 | --- | --- | --- |
 | [`certora-api-interface`][api] | Estimating, launching, and following hosted Certora runs. Install it first, with every setup: the other skills hand their hosted runs to it. | Cost estimates, run status, reports, artifacts, and generated files. A launch needs your approval of the price. |
-| [`certora-autoprover`][autoprover-skill] | End-to-end verification of a Solidity contract or a Solana program. It picks the flow from your request and your project. | Security properties, CVL or CVLR rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
+| [`certora-autoprover`][autoprover-skill] | End-to-end verification of a Solidity contract, a Solana program, or a Soroban contract. It picks the flow from your request and your project. | Security properties, CVL or CVLR rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
 | [`certora-prover-skill`][guided] | Working through one property, in Solidity or Solana, with the agent. | A reviewed CVL or CVLR rule and its Prover verdict. |
 
 ## Example requests
@@ -37,6 +37,7 @@ a tool, and starts working. If you have no `CERTORAKEY` yet, it tells you how to
 - “Formally verify this codebase.”
 - “Verify `src/Vault.sol:Vault` end to end using `docs/design.md`.”
 - “Verify the program in `programs/vault` end to end.”
+- “Verify the Soroban contract in `contracts/token` end to end.”
 - “Help me write and prove a rule that only the owner can withdraw from `src/Vault.sol:Vault`.”
 - “Check the status of this hosted run and fetch its report when it finishes.”
 

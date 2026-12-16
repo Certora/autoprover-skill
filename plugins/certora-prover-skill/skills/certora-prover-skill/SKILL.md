@@ -12,7 +12,7 @@ metadata:
 
 ## System-wide proofs
 
-For an end-to-end proof of a protocol or system, load `certora-autoprover` and continue in the same session. It covers Solidity contracts and Solana programs, and picks its flow from the target. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps.
+For an end-to-end proof of a protocol or system, load `certora-autoprover` and continue in the same session. It covers Solidity contracts, Solana programs and Soroban contracts, and picks its flow from the target. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps.
 
 If needed, install `certora-autoprover@certora-skills`, and invoke it the way your agent invokes a skill.
 
