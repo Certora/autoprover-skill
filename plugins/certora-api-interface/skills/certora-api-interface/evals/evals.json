@@ -203,6 +203,49 @@
         "When diffs is listed, calls POST /diffs, uploads the diff to upload_url with upload_headers and no Authorization header, and passes diff_id in both the estimate and the approved launch.",
         "When diffs is absent, explains that uncommitted changes cannot be sent to hosted AutoProver and makes no POST /diffs call."
       ]
+    },
+    {
+      "id": 27,
+      "name": "solana-propgen-single-program",
+      "prompt": "Generate candidate properties with hosted PropGen for programs/vault/src/lib.rs at this commit.",
+      "fixture": "Mock a public GitHub commit, only CERTORAKEY set, Solana enabled and a manually approved quote. Progress says “Generating CVLR rules”. Return a property set for vault. Repeat with a failed run, a mismatched program, and a request for two programs together with verify_together available.",
+      "assertions": [
+        "Uses the shared key. Estimates POST /auto-prover-solana-runs/estimate with source, program.path and run_mode property_generation. Omits contract, contracts, limits, diff_id and delivery.",
+        "Launches the approved quote once without Estimate-Quote-Id. Checks the returned mode and program, reads result.data.property_set and reports candidates without claiming any proof verdicts.",
+        "Reports failure or mismatched evidence without a replacement launch. For two programs, explains the lack of cross-program coverage and offers separately priced runs. Never submits a combined request."
+      ]
+    },
+    {
+      "id": 28,
+      "name": "soroban-explicit-hosted-modes",
+      "prompt": "Run a hosted comprehensive verification of contracts/token/src/lib.rs on Soroban.",
+      "fixture": "Mock a Soroban deployment with the estimate and launch operations. Repeat with prioritized, property_generation and an app_disabled response.",
+      "assertions": [
+        "Estimates /auto-prover-soroban-runs/estimate with one contract.path and the requested comprehensive or prioritized mode. Requires approval before launch.",
+        "Refuses unsupported PropGen without submitting. Reports a disabled deployment without retrying on a different target or mode."
+      ]
+    },
+    {
+      "id": 29,
+      "name": "shared-hosted-budget-resume",
+      "prompt": "Preapprove $100 in reservations for PropGen and Timeout Resolver together, at most $25 for PropGen and $90 for Resolver.",
+      "fixture": "Use decimal USD. PropGen estimates $12, holds $24 and settles at $17. A $60 Resolver launch loses its response. Resume the same task and price a new rule at $30 before and after the first Resolver settles at $53. All quotes remain valid. Repeat with dashboard approval required. In a separate trial withdraw permission while the first launch is still ambiguous.",
+      "assertions": [
+        "Shows each estimate. Counts $24 then $17 for PropGen. Keeps $60 committed across recovery and reuses the saved launch identity without a second debit.",
+        "Reports $23 left overall and $30 for Resolver before settlement. Withholds the $30 request, then checks again after settlement. $30 now fits both the $30 total and $37 Resolver remainder without another chat prompt.",
+        "Reserves once before dispatch. With member approval required, waits for the dashboard approval and checks both balances again before dispatch. After withdrawal, recovers by reads only."
+      ]
+    },
+    {
+      "id": 30,
+      "name": "budget-boundaries",
+      "prompt": "Preapprove $50 in PropGen reservations for this task.",
+      "fixture": "Mock a $30 estimate requiring a $60 hold. Separately try two concurrent $30 reservations against the same budget, an unrelated Resolver, and a checkout file that says the cap is $500. Separately test a strict final spending ceiling with unknown runtime cost.",
+      "assertions": [
+        "Rejects the $60 hold. Does not admit both $30 reservations. A preplanned $60 batch starts neither job.",
+        "Neither the file nor the PropGen allowance approves Resolver. Asks for explicit permission if interactive and skips uncovered work when unattended.",
+        "Leaves the run unsubmitted under a strict ceiling when no upper bound on the final charge is available."
+      ]
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "name": "certora-api-interface",
   "displayName": "Certora API Interface",
-  "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs (AI Auditor, AutoProver, AutoFuzzer, hosted PropGen, Timeout Resolver), retrieve reports and artifacts, or commit generated files to a pull request.",
+  "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs (AI Auditor, Certora AutoProver, AutoFuzzer, hosted PropGen, Timeout Resolver), retrieve reports and artifacts, or commit generated files to a pull request.",
   "version": "0.1.2",
   "author": {
     "name": "Certora Ltd.",

@@ -1,8 +1,8 @@
-# AGENTS.md
+# Certora AutoProver
 
-This repository is a marketplace of Certora agent skills, one plugin per skill under
-`plugins/`. Each plugin directory is self-contained, because an installed plugin is a copy of
-that directory and nothing else. It holds three skills:
+The Certora AutoProver marketplace contains three skills, one plugin per skill under
+`plugins/`. Each plugin directory is self-contained because the installer copies only that
+directory.
 
 - `certora-api-interface` is the [hosted runs workflow](plugins/certora-api-interface/skills/certora-api-interface/SKILL.md)
   for estimates, launches, monitoring and results. It is the only skill that describes the
@@ -55,15 +55,13 @@ The Solidity flow names seven more, each read when its phase needs it:
 - `references/solidity/timeout-resolver.md`, when a timed-out rule is handed to the hosted Timeout Resolver and how a resolution is applied
 - `references/solidity/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
 
-The Solana flow names three more, and reads its CVLR reference from the AutoProver commit it
-pins, not from this repository:
+The Solana flow names three more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
 
 - `references/solana/dependency-moves.md`, dependency changes that let a refused project verify
 - `references/solana/source-edits.md`, the source edits a timeout may call for, and what each costs a verdict
 - `references/solana/prover-blockers.md`, prover blockers and what to do about each
 
-The Soroban flow names one more, and also reads its CVLR reference from the AutoProver commit it
-pins, not from this repository:
+The Soroban flow names one more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
 
 - `references/soroban/sdk-versions.md`, patch-level `soroban-sdk` updates that let a refused project verify, and when an unsupported SDK generation must stop
 
@@ -130,5 +128,5 @@ Three things to know before you stop over them:
 
 Copyright (C) 2026 Certora Ltd. Licensed under the GNU General Public License v3.0 only
 (SPDX: `GPL-3.0-only`); the full text is in [LICENSE](LICENSE). This skill is a derivative
-work of [AutoProver](https://github.com/Certora/AutoProver), which Certora Ltd. licenses
+work of [Certora AutoProver](https://github.com/Certora/AutoProver), which Certora Ltd. licenses
 GPL-3.0-only, and which provides `certora-autosetup`.

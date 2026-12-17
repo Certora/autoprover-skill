@@ -8,7 +8,7 @@ Three terms. A **unit** is what one generator writes and one judge reviews. In t
 
 You are the **orchestrator**: generation and judging are separate passes, and a unit is never judged inside the pass that wrote it. How you execute those roles depends on what your agent can do:
 
-- **Parallel mode**: your agent can spawn sub-agents that run with their own context and hand a result back. Each round runs one generator sub-agent per open unit, then one judge sub-agent per unit generated, all spawned by you. Assume a sub-agent cannot spawn sub-agents, so a generator must never try to spawn its own judge. This keeps authoring parallel *and* review adversarial, and it is the mode the flow is designed around. Use it whenever you have the primitive.
+- **Parallel mode**: your agent can spawn sub-agents that run with their own context and hand a result back. Spawn one generator per open unit and a separate judge for each finished unit. Follow the scheduling rules in the target flow. Assume a sub-agent cannot spawn sub-agents, so a generator must never try to spawn its own judge. This keeps authoring parallel *and* review adversarial, and it is the mode the flow is designed around. Use it whenever you have the primitive.
 - **Sequential mode**: your agent has no sub-agent primitive. Run the identical loop one unit at a time, under the discipline in *Sequential mode* below, which reconstructs the generator/judge separation inside a single context. It is slower and its review is weaker, but no step is dropped: the judging pass and the prover gate both still run.
 
 The loop, the artifacts, the round cap and the completion gate are identical in both modes; only how each pass is run differs.
@@ -18,7 +18,7 @@ The loop, the artifacts, the round cap and the completion gate are identical in 
 ## Rules of a round
 
 - **The brief carries the property, unchanged.** Give each generator its unit's property list verbatim, exactly as it is in the property file. Never restate or narrow a property in the brief; any modelling advice of your own is labelled as advice, and the property's own text decides what must be formalized.
-- **What several units build on changes only at the barrier**, between generation and judging, as your flow says: an edit inside the generation window changes the ground under a parallel sibling, and under a unit a judge already accepted. A generator that needs such a change hands back a request. The one exception is a file your flow gives a single owner among the generators (the Solidity flow's invariant files), which its owner writes as that flow says.
+- **Shared edits wait for the barrier.** Generators request them and the orchestrator applies them after generation, with no judges reading the files. A file with a single designated generator, such as a Solidity invariant file, follows its flow's ownership rules. The Solidity flow permits provisional judging of independent units while other generators or resolvers run. Wait for those judges before applying changes.
 - **A clean run against source that has since changed is not evidence.** After a barrier change, re-run the full run of every unit the change reaches, units a judge already accepted included. A re-run that is not clean **reopens** the unit, with the change that broke it as its feedback.
 - **A verdict is on disk before anyone acts on it.** Each judge writes accept or reject, with concrete feedback, to the unit's `judge-round<N>.md` file before any fix is applied.
 - **A unit leaves the open set only through the completion gate** (below), in the round that met it. Everything else stays open and carries its judge feedback into the next generation. Regenerate and re-judge only the units still open.
@@ -39,7 +39,7 @@ Say plainly to the user that you are in sequential mode, because self-review is 
 - Give each property its own rule or rules, formalized in the **"VERIFIED = good"** direction (`SKILL.md`, *Properties*).
 - Write the strict property. A rule that permits a loss, a rounding error or any other tolerance must name the source of its bound: the design document, a comment in the code, or the property itself. With no such source, write the strict rule, and if you want to record the tolerance, put it in a separate rule. The judge rejects an unsourced tolerance.
 - Iterate until the full run is clean (every rule VERIFIED or marked expected-to-fail) or the principled fixes are exhausted. **A generator submits at most 8 prover runs per round.** A full run counts as 1, and so does a run of a few rules. A typecheck submits no job and does not count. Make the 8th run the final full run. Rounds 2 and 3 get 8 runs each.
-- A rule that still fails or times out after 2 principled fixes is closed instead of iterated further: expected-to-fail as a genuine issue when the counterexample shows a code issue, otherwise expected-to-fail as a prover limitation, or skipped, with the reason. Never weaken a rule until it passes.
+- After 2 principled fixes, stop iterating. Leave any pending Solidity resolver request for the orchestrator. For a remaining failure, mark the rule expected-to-fail as a genuine issue when the counterexample demonstrates one, or as a prover limitation when principled fixes are exhausted. Justify any skip. Never weaken a rule until it passes.
 - Hand over what your flow lists, then stop. Generation never reviews its own work in the same pass.
 
 ## The judge
@@ -66,9 +66,9 @@ Run it at these points and write the numbers, with what you decided from them, i
    - **Later rounds:** spend what is left, less the barrier's tenth.
    - **Weighting:** weight each unit by its open properties, and by their rank when the property lists carry one. Give no unit less than one full run.
    - **The brief:** put each unit's allowance, in jobs and minutes, into its generator's brief.
-3. **At the barrier, before judging.** Compare each unit's use with its allowance and say which overran and why. Then estimate the next round from this round's spend per unit.
+3. **At the barrier, before finalizing verdicts.** Compare each unit's use with its allowance and say which overran and why. Then estimate the next round from this round's spend per unit.
    - **If it does not fit,** regenerate only the units where it buys the most: rejected for a fixable reason, or with high-ranked properties still unresolved.
-   - **Close the others now** on their latest full run, under the round cap.
+   - **Close the others** on their latest full run under the round cap once all barrier changes are accounted for.
 4. **Before Phase 7.** Write the final use per unit and in total. The report states it.
 
 The generator works inside its allowance:
@@ -78,7 +78,7 @@ The generator works inside its allowance:
 - **No single property drains the budget.** A property may use at most a quarter of its unit's allowance. A rule that has timed out twice is not tried by hand a third time: it is closed as expected-to-fail with the reason prover limitation, and what was tried, unless your flow gives it one more recourse first. A hard property is recorded and left; it is not chased.
 - **When the allowance or the budget runs out,** stop submitting. Hand over the latest results, with every rule that has no verdict listed as not proven because of the budget, never as verified.
 
-When what is left of the run no longer covers one more job, nobody submits again. Read the jobs still in flight, close every open unit on its latest full run, and write the report.
+When what is left of the run no longer covers one more job, nobody submits again. Read the jobs still in flight, close each open unit using only evidence valid for its final inputs, and write the report. Record missing evidence as unproven.
 
 ## Completion (per unit)
 

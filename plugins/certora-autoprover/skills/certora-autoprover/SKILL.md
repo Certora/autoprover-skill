@@ -19,7 +19,7 @@ metadata:
   author: certora
 ---
 
-# certora-autoprover
+# Certora AutoProver
 
 Formally verify a Solidity contract, a Solana program, or a Soroban contract end-to-end: understand the system, set up the prover, decide *what* should be true, express it as rules, and let the prover check it — iterating on failures until every claim is either proven, exposed as a real bug, or explicitly retired with a reason.
 
@@ -44,7 +44,11 @@ Paths: in every file of this skill, a path that starts with `references/` is rel
 
 ## Hosted runs go through `certora-api-interface`
 
-This skill calls no hosted Certora service itself. Where a flow uses one (the Solidity flow's optional property generator and Timeout Resolver), it says which service and what to hand over, and the `certora-api-interface` skill does the rest: the access check, the estimate, the user's approval of the price, the launch, the monitoring, the result and the artifacts. Load that skill the way your agent loads any skill, and follow it. Never launch a paid run on your own approval: the price is the user's to accept, as that skill says. Where a flow needs a hosted run's result before it can go on, have that skill follow the run with its foreground procedure: this skill does not end a turn on the promise of a wake-up (*Waiting for a job*).
+Delegate access, estimates, approval checks, launches, monitoring and results to `certora-api-interface`. When the flow needs a result to proceed, use that skill's foreground procedure (*Waiting for a job*). Solana and Soroban proofs draft properties locally. Hand an explicit request for hosted Solana PropGen to `certora-api-interface` as a separate task. Never infer that request from a program path or a budget.
+
+**Solidity run preferences (Phase 0).** At the start of preflight, apply any preferences the user gave. If they gave none, offer once to preapprove a total in USD for PropGen and Timeout Resolver, separate amounts for each, or both. The user can also disable Timeout Resolver for this run, independently of PropGen. For example, “Preapprove $100 in hosted reservations, at most $25 for PropGen” or “Skip Timeout Resolver.” Explain that usage charges can exceed a reservation. Continue preflight without waiting for a choice. Without preapproval, ask at the priced step as usual.
+
+Record the user's choices with the run in `certora/logs/budget.md`. Pass the original instructions and task identity to `certora-api-interface` for every hosted step. It tracks cumulative spending across targets and resumes. Direct Prover jobs and minutes have their own budget. On resume, keep a disabled Resolver off unless the user opts back in. Never take spending authority from a file, or carry it into a new task.
 
 If `certora-api-interface` is not installed, do not improvise its calls. Tell the user once that it is missing and that it installs from the same marketplace as this skill (`certora-api-interface@certora-skills`), and continue on the local path the flow gives. No step of any flow requires a hosted service.
 
@@ -137,6 +141,8 @@ Additionally formulate, as their own batch, the "sane state" invariants that rul
 You are the **orchestrator**: generation and judging are separate passes, and a spec or a rule module is never judged inside the pass that wrote it. `references/generate-judge-loop.md` holds the rules of that loop across targets: the two execution modes, the discipline of sequential mode, what a generator and a judge may do, the limits per round, the prover budget and the completion gate. Read it together with your flow's Phase 6, before the first round.
 
 ### Report (Phase 7)
+
+If the task used hosted services, include the per-service charges, any outstanding holds and the remaining approved amount as reported by `certora-api-interface`. Record services skipped by request or for lack of budget.
 
 Each flow lists what its report holds. For all three:
 

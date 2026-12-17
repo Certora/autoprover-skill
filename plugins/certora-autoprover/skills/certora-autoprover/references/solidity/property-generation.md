@@ -24,11 +24,11 @@ Ask right after Phase 1, so the run overlaps Phases 2 and 3. Hand `certora-api-i
 - the main contract, as its path relative to the repository root, which is not always the project root, and its name;
 - the design document Phase 1 found, when it is committed at that commit as a Markdown or PDF file.
 
-That skill estimates the run and shows the user the price. **The price is the user's to approve**: this flow never approves it for them.
+Give that skill the user's Phase 0 choices. It shows the estimate and checks whether the user's approval covers this launch, including the remaining overall and PropGen budgets. A zero allowance skips hosted generation. Unless the user changes a limit, an estimate outside it stays unsubmitted.
 
-- In an interactive session, ask once, here, and take the answer before Phase 2. When the user approves, the run is launched and Phases 2 and 3 go on while it runs. Do not wait for the run here: tell that skill to defer its monitoring to Phase 4. It keeps the record of the launch.
-- When the approval is given somewhere else (a key that needs a member's approval on the dashboard: the user gets the price and the link), do not wait for it either. Phases 2 and 3 go on. When Phase 4 starts, have that skill check once: if the run is approved by then, it is launched and followed to its end, otherwise Phase 4 drafts locally.
-- When the request said to work without asking, a run is launched only if the request itself approved a price or a limit that covers the estimate. Otherwise skip the generator, and say so in one line.
+- For a key that can launch directly, proceed without another prompt when covered. Otherwise ask once here in an interactive session. Once approved, launch and continue Phases 2 and 3 while it runs. Do not wait for the run here: tell that skill to defer its monitoring to Phase 4. It keeps the record of the launch.
+- If member approval is required on the dashboard, always give the user the price and link, even with preapproval. Defer that wait too. Phases 2 and 3 go on. When Phase 4 starts, have that skill check once: if approved and still within the user's limits, launch and follow it to the end. Otherwise draft locally and retire the unlaunched request so later approval cannot trigger it.
+- When working unattended, skip an uncovered launch and say why. Never pause for a price decision.
 - When the user declines, Phase 4 drafts locally.
 
 Write the id of the accepted run to `certora/propgen/run.json`, as `{"run_id": "<id>"}`. The launch and monitoring state is `certora-api-interface`'s own, in the files it keeps. **One hosted generation per skill run**: on a resume, hand that skill the recorded run id to follow, never ask for a second run. On a resume that finds no `run.json`, first have that skill look in its own launch records for a property generation of this repository, commit and contract, and follow the run it finds: a launch can have been accepted just before the session ended.

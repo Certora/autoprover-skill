@@ -1,11 +1,11 @@
-# Certora Skills
+# Certora AutoProver
 
 Agent skills for formal verification with the Certora Prover and for hosted Certora runs.
 They work in any coding agent that can read a skill.
 
 <p>
   <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.2-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.2"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.14.0-blue?style=flat&amp;label=AutoProver" alt="AutoProver version 0.14.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.14.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.14.0"></a>
   <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.1-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.1"></a>
 </p>
 
@@ -15,13 +15,13 @@ They work in any coding agent that can read a skill.
 Open your project in your coding agent and paste this:
 
 ```text
-Install the Certora skills from https://github.com/Certora/autoprover-skill, following INSTALL.md
-in that repository: certora-api-interface first, then certora-autoprover and certora-prover-skill.
+Follow INSTALL.md at https://github.com/Certora/autoprover-skill to install Certora AutoProver.
+Install certora-api-interface first, then certora-autoprover and certora-prover-skill.
 Tell me if you need a restart to load them. Then formally verify this project end to end.
 ```
 
-That is all. The skill finds out whether the project is Solidity, Solana or Soroban, asks before it installs
-a tool, and starts working. If you have no `CERTORAKEY` yet, it tells you how to create one at
+Certora AutoProver detects whether the project uses Solidity, Solana or Soroban and asks before
+installing any tools. If you have no `CERTORAKEY` yet, it tells you how to create one at
 [app.certora.com](https://app.certora.com), with no credit card, and carries on in the meantime.
 
 ## Skills
@@ -36,12 +36,19 @@ a tool, and starts working. If you have no `CERTORAKEY` yet, it tells you how to
 
 - “Formally verify this codebase.”
 - “Verify `src/Vault.sol:Vault` end to end using `docs/design.md`.”
+- “Verify Vault. Preapprove $100 in hosted reservations, with at most $25 for PropGen.”
+- “Verify Vault without Timeout Resolver.”
 - “Verify the program in `programs/vault` end to end.”
+- “Estimate hosted PropGen for `programs/vault/src/lib.rs` at this commit.”
 - “Verify the Soroban contract in `contracts/token` end to end.”
 - “Help me write and prove a rule that only the owner can withdraw from `src/Vault.sol:Vault`.”
 - “Check the status of this hosted run and fetch its report when it finishes.”
 
-The AutoProver skill sends the code needed for each Prover job to the Certora cloud. Its report in
+Solana proofs draft properties locally by default. Hosted Solana PropGen takes one program per run.
+For Solidity, you can preapprove a total or separate amounts for PropGen and Timeout Resolver.
+A reservation limits the amount held at launch. Usage charges can exceed that amount.
+
+Certora AutoProver sends the code needed for each Prover job to the Certora cloud. Its report in
 `certora/report/` records the checked properties, their assumptions and bounds, and any coverage gaps.
 Reuse the generated specs and configurations with [Certora's GitHub Action][prover-action].
 
@@ -53,10 +60,10 @@ Reuse the generated specs and configurations with [Certora's GitHub Action][prov
 
 Copyright (C) 2026 Certora Ltd.
 
-The end-to-end verification skill is a derivative work of [AutoProver][autoprover], licensed GPL-3.0-only
-by Certora Ltd. Its methodology derives from AutoProver's prompt templates and knowledge base.
-The sanity rule in the [Solidity setup reference][autosetup] is reproduced from AutoProver, which
-also provides the `certora-autosetup` command. See the [license](LICENSE) for warranty terms.
+The end-to-end verification skill is a derivative work of [Certora AutoProver][autoprover], licensed
+GPL-3.0-only by Certora Ltd. The skill's methodology derives from the project's prompt templates
+and knowledge base. The project also provides the `certora-autosetup` command and the sanity rule
+reproduced in the [Solidity setup reference][autosetup]. See the [license](LICENSE) for warranty terms.
 
 [autoprover-skill]: plugins/certora-autoprover/skills/certora-autoprover/SKILL.md
 [guided]: plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md

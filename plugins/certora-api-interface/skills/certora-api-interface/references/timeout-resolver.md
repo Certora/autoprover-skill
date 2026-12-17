@@ -19,7 +19,7 @@ Use it in two cases:
 
 Build the request from the job, rule and property. Use the deployed schema to choose supported optional fields such as the contract and method for a single rule instance, a time budget, and the application description from `certora/analysis/application.json` when present.
 
-Launch and recover the same attempt through [estimate and launch](runs-api.md#estimate-and-launch). Obtain [separate price approval](runs-api.md#price-approval) for the resolver even if the Prover job was already approved. If price or authorization is unavailable, or the user declines, leave the request unsubmitted.
+Launch and recover the same attempt through [estimate and launch](runs-api.md#estimate-and-launch). Check [price approval](runs-api.md#price-approval) for the resolver. A budget explicitly covering it can authorize the run. Approval for a proof alone cannot. Honor a disabled Resolver before pricing or launching any new work. If price or authorization is unavailable, or the user declines, leave the request unsubmitted.
 
 Save the request without credentials, approval record and quote ID or durable idempotency key under the rule and source job. Save the accepted resolver run ID in that record and resume from it. [Monitor the run](runs-api.md#follow-each-hosted-run) and collect its result. A successful Runs API status means the service finished. Check the result for the rule verdict.
 

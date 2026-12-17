@@ -99,15 +99,15 @@ Ask the data API with `CERTORAKEY`, through the `prover-cli` that ships with aut
 
 ### Keep each run under about 30 minutes
 
-Each full run should finish in about 30 minutes. A rule that runs for an hour costs the cloud time and also stalls the whole round, because judging waits for the slowest unit. When a run, or one rule in it, takes clearly longer, fix it before the next full run:
+Each full run should finish in about 30 minutes. A rule that runs for an hour consumes cloud time and delays the next round. When a run, or one rule in it, takes clearly longer, fix it before the next full run:
 
 1. **Summarize expensive internals the property does not depend on.** Find what the slow rule spends its time in: heavy math, loops, hashing, deep internal calls. If the property does not depend on how that code computes its result, replace it with a sound summary: a ghost or an uninterpreted function with the facts the rule needs, or `DELETE` for a method the rule never calls. Record each summary and its soundness argument in the commentary. Never summarize the code the property is about.
 2. **Split rules.** Give each case its own rule, or narrow a parametric rule into several rules, each over a group of methods. While you iterate, run only the slow rules with a `rule` filter.
 3. **Move slow rules into the spec's shared slow part**, so they no longer hold back the verdicts of the others. All slow rules of a spec go into that one part; the 5-part limit still holds.
-4. **A timeout that remains** becomes a request for the hosted Timeout Resolver (`timeout-resolver.md`), once the steps above are exhausted. The generator hands the request back; the orchestrator decides on it at the barrier.
-5. **Only then raise `global_timeout`** for that rule, in the slow part, never above 7200, with the reason in the commentary.
+4. **If a timeout remains** and the resolver is enabled for this run, hand the orchestrator a request (`timeout-resolver.md`). It decides at the barrier. If disabled, stay with the manual playbook.
+5. **For a remaining manual attempt**, raise `global_timeout` only after exhausting the scope reductions, only for that rule in the slow part and never above 7200. Record why in the commentary. Never make a third manual attempt after two timeouts.
 
-The completion gate still needs one full run: every part, from the same spec.
+Reserve the second manual attempt for the final full run of every part on the same spec. A required recheck after a patch tests changed inputs. It does not grant another manual retry on unchanged inputs.
 
 **Typecheck-only gate:** `certoraRun <conf> --compilation_steps_only` is a fast (~1 min) syntax/type check — run it after every spec edit before paying for a full run (short enough to wait on directly instead of detaching).
 
@@ -155,7 +155,7 @@ Reconstruct the concrete failing scenario from the trace — what state the prov
 | **Parametric rule persistently fails on a method that genuinely shouldn't be covered** | `filtered { f -> ... }` — only at ~95% certainty that exclusion is correct. |
 | **The property itself is wrong** | Skip it with justification (judge must accept); remove its rules. |
 | **SANITY_FAILED** | The assert is unreachable: your `require`s contradict the code's own assumptions, or a non-`@withrevert` call always reverts under your preconditions. Hunt the contradiction; don't paper over it. |
-| **TIMEOUT** | Reduce scope as in *Keep each run under about 30 minutes*: summarize expensive internals the property does not depend on (`DELETE` for timeout-causing irrelevant methods), split the rule, check the user-guide timeout page. If that does not resolve it, hand back a request for the hosted Timeout Resolver with the run and the rule (`timeout-resolver.md`). The resolver, which the orchestrator asks for through `certora-api-interface`, finds the lemmas the proof rests on, encodes them as inert hooks with Lean certificates, and returns patches. |
+| **TIMEOUT** | Follow *Keep each run under about 30 minutes* above and check the user-guide timeout page. Follow `flow.md` (*Timeout Resolver*) for the run's resolver setting and how to record an exhausted timeout as a prover limitation. |
 | **ERROR** | Read the rule's error message in the report; often conf/scene problems (missing file, bad link). |
 
 Anything else: consult the docs and make *principled* changes — never brute-force random edits hoping the prover accepts.
@@ -186,10 +186,10 @@ This is the write↔prove loop the generator role runs on its own component (jud
 
 1. Edit spec → typecheck-only run → full (or rule-filtered) run.
 2. Analyze every non-verified rule per the table; apply the fix; re-run. Iterate prover-only through tight counterexample-fix cycles.
-3. Stop when a full run (every part, from the same spec) has every rule VERIFIED or expected-to-fail, when you've exhausted principled fixes, or at the run cap: at most 8 prover runs per round (a full run and a rule-filtered run each count as 1; typechecks do not), the 8th being the final full run. A rule still failing or timing out after 2 principled fixes is closed as expected-to-fail (finding or prover limitation) or skipped, with the reason. Hand over the spec, `property_rules`, and the full prover status; the judging step reviews it, and if it rejects, its written feedback is the input to the next generation round.
+3. Stop when a full run (every part, from the same spec) has every rule VERIFIED or expected-to-fail, when you've exhausted principled fixes, or at the run cap: at most 8 prover runs per round (a full run and a rule-filtered run each count as 1; typechecks do not), the 8th being the final full run. For a persistent TIMEOUT follow the limits above and leave any pending resolver request open for the orchestrator. For other failures after 2 principled fixes, mark the rule expected-to-fail (finding or prover limitation) or skipped, with the reason. Hand over the spec, `property_rules`, and the full prover status; the judging step reviews it, and if it rejects, its written feedback is the input to the next generation round.
 
 Keep a per-component commentary file (`certora/properties/<slug>.commentary.md`): decisions, summaries introduced and their soundness story, the model ledger (*Models of external contracts* above), trust assumptions, expected failures with the CEX scenario and whether each is a genuine issue or a prover limitation. For a genuine issue, also record from the counterexample who acts: the caller of each step and whether it holds a role, and what each external contract had to do (return value, revert, amount moved) compared with what its interface standard and an honest implementation would do. Phase 7 classifies the finding from this. This becomes the raw material for the report.
 
 ## Outcome mapping for the report
 
-VERIFIED→GOOD, VIOLATED→BAD, ERROR→ERROR, TIMEOUT→TIMEOUT, anything else→UNKNOWN, and NOT RUN for a rule no prover job ran. Record the report link per run, in the shape certoraRun printed it, so verdicts remain auditable.
+VERIFIED→GOOD, VIOLATED→BAD, ERROR→ERROR, TIMEOUT→TIMEOUT, anything else→UNKNOWN, and NOT RUN when no job checked the final rule with all current inputs. Discard stale evidence after a dependency changes even if the rule is unchanged. Record the report link per run, in the shape certoraRun printed it, so verdicts remain auditable.

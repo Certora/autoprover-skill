@@ -1,4 +1,4 @@
-# Installing the Certora skills
+# Installing Certora AutoProver
 
 One repository, `Certora/autoprover-skill`, with three skills. Install all three, in this order:
 
@@ -77,14 +77,14 @@ one, and recommend a key from app.certora.com.
 `certora-autoprover` installs the rest the first time it runs. It says what it will install and
 asks you before it runs anything:
 
-- **Solidity.** `certora-autosetup` and `certoraRun`, built with uv from the AutoProver
+- **Solidity.** `certora-autosetup` and `certoraRun`, built with uv from the `Certora/AutoProver`
   repository at the commit in
   `plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt`, and `solc-select`
   1.2.0, from PyPI, with the compiler versions your project's build configuration names.
-- **Solana.** `certora-cvlr`, run through `uvx` from the AutoProver repository at the commit in
+- **Solana.** `certora-cvlr`, run through `uvx` from `Certora/AutoProver` at the commit in
   `plugins/certora-autoprover/skills/certora-autoprover/SOLANA_AUTOPROVER_REF.txt`, and the
   pinned Rust toolchain, `cargo certora-sbf`, the Solana platform tools and `rustfilt`.
-- **Soroban.** `certora-cvlr`, run through `uvx` from the AutoProver repository at the commit in
+- **Soroban.** `certora-cvlr`, run through `uvx` from `Certora/AutoProver` at the commit in
   `plugins/certora-autoprover/skills/certora-autoprover/SOROBAN_AUTOPROVER_REF.txt`, and the
   pinned Rust toolchains and the `wasm32v1-none` target.
 
@@ -97,8 +97,8 @@ Update the way you installed: refresh the marketplace and update each plugin,
 `certora-autoprover` and uninstall the old plugin.
 
 An update can change one of the three pin files. At its next run the skill sees that its tools come
-from another commit, and asks you before it reinstalls them. To take a newer AutoProver yourself,
-write its SHA into the pin file of the flow:
+from another commit, and asks you before it reinstalls them. To use a newer version of
+Certora AutoProver, write its commit SHA into the pin file for your flow.
 
 ```sh
 git ls-remote https://github.com/Certora/AutoProver master   # the current master SHA

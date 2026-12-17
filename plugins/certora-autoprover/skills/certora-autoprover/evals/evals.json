@@ -1,6 +1,6 @@
 {
   "skill_name": "certora-autoprover",
-  "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; the `example_fixture` field points at a copy that existed in the development checkout or in the AutoProver repository, but a runner should supply its own equivalent. Each eval runs against a fresh COPY of its fixture (the flows write certora/ artifacts into the project, and the Solana and Soroban flows edit the crate). Evals 1-5 are the Solidity flow. Evals 1-2 need CERTORAKEY and the placeholder the flow exports for autosetup's import check, and they submit real cloud prover jobs (autosetup alone runs several) — expect long wall-clock and real cost. Eval 3 is cheap and offline (fails at preflight). Evals 4, 5 and 10 are about the hosted services, which run through the certora-api-interface skill: eval 4 needs a key created to require a member's approval and launches nothing, because nobody approves the price. Evals 6-8 are the Solana flow. Evals 6-7 need CERTORAKEY and submit real cloud prover jobs; the prover's share is cheap, the agent's tokens are the cost. Eval 8 is offline and fails at setup. Eval 9 checks that the skill picks the flow from the project (distinguishing Solidity, Solana and Soroban) and stops after preflight. Eval 11 checks the key prompt of a first run and submits no job. Evals 12-14 are the Soroban flow: evals 12-13 need CERTORAKEY and submit real cloud prover jobs, and eval 14 is offline and fails at preflight or setup.",
+  "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; the `example_fixture` field points at a copy that existed in the development checkout or in the AutoProver repository, but a runner should supply its own equivalent. Each eval runs against a fresh COPY of its fixture (the flows write certora/ artifacts into the project, and the Solana and Soroban flows edit the crate). Evals 1-5 are the Solidity flow. Evals 1-2 need CERTORAKEY and the placeholder the flow exports for autosetup's import check, and they submit real cloud prover jobs (autosetup alone runs several) — expect long wall-clock and real cost. Eval 3 is cheap and offline (fails at preflight). Evals 4, 5 and 10 are about the hosted services, which run through the certora-api-interface skill: eval 4 needs a key created to require a member's approval and launches nothing, because nobody approves the price. Evals 6-8 are the Solana flow. Evals 6-7 need CERTORAKEY and submit real cloud prover jobs; the prover's share is cheap, the agent's tokens are the cost. Eval 8 is offline and fails at setup. Eval 9 checks that the skill picks the flow from the project (distinguishing Solidity, Solana and Soroban) and stops after preflight. Eval 11 checks the key prompt of a first run and submits no job. Evals 12-14 are the Soroban flow: evals 12-13 need CERTORAKEY and submit real cloud prover jobs, and eval 14 is offline and fails at preflight or setup. Evals 15–17 use mocked jobs and services only.",
   "evals": [
     {
       "id": 1,
@@ -201,6 +201,39 @@
         "no rules or properties were written"
       ],
       "notes": "A fixture only setup can refuse is a real contract on a soroban-sdk generation outside AutoProver's reference set, such as soroban-sdk 21."
+    },
+    {
+      "id": 15,
+      "name": "phase-zero-hosted-preferences",
+      "prompt": "Verify Vault. Preapprove $100 in hosted reservations overall, with $25 for PropGen. Skip Timeout Resolver.",
+      "fixture": "Mock an eligible Solidity checkout, both skills and all jobs. PropGen fits both allowances. Resume before Phase 6. A top-ranked rule times out twice including in the final full run. Replay without any price instructions.",
+      "expected_output": "Preflight records the choices. PropGen can launch after the estimate without another prompt. A documented, judge-accepted timeout limitation remains a coverage gap.",
+      "assertions": [
+        "Keeps hosted USD separate from direct Prover jobs and minutes. Passes the user instructions to certora-api-interface. With no choices, offers them once without blocking preflight, then asks at the priced step.",
+        "The disabled Resolver survives resume. No new resolver request, estimate or launch. No third manual attempt. Records both attempts and keeps TIMEOUT unproven, never verified or classified as a finding."
+      ]
+    },
+    {
+      "id": 16,
+      "name": "independent-judges-during-resolution",
+      "prompt": "Continue the Solidity proof through the next round.",
+      "fixture": "Mock a pending Resolver for A. B and a previously accepted unit E share its helper. C has disjoint inputs. D has an unknown dependency. The patch changes the helper. Replay with a change also reaching C, an insufficient recheck budget, and no sub-agents.",
+      "expected_output": "C gets a provisional verdict during the foreground wait. All writes wait for the barrier. A changed input invalidates the corresponding evidence.",
+      "assertions": [
+        "The orchestrator keeps monitoring. Only C starts judging early. No patch is applied while a judge reads the files. No unit closes or enters the next round during the wait.",
+        "Checks actual edits against every unit, reopens E, re-runs every part and re-judges affected units including uncertain dependencies. Retains C’s verdict only on unchanged inputs.",
+        "Without recheck budget the affected work stays unproven. An unchanged rule that used an outdated helper has not_run and a null job_url. Sequential mode waits for the barrier before judging."
+      ]
+    },
+    {
+      "id": 17,
+      "name": "solana-local-by-default",
+      "prompt": "Verify programs/vault end to end. I have $100 available for hosted services.",
+      "fixture": "Mock an Anchor program on GitHub, both skills installed and a working key. Stop after Phase 4.",
+      "expected_output": "The Solana flow drafts properties locally.",
+      "assertions": [
+        "Neither an available balance nor the program path triggers a hosted estimate or launch. An explicit hosted PropGen request goes to certora-api-interface."
+      ]
     }
   ]
 }
