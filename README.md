@@ -1,7 +1,9 @@
 <h1 align="center">Certora AutoProver</h1>
 
-Agent skills for formal verification with the Certora Prover and for hosted Certora runs.
-They work in any coding agent that can read a skill.
+<p align="center">
+  Agent skills for formal verification with the Certora Prover and for hosted Certora runs.
+  They work in any coding agent that can read a skill.
+</p>
 
 <p>
   <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.2-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.2"></a>
