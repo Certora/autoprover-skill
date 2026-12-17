@@ -1,4 +1,4 @@
-# Certora AutoProver
+<h1 align="center">Certora AutoProver</h1>
 
 Agent skills for formal verification with the Certora Prover and for hosted Certora runs.
 They work in any coding agent that can read a skill.
