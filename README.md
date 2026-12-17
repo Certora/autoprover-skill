@@ -1,8 +1,7 @@
 <h1 align="center">Certora AutoProver</h1>
 
 <p align="center">
-  Agent skills for formal verification with the Certora Prover and for hosted Certora runs.
-  They work in any coding agent that can read a skill.
+  Agent skills for formal verification with the Certora Prover and specialized formal verification engines.
 </p>
 
 <p>
