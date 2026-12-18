@@ -18,7 +18,8 @@ The reference text `setup` writes covers the ground AutoProver's own author shar
 does not repeat it. `reference/recipes/index.md` lists the recipes by trigger, and `wait` names the
 ones a result matches: K10 for `[3308]` and `[3006]` (the error enum's `name()`, `Vec` growth,
 constant tables, CPI builders), K11 for a job with no verdicts, K16 for `[3001]` and `ruint`, K18 for
-`[6001]`, K19 for `[6002]`, K20 for `[3003]` and byte comparisons. `reference/cvlr.md` has
+`[6001]`, K19 for `[6002]`, K20 for `[3003]` and byte comparisons, K21 for a recursive function and
+`Recursion bound reached`. `reference/cvlr.md` has
 reachability probes, the forked Anchor's panicking `require!`, the rule shapes that keep verdicts
 honest, `NativeInt` as a 256-bit value, and the counterexample values the prover's encoding produces
 (bitwise imprecision, narrow fields, byte order). What is here is what only you can do: patched
@@ -116,17 +117,21 @@ fails fast, so the first change is always a patch; the `HashSet` is generated on
 ### Framework functions left external
 
 - **Recognise:** the functions `wait` lists as treated as external include
-  `<Interface<T> as TryFrom<..>>::try_from`, `CheckOwner::check_owner`, `CheckId::check_id`,
-  `AccountsExit::exit`, `AccountsClose::close`, `anchor_lang::common::close`, `reload`, or the
+  `CheckOwner::check_owner`, `AccountsExit::exit`, `AccountsClose::close`, `reload`, or the
   `Box<T>`/`Option<T>` impls of `try_accounts` (spelled
   `anchor_lang::accounts::boxed::<impl anchor_lang::Accounts<B> for alloc::boxed::Box<T>>::try_accounts`).
+  The starting configuration now analyses `Interface<T>::try_from` with `CheckId::check_id`,
+  `InterfaceAccount<T>::try_from_unchecked`, `SystemAccount::try_from`,
+  `AccountLoader<T>::load_init` and `anchor_lang::common::close`; one of those still listed has a
+  symbol the configuration's patterns miss, which is worth recording with the job.
 - **Cause:** the starting configuration leaves most of `anchor_lang` unanalysed; these are outside
   its list of exceptions, and `prove` takes no inlining directives from you. An external function
-  writes nothing: the check it makes is not analysed, and the `Result` it returns through memory is
-  arbitrary.
+  may write anything its pointer arguments reach: the check it makes is not analysed, the `Result`
+  it returns through memory is arbitrary, and so is what it reaches (`exit` leaves the account data
+  arbitrary).
 - **Recipe:** none from the rule side. In the commentary of every rule whose external list names
-  one, say which check was not analysed: an `InterfaceAccount` owner or program-id check, a close,
-  a boxed field's constraints. For a whole-struct rule over a struct whose boxed `InterfaceAccount`
+  one, say which check was not analysed: an `InterfaceAccount` owner check, a close, a boxed
+  field's constraints. For a whole-struct rule over a struct whose boxed `InterfaceAccount`
   fields are external, do not try to make the wrapper analysed (for example with `#[inline(always)]`
   on the fork's `Box<T>`/`Option<T>` impls in a patched copy). Measured: with it analysed, the
   struct had no accepted path, and every rule over it was vacuous. Skip the whole-struct rule, citing the job.
@@ -210,7 +215,7 @@ Before you call a counterexample a finding, check that the program can produce i
 - **Recognise:** an `is_ok()` or "never returns `Err`" rule VERIFIED on inputs where the code returns
   `Err`, or a counterexample that goes on past an `unwrap()` with values that contradict the code.
 - **Cause:** one of two. The `Err` path is pruned, because a narrow steering field is misread
-  (*Values the program cannot produce* in `reference/cvlr.md`). Or an external conversion that should build the `Err` writes nothing, so the
+  (*Values the program cannot produce* in `reference/cvlr.md`). Or an external conversion that should build the `Err` is not analysed, so the
   `Result`'s tag is arbitrary; the external functions then include a `From<..> for
   anchor_lang::error::Error` conversion. Error formatting alone (`Display::fmt`,
   `alloc::fmt::format`) does not cause it.
@@ -239,6 +244,22 @@ Before you call a counterexample a finding, check that the program can produce i
   that calls the concrete type's method directly. Re-run every rule whose path crosses it: a rule
   that verified only because the call was skipped can change its verdict or time out.
 - **Soundness:** exact.
+
+### A slice after a sort
+
+- **Recognise:** a rule that reads a slice after the program sorts it (`sort`, `sort_unstable`,
+  `sort_by_key`) fails with the slice's contents arbitrary, and the external functions include
+  `driftsort_main` or `ipnsort`.
+- **Cause:** the starting configuration inlines the insertion sort the standard library uses for a
+  slice of up to 20 elements, a loop of about the slice's length under `--loop-iter`, and leaves
+  the sorts of longer slices external, so they havoc the slice. A sort keyed by a byte array or a
+  `Pubkey` compares through byte swaps the prover leaves unconstrained, so its order is not
+  checked even when inlined (*The order of byte arrays and `Pubkey`s* in `reference/cvlr.md`).
+- **Recipe:** bound the slice's length to 20 or fewer where the property allows it, and raise
+  `--loop-iter` to cover it; otherwise state the property against a function below the sort (K7),
+  from a slice already sorted, or record on the property that its rules do not check the sort.
+- **Soundness:** the length bound is a precondition on every verdict it reaches; the descent leaves
+  the sort itself unchecked, and the commentary says so.
 
 ### Writable globals start arbitrary
 

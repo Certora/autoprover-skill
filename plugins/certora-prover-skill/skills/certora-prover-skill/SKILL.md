@@ -4,7 +4,7 @@ description: Guide an interactive Certora proof for Solidity or Solana. Refine a
 license: GPL-3.0-only
 disable-model-invocation: true
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
   author: certora
 ---
 
