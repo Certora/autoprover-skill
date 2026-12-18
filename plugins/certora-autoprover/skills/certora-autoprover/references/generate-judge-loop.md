@@ -38,6 +38,11 @@ Say plainly to the user that you are in sequential mode, because self-review is 
 
 - Give each property its own rule or rules, formalized in the **"VERIFIED = good"** direction (`SKILL.md`, *Properties*).
 - Write the strict property. A rule that permits a loss, a rounding error or any other tolerance must name the source of its bound: the design document, a comment in the code, or the property itself. With no such source, write the strict rule, and if you want to record the tolerance, put it in a separate rule. The judge rejects an unsourced tolerance.
+- **Cover what a precondition leaves out.** A precondition narrows a rule when it excludes inputs or states the property covers: `assets > 0`, a bound on a fee or a loss, a flag that is not set. For each one, do one of these:
+  - Write a **twin rule** for the excluded case: the zero input, the boundary, the extreme value, the paused state. Its expected outcome often differs, such as no revert, no change, or a specific revert. Tag it with the same property.
+  - Give a reason tied to that case: it is unreachable, and an invariant or rule you cite proves that, or the property's text excludes it.
+
+  "Realistic", "simplifies the proof" and "avoids a timeout" are not reasons. A rule split to avoid a timeout still needs a rule for every part it leaves out. A precondition that a trusted party has already applied a documented mitigation (an admin has set a cap to zero, a keeper has already settled) narrows the rule too: its twin is the case where they have not. Record each narrowing with its twin or reason where your flow records narrower proofs.
 - Iterate until the full run is clean (every rule VERIFIED or marked expected-to-fail) or the principled fixes are exhausted. **A generator submits at most 8 prover runs per round.** A full run counts as 1, and so does a run of a few rules. A typecheck submits no job and does not count. Make the 8th run the final full run. Rounds 2 and 3 get 8 runs each.
 - After 2 principled fixes, stop iterating. Leave any pending Solidity resolver request for the orchestrator. For a remaining failure, mark the rule expected-to-fail as a genuine issue when the counterexample demonstrates one, or as a prover limitation when principled fixes are exhausted. Justify any skip. Never weaken a rule until it passes.
 - Hand over what your flow lists, then stop. Generation never reviews its own work in the same pass.
@@ -45,6 +50,8 @@ Say plainly to the user that you are in sequential mode, because self-review is 
 ## The judge
 
 A fresh adversarial reviewer: a separate sub-agent in parallel mode, a fresh-context review pass in sequential mode. It gets the property list from the property file, never the generator's brief, and the other inputs your flow lists. Its verdict is ACCEPT or REJECT, nothing else, with concrete feedback. A generator may rebut feedback on its next round, but only with hard evidence: a typecheck or compile error, a persistent counterexample, a job link, a docs citation. A rebuttal is not a get-out-of-jail-free card.
+
+For every precondition in a rule that the property's text does not imply, the judge finds the twin rule or the case-specific reason (*The generator*, above), and reads the cited invariant or the property's text to check that reason. A precondition with neither leaves the property unformalized in the part it excludes: reject the rule, or accept it only with the property recorded as proved in a narrower form, never as proved in full. This holds for a precondition an earlier round's judge asked for.
 
 ## Round cap
 

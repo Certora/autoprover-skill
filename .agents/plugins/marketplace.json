@@ -20,7 +20,7 @@
     },
     {
       "name": "certora-autoprover",
-      "version": "0.14.0",
+      "version": "0.14.1",
       "description": "End-to-end formal verification of a Solidity contract, a Solana program, or a Soroban contract with the Certora Prover. The skill detects the target from the request and the project (a Foundry or Hardhat project, an Anchor, Pinocchio, jiminy or solana-program crate, or a Soroban contract crate on soroban-sdk 22 or 25), analyzes the system's components, sets up the prover, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVL or CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification \u2014 ending with a verification report.",
       "source": {
         "source": "local",
