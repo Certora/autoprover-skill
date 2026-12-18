@@ -1,83 +1,112 @@
-# AGENTS.md
+# Certora AutoProver
 
-This repository is a marketplace of Certora agent skills, one plugin per skill under
-`plugins/`. Each plugin directory is self-contained, because an installed plugin is a copy of
-that directory and nothing else. It holds three skills:
+The Certora AutoProver marketplace contains three skills, one plugin per skill under
+`plugins/`. Each plugin directory is self-contained because the installer copies only that
+directory.
 
-- `certora-autoprover`, an end-to-end formal-verification flow for Solidity contracts using the
-  Certora Prover, in `plugins/certora-autoprover/skills/certora-autoprover/`. The rest of this
-  file is about it, and its paths are relative to that directory.
-- `certora-autoprover-solana`, the same flow for Solana programs, with CVLR rules and the
-  Certora Solana Prover, in `plugins/certora-autoprover-solana/skills/certora-autoprover-solana/`.
-  Use it when the request is to verify a Solana or Anchor program. Its `SKILL.md` is the flow of
-  record; it reads its CVLR reference from the AutoProver commit it pins, not from this repository.
-- `certora-autoprover-soroban`, the same flow for Soroban (Stellar) contracts, with CVLR rules
-  and the Certora Soroban Prover, in
-  `plugins/certora-autoprover-soroban/skills/certora-autoprover-soroban/`. Use it when the
-  request is to verify a Soroban contract. Like the Solana skill, its `SKILL.md` is the flow of
-  record and its CVLR reference comes from the AutoProver commit it pins.
+- `certora-api-interface` is the [hosted runs workflow](plugins/certora-api-interface/skills/certora-api-interface/SKILL.md)
+  for estimates, launches, monitoring and results. It is the only skill that describes the
+  Certora Runs API. **Always have it available, and load it first**: the other two skills hand
+  every hosted run to it by name.
+- `certora-autoprover`, an end-to-end formal-verification flow for Solidity contracts,
+  Solana programs, and Soroban contracts using the Certora Prover, in
+  `plugins/certora-autoprover/skills/certora-autoprover/`. The rest of this file is about it,
+  and its paths are relative to that directory.
+- `certora-prover-skill` is the [guided proof workflow](plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md)
+  for a specific Solidity or Solana property.
 
 If your agent loads `SKILL.md` files on its own, you do not need this file: read the `SKILL.md`
 of the skill the request is for instead.
 
 ## When it applies
 
-Use it when the request is to formally verify a Solidity contract, prove properties about one,
-or produce and check CVL specs, rules or invariants with the prover: "formally verify
-src/Vault.sol:Vault", "come up with properties for this contract and prove them", "audit
-contract X with the prover", "write a Certora spec for X and run it".
+Use it when the request is to formally verify a Solidity contract, a Solana program, or a
+Soroban contract, prove properties about one, or produce and check CVL or CVLR rules with the
+prover: "formally verify src/Vault.sol:Vault", "verify the Solana program in programs/vault",
+"formally verify the Soroban contract in contracts/token", "come up with properties for this
+contract and prove them", "audit X with the prover", "write a Certora spec for X and run it".
+
+The user does not have to say which chain the code is for. `SKILL.md` says how to tell from the
+request and the project, and what to do when the project holds more than one.
 
 ## What to read
 
-`SKILL.md` is the flow of record: phases 0-7. Read it in full before acting. It names nine
-references, each read when its phase needs it:
+`SKILL.md` first, in full. It picks the target, says how hosted runs are handed to
+`certora-api-interface`, and holds the rules the flows share: what a verdict means, the
+phases 0-7 and their artifacts, waiting for a job, preflight, properties, and the report. Then
+read the flow of record for the target, in full, before acting:
 
-- `references/autosetup.md`, `certora-autosetup` invocation, outputs, failure modes
-- `references/property-generation.md`, launching the hosted property generator and assigning its properties to components
+- `references/solidity/flow.md`, the Solidity flow, with CVL rules and `certoraRun`
+- `references/solana/flow.md`, the Solana flow, with CVLR rules and the Certora Solana Prover
+- `references/soroban/flow.md`, the Soroban flow, with CVLR rules and the Certora Soroban Prover
+
+All three flows use two shared references:
+
 - `references/property-classes.md`, the questions to work through before drafting properties
-- `references/cvl-writing.md`, docs map, the CVL guidelines, the judge checklist
-- `references/cvl-pitfalls.md`, prover traps that are on no single docs page
-- `references/prover-loop.md`, building confs, running `certoraRun`, reading results
-- `references/timeout-resolver.md`, handing a timed-out rule to the hosted Timeout Resolver and applying what it returns
-- `references/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
-- `references/runs-api.md`, the Certora Runs API rules both hosted services share: key, optional additions, errors, idempotency, quotes and approval keys, waiting, cost
+- `references/generate-judge-loop.md`, the generate and judge loop of Phase 6: roles, modes, round cap, prover budget, completion
+
+The Solidity flow names seven more, each read when its phase needs it:
+
+- `references/solidity/autosetup.md`, `certora-autosetup` invocation, outputs, failure modes
+- `references/solidity/property-generation.md`, when the flow asks for a hosted property generation run and how it assigns the properties to components
+- `references/solidity/cvl-writing.md`, docs map, the CVL guidelines, the judge checklist
+- `references/solidity/cvl-pitfalls.md`, prover traps that are on no single docs page
+- `references/solidity/prover-loop.md`, building confs, running `certoraRun`, reading results
+- `references/solidity/timeout-resolver.md`, when a timed-out rule is handed to the hosted Timeout Resolver and how a resolution is applied
+- `references/solidity/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
+
+The Solana flow names three more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
+
+- `references/solana/dependency-moves.md`, dependency changes that let a refused project verify
+- `references/solana/source-edits.md`, the source edits a timeout may call for, and what each costs a verdict
+- `references/solana/prover-blockers.md`, prover blockers and what to do about each
+
+The Soroban flow names one more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
+
+- `references/soroban/sdk-versions.md`, patch-level `soroban-sdk` updates that let a refused project verify, and when an unsupported SDK generation must stop
 
 `evals/evals.json` is a dev-time eval set for working on the skill, not part of running it.
-Two of its three evals submit real cloud prover jobs and cost money.
+Most of its evals submit real cloud prover jobs and cost money; its notes say which.
 
 ## What the flow needs from you
 
 - A shell and file read/write, plus the ability to leave a command running for up to about 2h
-  while you wait on it. `nohup <cmd> > certora/logs/<name>.log 2>&1 &` starts it, and a bounded
-  foreground loop on its PID waits for it, called again until the process ends. Never wait
-  through a background monitor or a wake-up notice. See SKILL.md, "Inputs, artifacts, resume".
+  while you wait on it, in the foreground. Never wait through a background monitor or a wake-up
+  notice. See `SKILL.md`, "Waiting for a job", and the waiting commands of your flow.
 - Some way to read pages under https://docs.certora.com/en/latest/, a web-fetch tool or `curl`
-  from the shell. Those docs are the authority on CVL; never answer from memory.
-- Sub-agents, if you have them: the CVL and prover loop runs generator and judge batches in
-  parallel. Without that primitive, run the same two roles one component at a time and keep
+  from the shell. Those docs are the authority on CVL and CVLR; never answer from memory.
+- Sub-agents, if you have them: the rules and prover loop runs generator and judge batches in
+  parallel. Without that primitive, run the same two roles one unit at a time and keep
   them separate: the generation pass never accepts its own work, and the judging pass re-reads
-  the spec, the contract and the recorded prover status from disk rather than from memory. A
+  the rules, the source and the recorded prover status from disk rather than from memory. A
   second session is the stronger separation where you can get one.
+- The `certora-api-interface` skill, for the hosted services of the Solidity flow: hosted
+  property generation and the Timeout Resolver. This skill calls no hosted service itself and
+  never approves a price for the user. Without that skill the flow still runs: it says so once
+  and drafts the properties itself.
 
 ## Environment
 
-The flow opens by checking the machine: `certoraRun`, `certora-autosetup`, `CERTORAKEY`,
-Java 19 or newer, and a compiler manager. It stops with a specific message if one is missing.
-When a tool is missing, it says what it will install and asks before it installs it.
+Each flow opens by checking the machine and stops with a specific message if something is
+missing. A missing `CERTORAKEY` is the exception: the flow says how to create one at
+`app.certora.com` and goes on until the first prover job needs it. When a tool is missing, it says what it will install and asks before it installs it.
+All three need `uv` and `CERTORAKEY`. The Solidity flow also needs `certoraRun`,
+`certora-autosetup`, Java 19 or newer, and a compiler manager. The Solana flow also needs
+rustup, a C compiler, and the Rust and Solana toolchain `certora-cvlr toolchain` lists. The
+Soroban flow also needs rustup, a C compiler, and the Rust toolchains and `wasm32v1-none`
+target `certora-cvlr toolchain --chain soroban` lists.
 
 Three things to know before you stop over them:
 
-- `CERTORAKEY` carries one organization API key, for the prover and for the Certora Runs
-  API behind the hosted property generator and the Timeout Resolver. A key without the Runs
-  API permissions still gets through the flow: Phase 4 then drafts the properties itself.
-  `references/property-generation.md` and `references/timeout-resolver.md` list the
-  permissions each needs.
-- No Anthropic key is needed. The flow runs `certora-autosetup --skip-llm`, which turns off
-  every LLM call autosetup makes. The variable is still read at import and only its
-  non-emptiness is checked, never the value, so export a placeholder and move on. Summaries
+- `CERTORAKEY` carries one organization API key. The flows use it for the prover. What a hosted
+  run needs from a key is `certora-api-interface`'s to check and to report.
+- No model API key is needed. The Solana and Soroban flows make no model call. The Solidity flow runs
+  `certora-autosetup --skip-llm`, which turns off every LLM call autosetup makes. The
+  `ANTHROPIC_API_KEY` variable is still read at import and only its non-emptiness is checked,
+  never the value, so export a placeholder and move on. Summaries
   are then static only, which weakens the specs built on them; a user with a real key can drop
   `--skip-llm` and pay for the better summaries.
-- Compilers are a per-project question, answered while the project's setup is built rather
+- Solidity compilers are a per-project question, answered while the project's setup is built rather
   than at install time. Read the project's resolved build plan (`forge compiler resolve
   --json -vv` for Foundry, autosetup's own extractor for Hardhat) rather than its pragmas,
   install what it resolves to with `solc-select install`, and reach each version through a
@@ -89,8 +118,8 @@ Three things to know before you stop over them:
 
 ## House rules for this flow
 
-- A rule that fails because it exposes a real contract bug is the product, not a defect.
-  Report it, never weaken the spec to make it green.
+- A rule that fails because it exposes a real bug in the code is the product, not a defect.
+  Report it, never weaken the rule to make it green.
 - Skips and expected failures are first-class outcomes, recorded with reasons.
 - Everything lands under the target project's `certora/` directory, so an interrupted run
   resumes from the artifacts rather than starting over.
@@ -99,5 +128,5 @@ Three things to know before you stop over them:
 
 Copyright (C) 2026 Certora Ltd. Licensed under the GNU General Public License v3.0 only
 (SPDX: `GPL-3.0-only`); the full text is in [LICENSE](LICENSE). This skill is a derivative
-work of [AutoProver](https://github.com/Certora/AutoProver), which Certora Ltd. licenses
+work of [Certora AutoProver](https://github.com/Certora/AutoProver), which Certora Ltd. licenses
 GPL-3.0-only, and which provides `certora-autosetup`.

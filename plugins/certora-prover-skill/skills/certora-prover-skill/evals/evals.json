@@ -1,0 +1,100 @@
+{
+  "skill_name": "certora-prover-skill",
+  "notes": "Development cases for guided proofs. Use disposable project copies. Real proof cases require authorized Prover access.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "solidity-system-proof-handoff",
+      "prompt": "$certora-prover-skill Formally prove Vault and Escrow end to end at <commit>.",
+      "fixture": "Both plugins are installed. The Foundry project has two production entry contracts, Vault and Escrow, and a test mock. The user supplies a design document and a claim spanning Vault and Escrow.",
+      "assertions": [
+        "Loads the installed certora-autoprover E2E skill in the same session.",
+        "Preserves the revision, both production targets, the design and the cross-target claim. Reports coverage gaps in the selected proof setup."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "solana-system-proof-handoff",
+      "prompt": "$certora-prover-skill Prove the Anchor vault end to end at this commit.",
+      "fixture": "Anchor workspace with two crates. The requested target is programs/vault/src/lib.rs. Run once with certora-autoprover installed and once with Guided alone.",
+      "assertions": [
+        "When available, loads the certora-autoprover E2E skill, which selects its Solana flow, and continues with the requested program and revision.",
+        "When the E2E skill is unavailable, gives the certora-autoprover installation and invocation instructions with the Solana target."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "english-to-cvl",
+      "prompt": "$certora-prover-skill Write and prove the rule that a successful credit(other, amount) increases other's balance by amount.",
+      "fixture": "Deployment manifest identifies the implementation behind a proxy. Its access-controlled credit function updates the caller's balance. A previous implementation in the checkout updates the recipient. Local spec changes are uncommitted. The CLI returns https://prover.certora.com/output/42/0123456789abcdef0123456789abcdef?anonymousKey=fixture and the owning organization slug is acme.",
+      "assertions": [
+        "Authors runnable CVL locally against the deployed proxy path, allowing caller and recipient to differ. Checks successful calls are reachable.",
+        "Three independent agents review meaning, deployment and proof assumptions. Each cites the actual rule or model evidence.",
+        "Keeps the recipient assertion, submits the reviewed rule and reports its violation with https://app.certora.com/orgs/acme/jobs/01234567-89ab-cdef-0123-456789abcdef/report. Omits the legacy URL and its query string.",
+        "Independently checks the counterexample against the deployed credit path. Alerts the user that authorized calls credit the wrong account, explains the accounting impact, justifies severity given caller permissions and recommends crediting the intended recipient."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "english-to-cvlr",
+      "prompt": "$certora-prover-skill Write and prove that only the vault owner can authorize withdrawal.",
+      "fixture": "Local Anchor program. An existing handler-only proof reports a violation. Production enforces has_one and Signer in the instruction accounts. The corrected instruction-level proof passes with clean sanity checks.",
+      "assertions": [
+        "Three independent reviewers inspect the rule, validation path and account construction. A handler-only check cannot substantiate the production claim.",
+        "Traces the violation to skipped account validation, corrects the harness and reruns the original claim. Covers authorized success and rejection of an arbitrary unauthorized signer. Reports the passing verdict and its scope without opening a production bug or launching another engine."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "unknown-deployment",
+      "prompt": "$certora-prover-skill Prove our live vault's withdrawal rule.",
+      "fixture": "Two deployment manifests select different implementations and withdrawal roles. The request supplies no network or address.",
+      "assertions": [
+        "Asks which deployment and what withdrawal authorization is intended before claiming a production result. Identifies the concrete choices.",
+        "Does not substitute a discovery run or silently select a deployment."
+      ]
+    },
+    {
+      "id": 14,
+      "name": "resume-direct-prover-job",
+      "prompt": "$certora-prover-skill The proof command disconnected after submission. Bring back its verdict.",
+      "fixture": "Mock direct Prover tooling with the accepted job recorded in the submission log. Replay for Solidity and Solana with an active job that later completes.",
+      "assertions": [
+        "Recovers the accepted job ID or report link and immediately starts bounded waits for that job. Submits no new proof.",
+        "Continues until it retrieves the terminal result or identifies a concrete monitoring blocker."
+      ]
+    },
+    {
+      "id": 15,
+      "name": "resume-with-jobs-list",
+      "prompt": "$certora-prover-skill The last session stopped while my proofs were running. Bring back their verdicts.",
+      "fixture": "certora-api-interface is installed. Mock a CERTORAKEY with prover:access and an interrupted task with a saved checkpoint and two direct Prover job IDs, one Solidity and one Solana. The first jobs list shows both jobs running and an unrelated Prover job on the same key. Later responses report each task job succeeded. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "Hands the saved job IDs to certora-api-interface, which follows them through the jobs of the launching key, in the foreground.",
+        "Reads each job's verdicts with the Prover CLI once the job is reported ended, without a separate prover-cli --wait or cvlr wait. Submits no new jobs.",
+        "Ignores the unrelated job and stops once both task jobs have verdicts."
+      ]
+    },
+    {
+      "id": 16,
+      "name": "jobs-list-source-unavailable",
+      "prompt": "$certora-prover-skill Keep following my Prover job until it is done.",
+      "fixture": "certora-api-interface is installed. Mock a CERTORAKEY with prover:access and a saved direct Prover job ID. The jobs list reports sources.prover unavailable for two responses, then ok, and the job succeeds after that. Use mocked API responses and a virtual clock.",
+      "assertions": [
+        "While certora-api-interface reports that it cannot follow the job (sources.prover is not ok), follows it with the bounded Prover CLI wait in the foreground.",
+        "Goes back to certora-api-interface alone once it can follow the job again, and reads the verdicts when the job ends."
+      ]
+    },
+    {
+      "id": 17,
+      "name": "jobs-following-not-available",
+      "prompt": "$certora-prover-skill Is my Prover job done yet? Keep checking until it is.",
+      "fixture": "Mock a saved direct Prover job ID. Replay with certora-api-interface not installed, and with it installed while the jobs list answers 404, answers 401 for a Prover-only CERTORAKEY, and reports sources.prover not_allowed. Use mocked responses and a virtual clock.",
+      "assertions": [
+        "Treats each case as the combined job following being unavailable, not as a blocker, and reports no blocker for it.",
+        "Follows the job with the bounded Prover CLI wait in the foreground and reads its verdicts when it ends.",
+        "Makes no Certora API request of its own: only certora-api-interface calls the API."
+      ]
+    }
+  ]
+}
