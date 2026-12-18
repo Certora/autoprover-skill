@@ -8,11 +8,12 @@ When the project qualifies, the generator is the default source of Phase 4's pro
 
 ## When the project qualifies
 
-The service clones the project from GitHub, so it sees a commit, not your working tree. Ask for a run only when all of these hold:
+If the user requested local drafting or set a zero allowance for PropGen, skip automatic generation and draft locally. Check the following before asking for any estimate, including one requested separately. The service clones the project from GitHub and sees only the committed files.
 
 - The `certora-api-interface` skill is installed.
 - The project root is inside a git repository whose `origin` remote is on `github.com`.
-- `git status --porcelain` lists no change to a `.sol` file. Changes elsewhere do not matter.
+- The main contract exists at the requested commit and is a concrete Solidity contract. Confirm the repository-relative path and declaration from the source. If several targets match, ask which to use. Explain an incompatible target and skip hosted generation.
+- The checkout matches the requested revision and has no uncommitted Solidity changes, including untracked sources. Use `git status --porcelain --untracked-files=all` to check.
 
 Whether GitHub has the commit of `git rev-parse HEAD`, and whether the service can read it, is for the estimate to say.
 
@@ -24,7 +25,7 @@ Ask right after Phase 1, so the run overlaps Phases 2 and 3. Hand `certora-api-i
 - the main contract, as its path relative to the repository root, which is not always the project root, and its name;
 - the design document Phase 1 found, when it is committed at that commit as a Markdown or PDF file.
 
-Give that skill the user's Phase 0 choices. It shows the estimate and checks whether the user's approval covers this launch, including the remaining overall and PropGen budgets. A zero allowance skips hosted generation. Unless the user changes a limit, an estimate outside it stays unsubmitted.
+Give that skill the user's Phase 0 choices. For an estimate-only request, return the price and draft locally without launching, even with preapproval. Otherwise the skill shows the estimate and checks whether the user's approval covers this launch, including the remaining overall and PropGen budgets. A zero allowance skips hosted generation. Unless the user changes a limit, an estimate outside it stays unsubmitted.
 
 - For a key that can launch directly, proceed without another prompt when covered. Otherwise ask once here in an interactive session. Once approved, launch and continue Phases 2 and 3 while it runs. Do not wait for the run here: tell that skill to defer its monitoring to Phase 4. It keeps the record of the launch.
 - If member approval is required on the dashboard, always give the user the price and link, even with preapproval. Defer that wait too. Phases 2 and 3 go on. When Phase 4 starts, have that skill check once: if approved and still within the user's limits, launch and follow it to the end. Otherwise draft locally and retire the unlaunched request so later approval cannot trigger it.

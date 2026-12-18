@@ -4,27 +4,26 @@ The Certora AutoProver marketplace contains three skills, one plugin per skill u
 `plugins/`. Each plugin directory is self-contained because the installer copies only that
 directory.
 
-- `certora-api-interface` is the [hosted runs workflow](plugins/certora-api-interface/skills/certora-api-interface/SKILL.md)
-  for estimates, launches, monitoring and results. It is the only skill that describes the
-  Certora Runs API. **Always have it available, and load it first**: the other two skills hand
-  every hosted run to it by name.
-- `certora-autoprover`, an end-to-end formal-verification flow for Solidity contracts,
-  Solana programs, and Soroban contracts using the Certora Prover, in
-  `plugins/certora-autoprover/skills/certora-autoprover/`. The rest of this file is about it,
-  and its paths are relative to that directory.
-- `certora-prover-skill` is the [guided proof workflow](plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md)
-  for a specific Solidity or Solana property.
+## Choose the first skill
 
-If your agent loads `SKILL.md` files on its own, you do not need this file: read the `SKILL.md`
-of the skill the request is for instead.
+- Use [`certora-prover-skill`](plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md)
+  to draft or fix CVL or CVLR rules, suggest properties locally, prove supplied claims, run
+  existing configurations or resume direct Prover jobs on Solidity or Solana. Writing or
+  editing alone does not authorize submission.
+- Use [`certora-autoprover`](plugins/certora-autoprover/skills/certora-autoprover/SKILL.md)
+  to discover and prove properties across a Solidity contract, Solana program or Soroban
+  contract. Keep the full workflow if the user also names a particular property to include.
+- Use [`certora-api-interface`](plugins/certora-api-interface/skills/certora-api-interface/SKILL.md)
+  for hosted operations and existing hosted runs. It alone describes the Runs API. It checks
+  PropGen compatibility, recommends the local workflow for new full hosted verification and
+  explains why new AutoFuzzer runs are unavailable.
+- Explain counterexamples, timeouts and vacuity directly. Review harnesses and code
+  without invoking a Certora skill. If scope is ambiguous, ask before choosing a workflow.
 
-## When it applies
+## End-to-end verification
 
-Use it when the request is to formally verify a Solidity contract, a Solana program, or a
-Soroban contract, prove properties about one, or produce and check CVL or CVLR rules with the
-prover: "formally verify src/Vault.sol:Vault", "verify the Solana program in programs/vault",
-"formally verify the Soroban contract in contracts/token", "come up with properties for this
-contract and prove them", "audit X with the prover", "write a Certora spec for X and run it".
+The rest of this file covers `certora-autoprover`. Its paths are relative to
+`plugins/certora-autoprover/skills/certora-autoprover/`.
 
 The user does not have to say which chain the code is for. `SKILL.md` says how to tell from the
 request and the project, and what to do when the project holds more than one.
@@ -66,7 +65,8 @@ The Soroban flow names one more and reads its CVLR reference from the commit it 
 - `references/soroban/sdk-versions.md`, patch-level `soroban-sdk` updates that let a refused project verify, and when an unsupported SDK generation must stop
 
 `evals/evals.json` is a dev-time eval set for working on the skill, not part of running it.
-Most of its evals submit real cloud prover jobs and cost money; its notes say which.
+Most of its evals submit real cloud prover jobs and cost money. For skill selection only,
+use the [routing tests](tests/routing/README.md) outside the plugins.
 
 ## What the flow needs from you
 

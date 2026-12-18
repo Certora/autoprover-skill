@@ -308,3 +308,12 @@ jobs:
             exit 1
           fi
           echo "ok  no Markdown file carries a SHA"
+
+      # Inspect the catalogs sent to a local stub, with no user accounts or model calls.
+      - name: Check implicit skill discovery in Codex and Claude Code
+        run: |
+          set -eu
+          npm install --prefix "$RUNNER_TEMP/routing" --no-fund --no-audit --no-save \
+            @openai/codex@0.179.0 @anthropic-ai/claude-code@2.1.340
+          export PATH="$RUNNER_TEMP/routing/node_modules/.bin:$PATH"
+          python3 -m unittest discover -s tests/routing -v

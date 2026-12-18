@@ -2,6 +2,8 @@
 
 Use the project's existing spec, deployment configuration and prover command when they cover the requested claim. Run from the project root with Java 19+, the project's Solidity compiler(s) and `CERTORAKEY` for cloud submissions.
 
+For writing or editing alone, use the existing project files and [CVL guidance](#write-and-prove-the-users-claim). Skip AutoSetup and cloud submissions. If setup is missing, describe the unresolved dependencies alongside the draft.
+
 ## Build the scene
 
 Identify the concrete main contract, its production entry point and the dependency graph it actually calls. Match the deployed revision, compiler, optimizer, via-IR, EVM version, library links, constructor/initializer arguments and proxy implementation/storage as relevant to the claim. A verified implementation in isolation can still say nothing about the initialized proxy. Distinguish the current deployment from all configurations reachable through upgrades or admin setters.
@@ -49,6 +51,8 @@ rule onlyOwnerMaySetFee(env e, uint256 fee) {
 
 For this example, check that a non-owner can reach the call and separately witness a valid owner's successful call. A contract that rejects everyone satisfies the rejection rule. If the claim instead covers every way the fee can change, include all production writers.
 
+Only for a requested direct proof or execution, run the following commands.
+
 ```bash
 certoraRun "$conf" --compilation_steps_only
 # Once the typecheck succeeds:
@@ -69,4 +73,4 @@ When the `certora-api-interface` skill follows the job with the key that launche
 
 Repeat the bounded wait while it reports `RUNNING`. Give the shell timeout room for the status requests. For several jobs, pass their IDs together. If a wait is interrupted, resume with the same IDs. `CHECK_FAILED` is a status-check error. Retry a transient error or identify the blocker. If a wait call exceeds the tool timeout, use the same installed CLI for paced `--job-id "$job_id" --status-only --format json` checks in the foreground.
 
-When a job ends, inspect its final status and leaf verdicts, vacuity checks, call resolution and failing traces. Use `--job-id "$job_id" --verdicts` with the same CLI for verdicts and counterexamples. Rerun affected rules after edits to code, spec, dependencies or modeling.
+When a job ends, inspect its final status and leaf verdicts, vacuity checks, call resolution and failing traces. Use `--job-id "$job_id" --verdicts` with the same CLI for verdicts and counterexamples. Within a requested proof, rerun affected rules after edits to code, spec, dependencies or modeling. For a monitoring request, stop at the result.

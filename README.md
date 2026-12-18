@@ -5,9 +5,9 @@
 </p>
 
 <p>
-  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.2-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.2"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.14.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.14.0"></a>
-  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.1-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.1"></a>
+  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.3-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.3"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.15.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.15.0"></a>
+  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.2-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.2"></a>
 </p>
 
 
@@ -27,11 +27,17 @@ installing any tools. If you have no `CERTORAKEY` yet, it tells you how to creat
 
 ## Skills
 
-| Skill | Use it for | What you get |
+| Request | First skill | What happens |
 | --- | --- | --- |
-| [`certora-api-interface`][api] | Estimating, launching, and following hosted Certora runs. Install it first, with every setup: the other skills hand their hosted runs to it. | Cost estimates, run status, reports, artifacts, and generated files. A launch needs your approval of the price. |
-| [`certora-autoprover`][autoprover-skill] | End-to-end verification of a Solidity contract, a Solana program, or a Soroban contract. It picks the flow from your request and your project. | Security properties, CVL or CVLR rules, and a report with Prover verdicts, counterexamples, and coverage gaps. |
-| [`certora-prover-skill`][guided] | Working through one property, in Solidity or Solana, with the agent. | A reviewed CVL or CVLR rule and its Prover verdict. |
+| Write or fix a CVL or CVLR rule, prove specific claims, run an existing configuration or resume a direct Prover job | [`certora-prover-skill`][guided] | Works on the requested Solidity or Solana properties. Writing and editing alone stop at a draft. |
+| Discover properties and prove them across a contract, program or system | [`certora-autoprover`][autoprover-skill] | Runs the end-to-end workflow in your checkout for Solidity, Solana or Soroban. Includes specific claims when you also request full coverage. |
+| Estimate PropGen, evaluate Solidity specs through the hosted service, request AI Auditor or Timeout Resolver, or follow hosted runs | [`certora-api-interface`][api] | Checks eligibility and pricing before new work. An estimate stops at the price. |
+| Explain a counterexample, timeout or vacuous proof, or review a CVLR harness | No skill needed | The agent can answer from your code and reports without starting a proof. |
+
+For a new hosted Certora AutoProver verification, the agent recommends the local
+`certora-autoprover` skill and waits for your choice. The hosted `prioritized` and
+`comprehensive` modes are being phased out. AutoFuzzer is deprecated and unavailable for
+new runs. You can still follow existing runs and retrieve their results.
 
 ## Example requests
 
@@ -40,16 +46,20 @@ installing any tools. If you have no `CERTORAKEY` yet, it tells you how to creat
 - “Verify Vault. Preapprove $100 in hosted reservations, with at most $25 for PropGen.”
 - “Verify Vault without Timeout Resolver.”
 - “Verify the program in `programs/vault` end to end.”
-- “Estimate hosted PropGen for `programs/vault/src/lib.rs` at this commit.”
+- “Estimate PropGen for this project.”
+- “Write a CVL rule for this property. Only the owner can withdraw.”
 - “Verify the Soroban contract in `contracts/token` end to end.”
 - “Help me write and prove a rule that only the owner can withdraw from `src/Vault.sol:Vault`.”
 - “Check the status of this hosted run and fetch its report when it finishes.”
 
-Solana proofs draft properties locally by default. Hosted Solana PropGen takes one program per run.
+PropGen detects the target from your code. It supports concrete Solidity contracts or one
+Solana program per run. It asks which target to use if several match and explains incompatible
+code before any pricing or launch request. Solana and Soroban verification draft properties
+locally by default.
 For Solidity, you can preapprove a total or separate amounts for PropGen and Timeout Resolver.
 A reservation limits the amount held at launch. Usage charges can exceed that amount.
 
-Certora AutoProver sends the code needed for each Prover job to the Certora cloud. Its report in
+The local workflow sends the code needed for each Prover job to the Certora cloud. Its report in
 `certora/report/` records the checked properties, their assumptions and bounds, and any coverage gaps.
 Reuse the generated specs and configurations with [Certora's GitHub Action][prover-action].
 

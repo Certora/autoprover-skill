@@ -6,8 +6,8 @@
   "plugins": [
     {
       "name": "certora-api-interface",
-      "version": "0.1.2",
-      "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs (AI Auditor, Certora AutoProver, AutoFuzzer, hosted PropGen, Timeout Resolver), retrieve reports and artifacts, or commit generated files to a pull request.",
+      "version": "0.1.3",
+      "description": "Use the Certora Runs API for hosted PropGen, Solidity spec evaluation, Timeout Resolver, AI Auditor, cost estimates, account access, job tracking, reports and artifacts.",
       "source": {
         "source": "local",
         "path": "./plugins/certora-api-interface"
@@ -20,8 +20,8 @@
     },
     {
       "name": "certora-autoprover",
-      "version": "0.14.0",
-      "description": "End-to-end formal verification of a Solidity contract, a Solana program, or a Soroban contract with the Certora Prover. The skill detects the target from the request and the project (a Foundry or Hardhat project, an Anchor, Pinocchio, jiminy or solana-program crate, or a Soroban contract crate on soroban-sdk 22 or 25), analyzes the system's components, sets up the prover, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVL or CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification \u2014 ending with a verification report.",
+      "version": "0.15.0",
+      "description": "Run or resume end-to-end formal verification of Solidity contracts, Solana programs or Soroban contracts with the Certora Prover. Discover and prove security properties, then report verdicts and coverage gaps.",
       "source": {
         "source": "local",
         "path": "./plugins/certora-autoprover"
@@ -34,8 +34,8 @@
     },
     {
       "name": "certora-prover-skill",
-      "version": "0.2.1",
-      "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
+      "version": "0.2.2",
+      "description": "Turn English properties into CVL or CVLR rules for Solidity or Solana, fix rules, prove specific claims, run existing Certora configurations or resume direct Prover jobs.",
       "source": {
         "source": "local",
         "path": "./plugins/certora-prover-skill"
