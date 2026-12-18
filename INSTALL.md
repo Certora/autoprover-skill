@@ -1,84 +1,104 @@
-# Installing certora-autoprover
+# Installing Certora AutoProver
 
-## Prerequisites
+One repository, `Certora/autoprover-skill`, with three skills. Install all three, in this order:
 
-- For a Solidity contract: a Foundry or Hardhat project that builds, with `forge` or `node`, and
-  Java 19 or newer.
-- For a Solana program: an Anchor, Pinocchio, jiminy or `solana-program` crate, [rustup](https://rustup.rs)
-  and a C compiler. The skill checks for the rest of the Rust and Solana toolchain and installs
-  it with your go-ahead.
-- For a Soroban contract: a crate on soroban-sdk 22 or 25, [rustup](https://rustup.rs) and a
-  C compiler. The skill checks for the pinned Rust toolchains and the wasm target and installs
-  them with your go-ahead.
-- [`uv`](https://docs.astral.sh/uv/getting-started/installation/). The skill installs its tools
-  with it. It does not install uv itself.
-- `CERTORAKEY`, required: one organization API key, created on the API Access page at
-  `app.certora.com`. Tick "Use Certora Prover" so it runs the prover. Tick "Create runs",
-  "Read runs and results", "Cancel runs" and "Download artifacts".
+1. `certora-api-interface`: hosted Certora runs. Always first: the other two hand their hosted
+   runs to it by name.
+2. `certora-autoprover`: end-to-end verification of a Solidity contract, a Solana program, or a Soroban contract.
+3. `certora-prover-skill`: a guided proof of one property.
 
-Export the key in your shell startup file, and put `~/.local/bin`, where uv places its tools,
-on your PATH. Then restart your agent so it inherits both:
+## Install
+
+Use the first way that your agent supports.
+
+**A plugin marketplace.** Add the repository as a marketplace, named `certora-skills`, and install
+the three plugins from it:
+
+```sh
+# Claude Code
+claude plugin marketplace add Certora/autoprover-skill
+claude plugin install certora-api-interface@certora-skills
+claude plugin install certora-autoprover@certora-skills
+claude plugin install certora-prover-skill@certora-skills
+```
+
+```sh
+# Codex
+codex plugin marketplace add Certora/autoprover-skill
+codex plugin add certora-api-interface@certora-skills
+codex plugin add certora-autoprover@certora-skills
+codex plugin add certora-prover-skill@certora-skills
+```
+
+To test a branch, check it out and pass the absolute path of the checkout to `marketplace add`.
+
+**A skill installer.** Point it at the repository `Certora/autoprover-skill` and take the three
+skills. Each is a directory `plugins/<name>/skills/<name>/` with a `SKILL.md`.
+
+**Neither.** Clone the repository where the agent can read it and hand the agent
+[`AGENTS.md`](AGENTS.md) from its root.
+
+A plugin or a skill installed during a session is usually loaded at the next start of the agent.
+
+## The key
+
+You can start without one: the skills tell you when they need it.
+
+`CERTORAKEY` is one organization API key, created on the API Access page at
+[app.certora.com](https://app.certora.com). A new account needs no credit card.
+
+- Tick "Use Certora Prover" to run the prover. `certora-autoprover` and `certora-prover-skill`
+  need nothing else.
+- For hosted runs, also tick "Create runs", "Read runs and results", "Cancel runs" and "Download
+  artifacts".
+
+Set it in the environment your agent runs in, and put `~/.local/bin`, where uv places its tools,
+on your PATH:
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
 export CERTORAKEY=...
 ```
 
-## Install
+A key of the earlier Certora Prover account still runs the prover. The skills say so when they see
+one, and recommend a key from app.certora.com.
 
-### Claude Code
+## Prerequisites
 
-```sh
-claude plugin marketplace add Certora/autoprover-skill
-claude plugin install certora-autoprover@certora-skills
-```
+- [`uv`](https://docs.astral.sh/uv/getting-started/installation/). The skills install their tools
+  with it. They do not install uv itself.
+- For a Solidity contract: a Foundry or Hardhat project that builds, with `forge` or `node`, and
+  Java 19 or newer.
+- For a Solana program: an Anchor, Pinocchio, jiminy or `solana-program` crate, [rustup](https://rustup.rs)
+  and a C compiler.
+- For a Soroban contract: a Rust contract crate on `soroban-sdk` 22 or 25, [rustup](https://rustup.rs)
+  and a C compiler.
 
-The Solana and Soroban skills are the same marketplace, further plugins:
+`certora-autoprover` installs the rest the first time it runs. It says what it will install and
+asks you before it runs anything:
 
-```sh
-claude plugin install certora-autoprover-solana@certora-skills
-claude plugin install certora-autoprover-soroban@certora-skills
-```
-
-### Any agent with skill support
-
-Use your agent's skill installer and point it at the repository `Certora/autoprover-skill`.
-
-### Any agent without skill support
-
-For an agent with no skill support, hand it [`AGENTS.md`](AGENTS.md) from the repository root,
-or paste `plugins/certora-autoprover/skills/certora-autoprover/SKILL.md` into its context.
-Keep this repository accessible to the agent so it can read the files `SKILL.md` refers to.
-
-### The tools
-
-The skill installs its own tools the first time it runs. It says what it will install and asks
-you before it runs anything:
-
-- `certora-autosetup` and `certoraRun`, built with uv from the AutoProver repository at the
-  commit in `plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt`.
-- `solc-select` 1.2.0, from PyPI, and the compiler versions your project's build configuration names.
-
-The tools belong to uv afterwards, so `uv tool uninstall` removes them.
+- **Solidity.** `certora-autosetup` and `certoraRun`, built with uv from the `Certora/AutoProver`
+  repository at the commit in
+  `plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt`, and `solc-select`
+  1.2.0, from PyPI, with the compiler versions your project's build configuration names.
+- **Solana.** `certora-cvlr`, run through `uvx` from `Certora/AutoProver` at the commit in
+  `plugins/certora-autoprover/skills/certora-autoprover/SOLANA_AUTOPROVER_REF.txt`, and the
+  pinned Rust toolchain, `cargo certora-sbf`, the Solana platform tools and `rustfilt`.
+- **Soroban.** `certora-cvlr`, run through `uvx` from `Certora/AutoProver` at the commit in
+  `plugins/certora-autoprover/skills/certora-autoprover/SOROBAN_AUTOPROVER_REF.txt`, and the
+  pinned Rust toolchains and the `wasm32v1-none` target.
 
 ## Updating
 
-| How you installed | How to update |
-|---|---|
-| Claude Code plugin | `claude plugin marketplace update certora-skills && claude plugin update certora-autoprover` (or `certora-autoprover-solana`, `certora-autoprover-soroban`) |
-| A skill installer | Run the installer again for the same repository. |
+Update the way you installed: refresh the marketplace and update each plugin,
+`certora-api-interface` included, or run the skill installer again for the same repository.
 
-These update the skill. An update can change
-`plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt`. Then at its next run the skill
-sees that its tools come from another commit. It asks you before it reinstalls them.
+`certora-autoprover-solana` and `certora-autoprover-soroban` are now part of `certora-autoprover`. If you installed either, install
+`certora-autoprover` and uninstall the old plugin.
 
-### Updating the AutoProver dependency
-
-The skill relies on autosetup, a utility for preparing contracts for optimal formal verification.
-The autosetup utility is part of [AutoProver](https://github.com/Certora/AutoProver).
-The skill builds its tools from the AutoProver commit named in
-`plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt`. To take a newer one, write its
-SHA into that file:
+An update can change one of the three pin files. At its next run the skill sees that its tools come
+from another commit, and asks you before it reinstalls them. To use a newer version of
+Certora AutoProver, write its commit SHA into the pin file for your flow.
 
 ```sh
 git ls-remote https://github.com/Certora/AutoProver master   # the current master SHA
@@ -88,6 +108,7 @@ git ls-remote https://github.com/Certora/AutoProver master   # the current maste
 
 ```sh
 solc-select uninstall <version>             # each compiler, first
-uv tool uninstall ai-composer solc-select   # the tools
-claude plugin uninstall certora-autoprover  # or remove the skill from your agent's skill directory
+uv tool uninstall ai-composer solc-select   # the Solidity tools
 ```
+
+Then uninstall the plugins, or remove the skills from your agent's skill directory.

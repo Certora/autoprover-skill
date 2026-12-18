@@ -33,42 +33,52 @@ jobs:
           set -eu
           missing=0
           for f in README.md \
+                   INSTALL.md \
                    AGENTS.md \
                    LICENSE \
                    .claude-plugin/marketplace.json \
                    .agents/plugins/marketplace.json \
-                   plugins/certora-autoprover/LICENSE \
-                   plugins/certora-autoprover/.claude-plugin/plugin.json \
+                   plugins/certora-api-interface/.claude-plugin/icon.png \
+                   plugins/certora-api-interface/.claude-plugin/plugin.json \
+                   plugins/certora-api-interface/LICENSE \
+                   plugins/certora-api-interface/skills/certora-api-interface/SKILL.md \
+                   plugins/certora-api-interface/skills/certora-api-interface/evals/evals.json \
+                   plugins/certora-api-interface/skills/certora-api-interface/references/runs-api.md \
+                   plugins/certora-api-interface/skills/certora-api-interface/references/timeout-resolver.md \
                    plugins/certora-autoprover/.claude-plugin/icon.png \
-                   plugins/certora-autoprover/skills/certora-autoprover/SKILL.md \
+                   plugins/certora-autoprover/.claude-plugin/plugin.json \
+                   plugins/certora-autoprover/LICENSE \
                    plugins/certora-autoprover/skills/certora-autoprover/AUTOPROVER_REF.txt \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/autosetup.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/property-classes.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/cvl-writing.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/cvl-pitfalls.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/prover-loop.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/timeout-resolver.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/property-generation.md \
-                   plugins/certora-autoprover/skills/certora-autoprover/references/runs-api.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/SKILL.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/SOLANA_AUTOPROVER_REF.txt \
+                   plugins/certora-autoprover/skills/certora-autoprover/SOROBAN_AUTOPROVER_REF.txt \
                    plugins/certora-autoprover/skills/certora-autoprover/evals/evals.json \
-                   plugins/certora-autoprover-solana/LICENSE \
-                   plugins/certora-autoprover-solana/.claude-plugin/plugin.json \
-                   plugins/certora-autoprover-solana/.claude-plugin/icon.png \
-                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/SKILL.md \
-                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/AUTOPROVER_REF.txt \
-                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/references/property-classes.md \
-                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/references/dependency-moves.md \
-                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/references/prover-blockers.md \
-                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/references/source-edits.md \
-                   plugins/certora-autoprover-solana/skills/certora-autoprover-solana/evals/evals.json \
-                   plugins/certora-autoprover-soroban/LICENSE \
-                   plugins/certora-autoprover-soroban/.claude-plugin/plugin.json \
-                   plugins/certora-autoprover-soroban/.claude-plugin/icon.png \
-                   plugins/certora-autoprover-soroban/skills/certora-autoprover-soroban/SKILL.md \
-                   plugins/certora-autoprover-soroban/skills/certora-autoprover-soroban/AUTOPROVER_REF.txt \
-                   plugins/certora-autoprover-soroban/skills/certora-autoprover-soroban/references/property-classes.md \
-                   plugins/certora-autoprover-soroban/skills/certora-autoprover-soroban/references/sdk-versions.md \
-                   plugins/certora-autoprover-soroban/skills/certora-autoprover-soroban/evals/evals.json; do
+                   plugins/certora-autoprover/skills/certora-autoprover/references/generate-judge-loop.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/property-classes.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solana/dependency-moves.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solana/flow.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solana/prover-blockers.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solana/source-edits.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solidity/autosetup.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solidity/cvl-pitfalls.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solidity/cvl-writing.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solidity/flow.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solidity/hash-collisions.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solidity/property-generation.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solidity/prover-loop.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solidity/timeout-resolver.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/soroban/flow.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/soroban/sdk-versions.md \
+                   plugins/certora-prover-skill/.claude-plugin/icon.png \
+                   plugins/certora-prover-skill/.claude-plugin/plugin.json \
+                   plugins/certora-prover-skill/LICENSE \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/AUTOPROVER_REF.txt \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/SOLANA_AUTOPROVER_REF.txt \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/agents/openai.yaml \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/evals/evals.json \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solana.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solidity.md; do
             if [ -z "$(git ls-files -- "$f")" ]; then
               echo "::error file=$f::$f is not tracked, so a clone will not have it"
               missing=1
@@ -263,14 +273,26 @@ jobs:
           done
           exit $bad
 
-      # One pin per skill, and the only copy of it. The agent reads this file
-      # in Phase 0, so a SHA written into prose is a second copy that will drift.
+      # The hosted-run API is described in one place. The other skills hand a
+      # hosted run to certora-api-interface by name, so a change to the API is a
+      # change to that skill alone.
+      - name: Only certora-api-interface describes the Certora API
+        run: |
+          set -eu
+          files=$(git ls-files 'plugins/*' | grep -v '^plugins/certora-api-interface/' | grep -E '\.(md|json|ya?ml|txt)$')
+          if grep -nE '/v2/|Idempotency-Key|CERTORA_API_KEY|runs:(create|read|cancel)|artifacts:read|generated_files:write' $files; then
+            echo "::error::an endpoint, header, key or scope of the Certora API is named outside certora-api-interface"
+            exit 1
+          fi
+          echo "ok  no other plugin names an endpoint, header, key or scope of the Certora API"
+
+      # Keep toolchain pins in reference files so copies in prose cannot drift.
       - name: The AutoProver pins are files, and nothing duplicates them
         run: |
           set -eu
-          pins=$(git ls-files 'plugins/*/skills/*/AUTOPROVER_REF.txt')
+          pins=$(git ls-files 'plugins/*/skills/*/*AUTOPROVER_REF.txt')
           if [ -z "$pins" ]; then
-            echo "::error::no plugins/*/skills/*/AUTOPROVER_REF.txt is tracked"
+            echo "::error::no plugins/*/skills/*/*AUTOPROVER_REF.txt is tracked"
             exit 1
           fi
           for pin in $pins; do
