@@ -6,7 +6,7 @@
 
 <p>
   <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.2-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.2"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.14.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.14.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.14.1-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.14.1"></a>
   <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.1-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.1"></a>
 </p>
 

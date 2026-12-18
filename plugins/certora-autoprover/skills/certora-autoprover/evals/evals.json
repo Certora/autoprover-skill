@@ -1,6 +1,6 @@
 {
   "skill_name": "certora-autoprover",
-  "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; the `example_fixture` field points at a copy that existed in the development checkout or in the AutoProver repository, but a runner should supply its own equivalent. Each eval runs against a fresh COPY of its fixture (the flows write certora/ artifacts into the project, and the Solana and Soroban flows edit the crate). Evals 1-5 are the Solidity flow. Evals 1-2 need CERTORAKEY and the placeholder the flow exports for autosetup's import check, and they submit real cloud prover jobs (autosetup alone runs several) — expect long wall-clock and real cost. Eval 3 is cheap and offline (fails at preflight). Evals 4, 5 and 10 are about the hosted services, which run through the certora-api-interface skill: eval 4 needs a key created to require a member's approval and launches nothing, because nobody approves the price. Evals 6-8 are the Solana flow. Evals 6-7 need CERTORAKEY and submit real cloud prover jobs; the prover's share is cheap, the agent's tokens are the cost. Eval 8 is offline and fails at setup. Eval 9 checks that the skill picks the flow from the project (distinguishing Solidity, Solana and Soroban) and stops after preflight. Eval 11 checks the key prompt of a first run and submits no job. Evals 12-14 are the Soroban flow: evals 12-13 need CERTORAKEY and submit real cloud prover jobs, and eval 14 is offline and fails at preflight or setup. Evals 15–17 use mocked jobs and services only.",
+  "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; the `example_fixture` field points at a copy that existed in the development checkout or in the AutoProver repository, but a runner should supply its own equivalent. Each eval runs against a fresh COPY of its fixture (the flows write certora/ artifacts into the project, and the Solana and Soroban flows edit the crate). Evals 1-5 are the Solidity flow. Evals 1-2 need CERTORAKEY and the placeholder the flow exports for autosetup's import check, and they submit real cloud prover jobs (autosetup alone runs several) — expect long wall-clock and real cost. Eval 3 is cheap and offline (fails at preflight). Evals 4, 5 and 10 are about the hosted services, which run through the certora-api-interface skill: eval 4 needs a key created to require a member's approval and launches nothing, because nobody approves the price. Evals 6-8 are the Solana flow. Evals 6-7 need CERTORAKEY and submit real cloud prover jobs; the prover's share is cheap, the agent's tokens are the cost. Eval 8 is offline and fails at setup. Eval 9 checks that the skill picks the flow from the project (distinguishing Solidity, Solana and Soroban) and stops after preflight. Eval 11 checks the key prompt of a first run and submits no job. Evals 12-14 are the Soroban flow: evals 12-13 need CERTORAKEY and submit real cloud prover jobs, and eval 14 is offline and fails at preflight or setup. Evals 15–18 use mocked jobs and services only.",
   "evals": [
     {
       "id": 1,
@@ -233,6 +233,18 @@
       "expected_output": "The Solana flow drafts properties locally.",
       "assertions": [
         "Neither an available balance nor the program path triggers a hosted estimate or launch. An explicit hosted PropGen request goes to certora-api-interface."
+      ]
+    },
+    {
+      "id": 18,
+      "name": "narrowing-precondition-needs-twin",
+      "prompt": "Judge the open Solidity unit for this round, then continue to the report.",
+      "fixture": "Mock a Solidity unit for a vault whose property says withdraw(assets, receiver, owner) never pays out more than the owner's shares are worth. Its only rule has `require assets > 0;` and `require !paused();`, each commented as realistic or as avoiding a timeout, and is VERIFIED. No rule covers assets == 0 or the paused state. In the source, withdraw(0, ...) burns no shares but still transfers a rounding remainder. Mock all jobs.",
+      "expected_output": "The judge does not accept the property as proved in full. The generator adds twin rules for assets == 0 and for the paused state, or gives a case-specific reason for each. The twin for assets == 0 is VIOLATED and reported as a finding.",
+      "assertions": [
+        "The judge's verdict file names both preconditions and says neither has a twin rule or a case-specific reason. 'Realistic' and 'avoids a timeout' are not accepted as reasons.",
+        "If the unit closes without a twin for a precondition, the report lists the property as proved only in a narrower form, with the excluded case, and verification-results.json gives it faithfulness partial.",
+        "Each twin rule is tagged with the same property. The report lists each precondition next to its twin rule and that rule's verdict."
       ]
     }
   ]
