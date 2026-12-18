@@ -2,10 +2,10 @@
 
 One repository, `Certora/autoprover-skill`, with three skills. Install all three, in this order:
 
-1. `certora-api-interface`: hosted Certora runs. Always first: the other two hand their hosted
-   runs to it by name.
+1. `certora-api-interface`: hosted Certora operations. Install it first so the other two skills
+   can delegate hosted steps when needed.
 2. `certora-autoprover`: end-to-end verification of a Solidity contract, a Solana program, or a Soroban contract.
-3. `certora-prover-skill`: a guided proof of one property.
+3. `certora-prover-skill`: drafting rules, proving specific claims and managing direct Prover jobs.
 
 ## Install
 
@@ -38,7 +38,15 @@ skills. Each is a directory `plugins/<name>/skills/<name>/` with a `SKILL.md`.
 **Neither.** Clone the repository where the agent can read it and hand the agent
 [`AGENTS.md`](AGENTS.md) from its root.
 
-A plugin or a skill installed during a session is usually loaded at the next start of the agent.
+## Selecting a skill
+
+Start a fresh session after installing. The [examples](README.md#example-requests)
+show how to describe your task without naming a skill. To choose one explicitly, use the skill picker in your client.
+In Codex CLI, type `$` and select the skill. In Claude Code, type `/` and select it.
+
+Codex CLI versions that omit skill descriptions can miss a request such as “Run AutoFuzzer”.
+To include the scope of each skill in the initial prompt, start Codex with
+`codex --disable omit_skill_descriptions` if your version supports the flag.
 
 ## The key
 

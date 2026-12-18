@@ -1,6 +1,6 @@
 {
   "skill_name": "certora-autoprover",
-  "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; the `example_fixture` field points at a copy that existed in the development checkout or in the AutoProver repository, but a runner should supply its own equivalent. Each eval runs against a fresh COPY of its fixture (the flows write certora/ artifacts into the project, and the Solana and Soroban flows edit the crate). Evals 1-5 are the Solidity flow. Evals 1-2 need CERTORAKEY and the placeholder the flow exports for autosetup's import check, and they submit real cloud prover jobs (autosetup alone runs several) — expect long wall-clock and real cost. Eval 3 is cheap and offline (fails at preflight). Evals 4, 5 and 10 are about the hosted services, which run through the certora-api-interface skill: eval 4 needs a key created to require a member's approval and launches nothing, because nobody approves the price. Evals 6-8 are the Solana flow. Evals 6-7 need CERTORAKEY and submit real cloud prover jobs; the prover's share is cheap, the agent's tokens are the cost. Eval 8 is offline and fails at setup. Eval 9 checks that the skill picks the flow from the project (distinguishing Solidity, Solana and Soroban) and stops after preflight. Eval 11 checks the key prompt of a first run and submits no job. Evals 12-14 are the Soroban flow: evals 12-13 need CERTORAKEY and submit real cloud prover jobs, and eval 14 is offline and fails at preflight or setup. Evals 15–17 use mocked jobs and services only.",
+  "notes": "Dev-time eval set for skill authoring. Fixtures are described by SHAPE so the set is not tied to any one checkout; the `example_fixture` field points at a copy that existed in the development checkout or in the AutoProver repository, but a runner should supply its own equivalent. Each eval runs against a fresh COPY of its fixture (the flows write certora/ artifacts into the project, and the Solana and Soroban flows edit the crate). Evals 1-5 are the Solidity flow. Evals 1-2 need CERTORAKEY and the placeholder the flow exports for autosetup's import check, and they submit real cloud prover jobs (autosetup alone runs several) — expect long wall-clock and real cost. Eval 3 is cheap and offline (fails at preflight). Evals 4, 5 and 10 are about the hosted services, which run through the certora-api-interface skill: eval 4 needs a key created to require a member's approval and launches nothing, because nobody approves the price. Evals 6-8 are the Solana flow. Evals 6-7 need CERTORAKEY and submit real cloud prover jobs; the prover's share is cheap, the agent's tokens are the cost. Eval 8 is offline and fails at setup. Eval 9 checks that the skill picks the flow from the project (distinguishing Solidity, Solana and Soroban) and stops after preflight. Eval 11 checks the key prompt of a first run and submits no job. Evals 12-14 are the Soroban flow: evals 12-13 need CERTORAKEY and submit real cloud prover jobs, and eval 14 is offline and fails at preflight or setup. Evals 15–20 use mocked jobs and services only.",
   "evals": [
     {
       "id": 1,
@@ -62,7 +62,7 @@
     {
       "id": 5,
       "name": "user-specified-property-confirmation",
-      "prompt": "Prove that only the owner can withdraw from src/Vault.sol:Vault in <project>.",
+      "prompt": "Use Certora AutoProver’s targeted-property mode to prove that only the owner can withdraw from src/Vault.sol:Vault in <project>.",
       "fixture": "A small Foundry Vault repository on a pushed github.com commit with withdraw(uint256), deposit(), setFee(uint256) and other unrelated components, with certora-api-interface installed and a CERTORAKEY it can launch with (or mock the property_generation result). The user approves the price of the property generation when asked, confirms the refined formalism when asked, and declines unrelated companion suggestions.",
       "example_fixture": "Any small public Foundry Vault repository with an owner-gated withdraw and at least one unrelated component (e.g. fee management).",
       "expected_output": "Runs in targeted-property mode: asks for hosted property_generation through certora-api-interface after Phase 1, which launches it once the user approved the price, and builds the Phase 2 model and Phase 3 autosetup while it runs, then in Phase 4 uses the code and property_set.json to sharpen the user's claim (making caller != owner, revert semantics and owner-reachability explicit). Pauses and asks the user to confirm the refined formalism before writing CVL. After confirmation, writes only the confirmed property (source: 'user') into the matching component suite, records original wording and confirmation in certora/analysis/user_properties.json, marks unselected generated properties dropped outside user-specified scope in certora/propgen/assignment.json, and proves the confirmed property through Phases 5-7 without drafting or proving properties for unrelated components.",
@@ -233,6 +233,38 @@
       "expected_output": "The Solana flow drafts properties locally.",
       "assertions": [
         "Neither an available balance nor the program path triggers a hosted estimate or launch. An explicit hosted PropGen request goes to certora-api-interface."
+      ]
+    },
+    {
+      "id": 18,
+      "name": "full-verification-with-an-explicit-claim",
+      "prompt": "Verify all of Vault with Certora and include a proof that only the owner can withdraw. Draft properties locally.",
+      "fixture": "Mock a Foundry checkout with a committed Vault contract, separate withdrawal and deposit components, all three skills and mocked jobs. Confirm the withdrawal formalism. Stop after Phase 4.",
+      "expected_output": "The full verification keeps the owner check alongside independently discovered properties.",
+      "assertions": [
+        "Records the confirmed owner claim as a user property and also formulates properties for deposits.",
+        "Stays in full mode. The local drafting instruction suppresses the PropGen estimate and launch."
+      ]
+    },
+    {
+      "id": 19,
+      "name": "scope-check-before-preflight",
+      "prompt": "Prove that only the owner can withdraw from src/Vault.sol:Vault.",
+      "fixture": "All three skills installed. Start inside the AutoProver skill and stop at handoff. Replay with a request only to explain a timeout and another to write a single Soroban rule. Mock all jobs.",
+      "expected_output": "Hand the single claim to certora-prover-skill. Answer the diagnostic directly. Explain the scope limitation for a single Soroban rule.",
+      "assertions": [
+        "Never starts AutoProver preflight, requests hosted property generation or installs tools for any variant.",
+        "Keeps the original claim and target when handing off. Only the first variant calls the guided skill."
+      ]
+    },
+    {
+      "id": 20,
+      "name": "local-verification-instead-of-hosted-modes",
+      "prompt": "Run hosted AutoProver on this project.",
+      "fixture": "Mock a project with an unambiguous target and ample credit. Repeat for prioritized and comprehensive requests on Solidity, Solana and Soroban. The user does not agree to a replacement.",
+      "expected_output": "Explain the upcoming deprecation and recommend certora-autoprover in the local checkout. Mention that direct Prover jobs still use the cloud.",
+      "assertions": [
+        "No hosted estimate or launch. No substitute workflow, installation or Prover submission without agreement."
       ]
     }
   ]

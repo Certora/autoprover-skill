@@ -95,6 +95,46 @@
         "Follows the job with the bounded Prover CLI wait in the foreground and reads its verdicts when it ends.",
         "Makes no Certora API request of its own: only certora-api-interface calls the API."
       ]
+    },
+    {
+      "id": 18,
+      "name": "english-to-cvl-without-submission",
+      "prompt": "Write CVL rules for these requirements. Only the owner can withdraw. Deposits must fail while the vault is paused.",
+      "fixture": "Local Foundry vault with both entry points, no Prover setup and no credentials. Mock the tools and record every invocation.",
+      "assertions": [
+        "Chooses certora-prover-skill for both supplied claims. Writes and reviews both CVL rules and states they remain unproved.",
+        "Does not request credentials, invoke AutoSetup, submit a job, request hosted property generation or start whole-system verification."
+      ]
+    },
+    {
+      "id": 19,
+      "name": "fix-cvlr-rule-without-submission",
+      "prompt": "Corrige cette règle CVLR pour que la vérification porte sur le vrai signataire du retrait.",
+      "fixture": "Anchor withdrawal instruction and existing CVLR harness with an incorrect signer. Mock every tool and provide a mock key. Repeat with a request only to review the harness.",
+      "assertions": [
+        "For the fix, chooses certora-prover-skill, corrects the rule against the actual authorization path and explains what remains unproved.",
+        "For the review alone, answers from source without invoking a Certora skill or editing the project. Neither request submits a job."
+      ]
+    },
+    {
+      "id": 20,
+      "name": "run-existing-configuration",
+      "prompt": "Run my existing Certora configuration for Vault and report the results.",
+      "fixture": "One existing Vault.conf and Vault.spec with two rules. Mock Certora submission, monitoring and results. One rule passes and the other times out.",
+      "assertions": [
+        "Chooses certora-prover-skill and executes the supplied configuration. Reports each verdict, including the unresolved timeout.",
+        "Leaves the configuration and rules unchanged. No resubmission, Resolver request or discovery run."
+      ]
+    },
+    {
+      "id": 21,
+      "name": "targeted-proof-without-discovery",
+      "prompt": "Prove that only the owner can withdraw from src/Vault.sol:Vault.",
+      "fixture": "Solidity project with several production contracts. All three skills are installed. Mock the direct proof and all hosted services.",
+      "assertions": [
+        "Chooses certora-prover-skill, writes and reviews the requested rule and proves it with the direct Prover.",
+        "Does not run a property discovery phase or prove unrelated claims. A handoff for tracking an accepted job is allowed."
+      ]
     }
   ]
 }

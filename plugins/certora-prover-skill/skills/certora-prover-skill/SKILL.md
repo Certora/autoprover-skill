@@ -1,34 +1,39 @@
 ---
 name: certora-prover-skill
-description: Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.
+description: Turn English properties into CVL or CVLR rules for Solidity or Solana, fix rules, prove specific claims, run existing Certora configurations or resume direct Prover jobs. Use for one or more supplied properties or local property suggestions. Skip reviews of CVLR harnesses, specs or code and questions that only ask about counterexamples, timeouts or vacuity. Skip whole-system verification and hosted services.
 license: GPL-3.0-only
-disable-model-invocation: true
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
   author: certora
 ---
 
 # Certora Prover
 
-## System-wide proofs
+## Choose the scope
 
-For an end-to-end proof of a protocol or system, load `certora-autoprover` and continue in the same session. It covers Solidity contracts, Solana programs and Soroban contracts, and picks its flow from the target. Pass along the target revision, production targets, design documents and requested properties. Include any claims spanning targets and report coverage gaps.
+Use this skill for specific Solidity or Solana properties, including several supplied claims or a claim spanning contracts. Keep the requested scope. If it is unclear whether the user wants a review, a rule or full verification, ask before starting.
 
-If needed, install `certora-autoprover@certora-skills`, and invoke it the way your agent invokes a skill.
+- **Explanation or review only.** Answer directly using the supplied evidence. Explaining a counterexample, timeout or vacuity, reviewing a CVLR harness or spec, and ordinary code or PR reviews need no Certora skill. Stop here. A timeout alone never requests Timeout Resolver.
+- **Hosted operations.** Delegate explicit hosted requests and combined tracking of hosted and direct jobs to `certora-api-interface`. If asked to write a rule and then evaluate it through a hosted service, draft and review it here first. Delegate only the hosted step. Never substitute a direct proof or local workflow for a hosted request without the user's agreement.
+- **Whole system or discover and prove properties.** For end-to-end verification without a hosted requirement, load `certora-autoprover` in the same session, even if the user also names a particular rule. Pass along the revision, production targets, design documents and requested properties, including cross-target claims. Report coverage gaps. For an isolated Soroban rule, explain the guided skill's scope and ask before expanding to whole-contract verification.
+
+If a required skill is missing, give its installation name with the `@certora-skills` suffix and show how to invoke it for the original target and scope.
 
 ## Guided requests
 
+**Submit only when the user asks for a proof or execution.** A request to suggest, write or fix a rule alone ends with the local work. Skip cloud setup, credentials and submissions. State what was checked and what remains unproved.
+
 | Request | Route |
 |---|---|
-| “Review this code” or “Review this PR” | Review the requested checkout or diff and report findings with source evidence. For a hosted AI Auditor review, use `certora-api-interface`. |
-| “Suggest properties” | Draft candidates from the design, production entry points, state transitions and authority boundaries. |
-| “Write and prove this rule” | Author the exact CVL or CVLR rule and follow the proof procedure below. |
-| “Check my existing specs” | Use the chain’s Prover workflow for the supplied specs and configuration. Report the verdict of each requested rule. |
-| “Resume this Prover job” | Recover its job ID or report link and continue monitoring the existing job. |
+| “Suggest properties locally” | Draft candidates from the design, production entry points, state transitions and authority boundaries. Stop at the list. |
+| “Write this English property as CVL” or “Fix my CVLR rule” | Write or edit the requested rule, preserve the claim and review the result. Stop before submission. |
+| “Prove that only the owner can withdraw” | Author and review the specific rule and run the direct proof below. |
+| “Run my existing Certora configuration” | Reuse the requested configuration and rules. Report each verdict. |
+| “Resume my direct Prover job” | Recover its job ID or report link. Follow the existing job without submitting a new one. |
 
-**Automatically monitor every pending Prover job in the task.** Start or resume monitoring for accepted and existing jobs as soon as you have their link or ID, in the foreground. Keep following each job through its verdict or a concrete monitoring blocker. When the `certora-api-interface` skill is installed, have it follow them together through the jobs of the launching key: give it the saved job IDs or the task's group ID. Otherwise, and for a job that skill reports it cannot follow, use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) wait. A missing `certora-api-interface` is not a blocker. Keep monitoring the outstanding jobs after each update. Report phase changes and results, including the job link and the checks you ran.
+**Automatically monitor pending Prover jobs in scope.** Follow accepted jobs in the foreground through their verdict or a concrete monitoring blocker. Respect requests for a one-time check or a pause. When `certora-api-interface` is installed, give it the saved job IDs or the task's group ID for combined tracking through the launching key. If that skill is missing or cannot follow a job, use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) wait. Keep monitoring outstanding jobs after each update. Report phase changes and results, including the job link and checks you ran.
 
-**A missing `CERTORAKEY` does not stop the work.** Define the claim and write the rule first: only a submission to the prover needs the key. Tell the user once how to get one: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API Access page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment your agent runs in. Never ask for the key in the conversation. A key of 32 or 40 hexadecimal characters is a key of the earlier Certora Prover account: it runs the prover, so use it, and recommend once that the user switch to a key from https://app.certora.com.
+**If a requested proof needs a missing `CERTORAKEY`,** continue with the local work and explain once how to get one. Sign in at https://app.certora.com (a new account needs no credit card), create a key on its API Access page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the agent's environment. Never ask for the key in the conversation. An earlier Certora Prover key of 32 or 40 hexadecimal characters still works for the Prover. Use it and recommend once that the user switch to a key from https://app.certora.com.
 
 ## From an English claim to a proof
 
@@ -41,11 +46,11 @@ If needed, install `certora-autoprover@certora-skills`, and invoke it the way yo
    - **Proof reviewer:** inspect filters, assumed invariants, summaries, bounds and omitted state changes. Check that the relevant success and rejection paths are reachable and the assertion can distinguish correct from incorrect behavior. Identify any assumption that implies the conclusion.
 
    Each reviewer returns a verdict with evidence and outstanding questions. Resolve material objections against source or with the user. Have the reviewers recheck the affected evidence and final draft after a material change, including a fix prompted by the prover. A majority vote cannot establish a deployment fact. If independent agents are unavailable, disclose that and ask whether the user accepts a reduced review before treating it as complete.
-5. **Run the proof.** Typecheck, then launch the prover with the reviewed inputs unless the user requested a draft only. Wait for the per-rule results.
+5. **Run a requested direct proof.** Only for a direct proof or execution request, typecheck and launch the Prover with the reviewed inputs. Wait for the per-rule results.
 
 ## Act on each proof verdict
 
-For each proof, inspect each requested rule and method instance as its evidence becomes available. A missing verdict or job error leaves the property unproved. Diagnose the job error separately.
+For each proof, inspect each requested rule and method instance as its evidence becomes available. A missing verdict or job error leaves the property unproved. Diagnose the job error separately. Apply fixes and rerun only within the requested proof scope. For a request just to execute a supplied configuration or recover results, report the evidence and propose any follow-up without modifying or resubmitting the job.
 
 - **Pass.** Require an explicit passing verdict for the rule and its requested instances. Confirm the intended cases ran and the assertion was reachable. Investigate sanity or vacuity warnings, then report the scope, assumptions and Prover report link.
 - **Timeout.** Inspect the timed-out instance and retry a justified rule split or a more tractable model that preserves the claim. Report any remaining timeout as unresolved with its Prover job link.

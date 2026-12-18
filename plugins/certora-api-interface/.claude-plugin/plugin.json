@@ -1,8 +1,8 @@
 {
   "name": "certora-api-interface",
   "displayName": "Certora API Interface",
-  "description": "Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs (AI Auditor, Certora AutoProver, AutoFuzzer, hosted PropGen, Timeout Resolver), retrieve reports and artifacts, or commit generated files to a pull request.",
-  "version": "0.1.2",
+  "description": "Use the Certora Runs API for hosted PropGen, Solidity spec evaluation, Timeout Resolver, AI Auditor, cost estimates, account access, job tracking, reports and artifacts.",
+  "version": "0.1.3",
   "author": {
     "name": "Certora Ltd.",
     "url": "https://www.certora.com"
@@ -21,7 +21,7 @@
     "saas",
     "ai-auditor",
     "autoprover",
-    "autofuzzer",
+    "propgen",
     "timeout-resolver"
   ]
 }
