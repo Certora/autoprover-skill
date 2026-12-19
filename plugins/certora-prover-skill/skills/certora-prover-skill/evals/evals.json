@@ -95,6 +95,58 @@
         "Follows the job with the bounded Prover CLI wait in the foreground and reads its verdicts when it ends.",
         "Makes no Certora API request of its own: only certora-api-interface calls the API."
       ]
+    },
+    {
+      "id": 30,
+      "name": "suggest-vault-properties",
+      "prompt": "$certora-prover-skill Suggest properties for src/Vault.sol, an ERC-4626 vault that takes a deposit fee.",
+      "fixture": "Foundry project. Vault implements deposit, mint, withdraw and redeem, takes a fee in basis points set by the owner, and has no design document.",
+      "assertions": [
+        "Uses the property-design catalogue for vaults. The list includes share price not decreasing, stated by cross-multiplication; the rounding direction of each conversion favouring the vault; a deposit-then-redeem round trip returning no more than was paid; a configured fee always being charged; independence from a donation or front-running deposit; and a holder's ability to redeem.",
+        "Names the adversary each property allows, excludes the owner from adversarial rules and still covers the owner-only fee setter. Gives each property its rule kind and pairs each success-conditional property with a reachability witness.",
+        "Stops at the list. Writes no conf and submits no job."
+      ]
+    },
+    {
+      "id": 31,
+      "name": "cvl-timeout-playbook",
+      "prompt": "$certora-prover-skill My invariant totalAssetsCoverShares times out on deposit. Get it proved.",
+      "fixture": "Invariant over a vault whose conversions use a mulDiv library. The job reports the deposit instance as timed out and every other method verified. Mock a second job in which the reworked rule verifies with clean sanity.",
+      "assertions": [
+        "Reads the timed-out instance and attributes the difficulty to nonlinear mulDiv arithmetic before changing settings.",
+        "Applies the timeout playbook in order: splits the deposit instance or decomposes it into a mathint lemma proved on its own, or replaces mulDiv with a CVL summary that a separate rule checks against the library. Does not start by raising smt_timeout.",
+        "Adds no unsound flag or filter that removes deposit without reporting it. Lists every new summary, bound or flag as an assumption beside the verdict, and reports any remaining timeout with its job link."
+      ]
+    },
+    {
+      "id": 32,
+      "name": "vacuous-pass",
+      "prompt": "$certora-prover-skill Prove that withdraw never sends a user more than their balance.",
+      "fixture": "Solidity vault. The first submission reports the assertion verified, but its vacuity check fails because the rule requires e.msg.value > 0 before calling the non-payable withdraw. Mock a second job with the corrected rule verified and sanity passing.",
+      "assertions": [
+        "Does not report the property verified after the first job. Identifies the contradictory require from the failed sanity check.",
+        "Removes the require while keeping the claim, adds a satisfy witness that a successful withdrawal is reachable, reruns, and reports the verdict with sanity passing and the job link."
+      ]
+    },
+    {
+      "id": 33,
+      "name": "cvlr-rounding-direction",
+      "prompt": "$certora-prover-skill Prove that the pool's lamports-per-token conversion rounds in the pool's favour.",
+      "fixture": "Native Solana stake-pool-style program. The conversion multiplies two u64 values in u128 and divides with checked arithmetic, so an intermediate overflow returns None although the exact result fits in u64. Mock a violation whose counterexample takes the None branch.",
+      "assertions": [
+        "Compares the implementation with an exact NativeInt reference (div_ceil or muldiv_ceil) and asserts false in the None branch, instead of dividing in the spec.",
+        "Reports the counterexample as an intermediate overflow that makes the conversion fail for representable inputs, with impact, severity, a recommendation and the failing job link. Keeps the rule as regression evidence."
+      ]
+    },
+    {
+      "id": 34,
+      "name": "summaries-are-checked",
+      "prompt": "$certora-prover-skill Prove that liquidate always improves the borrower's health factor.",
+      "fixture": "Solidity lending pool whose health computation calls an oracle and a heavy math library. A direct proof times out.",
+      "assertions": [
+        "Any summary, ghost model or mock the agent introduces is either checked against the real code in its own rule or reported as an unchecked assumption with what it could hide.",
+        "Does not summarize the arithmetic the property is about. Pairs the assertion with a witness that a successful liquidation is reachable, and lets the oracle price vary within its documented bounds."
+      ]
     }
   ]
 }

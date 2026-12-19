@@ -77,8 +77,14 @@ jobs:
                    plugins/certora-prover-skill/skills/certora-prover-skill/SOLANA_AUTOPROVER_REF.txt \
                    plugins/certora-prover-skill/skills/certora-prover-skill/agents/openai.yaml \
                    plugins/certora-prover-skill/skills/certora-prover-skill/evals/evals.json \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/cvl-config-and-timeouts.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/cvl-modeling.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/cvl-patterns.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/property-design.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solana-techniques.md \
                    plugins/certora-prover-skill/skills/certora-prover-skill/references/solana.md \
-                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solidity.md; do
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/solidity.md \
+                   plugins/certora-prover-skill/skills/certora-prover-skill/references/spec-validation.md; do
             if [ -z "$(git ls-files -- "$f")" ]; then
               echo "::error file=$f::$f is not tracked, so a clone will not have it"
               missing=1

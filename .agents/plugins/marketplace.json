@@ -34,7 +34,7 @@
     },
     {
       "name": "certora-prover-skill",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "description": "Guide an interactive Certora proof for Solidity or Solana. Refine a property, review its CVL or CVLR rule and check it with the direct Certora Prover.",
       "source": {
         "source": "local",
