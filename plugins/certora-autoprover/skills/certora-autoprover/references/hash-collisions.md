@@ -4,11 +4,28 @@ A hash collision is two different inputs with the same hash value. The feasibili
 
 ## What the prover assumes
 
-The prover treats the full 256-bit `keccak256` as injective (distinct inputs give distinct outputs). A rule over full hashes never gets a collision counterexample, and needs no `require` against one.
+The prover treats the full 256-bit `keccak256` as injective (distinct inputs give distinct outputs). A rule over full hashes of fixed-size values gets no collision counterexample, and needs no `require` against one. A hash over a `bytes` or `string` value whose length is not a multiple of 32 is the exception: see *Hashes over variable-length bytes* below.
 
 When the code keeps only part of a hash, that part is not injective. Examples are a cast to `uint128`, `bytes20` or `address`, a mask, a shift, and a `%`. The prover can then pick two inputs whose kept bits are equal. A counterexample that demonstrates such a pair is not spurious by default. It is a collision, and this file decides whether an attacker can find it.
 
 An encoding ambiguity is not a hash collision. Examples are `abi.encodePacked` over two dynamic values, or a key that leaves out a field that tells two records apart. The two inputs to the hash are then already the same bytes, so the collision costs nothing. Never assume it away.
+
+## Hashes over variable-length bytes
+
+The prover hashes memory word by word. When a `bytes` or `string` value has a length that is not a multiple of 32, its last word is only partly data. The prover then models the bits that the hash keeps from that word imprecisely. So the prover can report two different inputs with the same full `keccak256`. This is a modeling artifact, not a collision an attacker can find. It typically appears where code copies or masks calldata word by word and then hashes the result: Merkle leaves over call data, signed payloads and permission masks. A constraint such as `data.length % 32 == 0` makes such a rule pass, and so do the lengths 32 and 64. That only confirms the cause: it does not cover the calls that matter, because ABI calls with arguments are 4 + 32k bytes long.
+
+Do not try to fix this with conf options. `precise_bitwise_ops`, bitvector encoding and a different `hashing_length_bound` do not remove the cause. Do not close the property with proofs at a few chosen lengths either.
+
+Summarize the hashing and prove the parts separately:
+
+1. **Summarize the hash.** Replace the function that computes the hash with a CVL summary that returns a ghost, an uninterpreted function of fixed-size values: the fields, and the hash of each `bytes` part that the code hashes whole. Summarize at the point where the inputs are fixed-size values, not inside the byte handling.
+2. **State injectivity as a trust assumption.** Equal ghost outputs imply equal inputs. This is the 2^128 collision bound for a full `keccak256`, so it is safe under *The rule* below. List it under trust assumptions in the report.
+3. **Prove the byte handling without hashing, for every length.** Prove how the code builds the bytes that it hashes. For example, prove that each word of the masked data equals `data & ~mask` for that word. This rule has no hash in it, so the prover handles any length.
+4. **Prove the property on the summary.** For example: equal leaves imply equal target, value class and mask, and equal masked data. With step 3, equal masked data implies that the two inputs agree on every fixed bit.
+
+Write in the commentary how the three parts compose into the property. A rule with a counterexample from this artifact is not a "prover limitation" until this split is done.
+
+An example is a spec for an order exchange. It replaces the internal order-hash function with a ghost of the signed order fields. It replaces the signature verifier with an arbitrary but fixed verdict per hash. Then it proves that no fill path gets around the verdict for the hash.
 
 ## The different types of collisions and their feasibility
 
@@ -51,7 +68,7 @@ If a key, an id or an address comes from part of a hash, ask two questions. Can 
 When a counterexample rests on two different inputs whose kept hash bits are equal, read the code that computes the key. Find how many bits it keeps, and which bound applies under *Which bound applies*.
 
 - At least 2^128: the collision is out of reach. Add a narrowly scoped `require` that the two specific inputs in the rule have different keys. Comment it with the bits kept, the bound, and the work. List it as a trust assumption.
-- Less than 2^128: this is a finding. Mark the rule expected-to-fail with the reason "reachable hash collision", and keep it without a no-collision `require`. You can add a companion rule that requires distinct keys and check if is VERIFIED. It would show that the collision is the only path to the violation.
+- Less than 2^128: this is a finding. Mark the rule expected-to-fail with the reason "reachable hash collision", and keep it without a no-collision `require`. You can add a companion rule that requires distinct keys. If it is VERIFIED, it shows that the collision is the only path to the violation.
 
 Never put a no-collision `require` in a shared helper or a `preserved` block where it covers rules you did not check against this file.
 

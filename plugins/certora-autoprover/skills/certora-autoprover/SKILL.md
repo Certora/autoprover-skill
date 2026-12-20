@@ -15,7 +15,7 @@ compatibility: >-
   The hosted spec evaluator, which Phase 6b runs on the finished specs, needs the same
   permissions and a pushed GitHub commit.
 metadata:
-  version: "0.13.0"
+  version: "0.13.1"
   author: certora
 ---
 
