@@ -3,7 +3,7 @@ name: certora-api-interface
 description: Use the Certora SaaS Runs API to estimate, launch, monitor and cancel hosted runs (AI Auditor, Certora AutoProver, AutoFuzzer, hosted PropGen, Timeout Resolver), retrieve reports and artifacts, or commit generated files to a pull request. Use this whenever the user asks to estimate, launch, check, resume, or cancel a hosted AI Auditor full/diff/finding-validation review, AutoFuzzer run, hosted Certora AutoProver run (including Solidity evaluation, Solana property generation or Soroban verification), or Timeout Resolver run, follow Certora jobs via GET /v2/jobs or /v2/runs, download run artifacts, or commit generated files to a PR.
 license: GPL-3.0-only
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
   author: certora
 ---
 

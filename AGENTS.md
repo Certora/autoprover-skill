@@ -55,11 +55,12 @@ The Solidity flow names seven more, each read when its phase needs it:
 - `references/solidity/timeout-resolver.md`, when a timed-out rule is handed to the hosted Timeout Resolver and how a resolution is applied
 - `references/solidity/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
 
-The Solana flow names three more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
+The Solana flow names four more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
 
 - `references/solana/dependency-moves.md`, dependency changes that let a refused project verify
 - `references/solana/source-edits.md`, the source edits a timeout may call for, and what each costs a verdict
 - `references/solana/prover-blockers.md`, prover blockers and what to do about each
+- `references/solana/property-generation.md`, when the flow asks for hosted property generation and how it uses the property set
 
 The Soroban flow names one more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
 
@@ -80,10 +81,10 @@ Most of its evals submit real cloud prover jobs and cost money; its notes say wh
   them separate: the generation pass never accepts its own work, and the judging pass re-reads
   the rules, the source and the recorded prover status from disk rather than from memory. A
   second session is the stronger separation where you can get one.
-- The `certora-api-interface` skill, for the hosted services of the Solidity flow: hosted
-  property generation and the Timeout Resolver. This skill calls no hosted service itself and
-  never approves a price for the user. Without that skill the flow still runs: it says so once
-  and drafts the properties itself.
+- The `certora-api-interface` skill, for the hosted services of the Solidity and Solana flows:
+  hosted property generation, and the Timeout Resolver for Solidity. This skill calls no hosted
+  service itself and never approves a price for the user. Without that skill the flow still
+  runs: it says so once and drafts the properties itself.
 
 ## Environment
 
