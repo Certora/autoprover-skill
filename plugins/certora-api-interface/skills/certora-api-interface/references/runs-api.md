@@ -1,10 +1,10 @@
 # Hosted verification
 
-Use `https://app.certora.com/v2` and send `Authorization: Bearer <organization key>`. One organization key in `CERTORAKEY` can cover both hosted runs and the Prover. If the user has set a separate `CERTORA_API_KEY`, use it for new hosted work and keep `CERTORAKEY` for direct Prover jobs, even when it holds an earlier Prover key (32 or 40 hexadecimal characters). Never send an earlier Prover key to the Runs API.
+Use `https://app.certora.com/v2` and send `Authorization: Bearer <organization key>`. Pick the key as [Which key to use](sign-in.md#which-key-to-use) says: `CERTORA_API_KEY` when the user set it, then `CERTORAKEY` unless it holds an earlier Prover key (32 or 40 hexadecimal characters), then the key the agent's sign-in stored. One organization key covers both hosted runs and the Prover. Never send an earlier Prover key to the Runs API.
 
-If the selected key is missing or is an earlier Prover key, tell the user to sign in at https://app.certora.com, create an organization key under API Access and set it in the agent's environment. Never request a key in chat or include credentials in logs or saved requests.
+When no key applies, the stored key has expired, or the key in use gets `401 invalid_api_key`, [sign the agent in](sign-in.md#sign-in): the user approves in the browser and never handles a key. Never request a key in chat or include credentials in logs or saved requests.
 
-Check `GET /access` for `key.scopes` and `billing.balance_usd`. Use `runs:create` to estimate and launch, `runs:read` to read runs, `artifacts:read` to download artifacts and `runs:cancel` to cancel. Save the nonsecret `key.id` and variable name with the launch record. On resume, match the original key ID before reusing a quote or retrying a launch. If the hosted key is unavailable or refused, report the blocker without switching keys.
+Check `GET /access` for `key.scopes`, `organization` and `billing.balance_usd`. Use `runs:create` to estimate and launch, `runs:read` to read runs, `artifacts:read` to download artifacts and `runs:cancel` to cancel. Save the nonsecret `key.id`, the key's source (the variable name, or `sign-in`) and `organization.slug` with the launch record. On resume, match the original key ID before reusing a quote or retrying a launch. When a key is refused with `401 invalid_api_key`, it expired or was revoked: sign in again and go on as [after a new sign-in](#after-a-new-sign-in) says. For any other refusal, report the blocker without switching keys.
 
 Read `capabilities.features` from the same response once per key and environment per session. A step marked *(feature `name`)* applies only when `name` is listed. When it is missing, follow the older flow beside it.
 
@@ -22,7 +22,7 @@ Start with the requested deliverable. A run ID, dashboard link or saved launch r
 | “Stop this run” / “Commit its files to the PR” | For cancellation, `POST /runs/{run_id}/cancel`. For explicitly requested [GitHub delivery](#integrate-and-validate-in-the-checkout) of Solidity AutoProver or AutoFuzzer files, use `POST /runs/{run_id}/generated-files/commit` for the PR bound at launch. Retry interrupted delivery on that same ID. |
 | “Run Timeout Resolver for this rule” | [Identify and price the timed-out rule](#timeout-resolver). Apply [price approval](#price-approval) before launch, then monitor it. Reuse its run ID on resume. Interpret the result using the [resolver workflow](timeout-resolver.md#reading-the-result). |
 | “Prove this system end to end” | Default to the local `certora-autoprover` workflow for Solidity, Solana or Soroban. If missing, give its plugin ID with the `@certora-skills` suffix. Only use a hosted engine for a requested hosted operation. |
-| “Run a supported hosted operation on this revision” | Pick the engine below by the requested evidence. A lost launch response goes through [launch recovery](#launch-recovery) using the original key. |
+| “Run a supported hosted operation on this revision” | Pick the engine below by the requested evidence. A lost launch response goes through [launch recovery](#launch-recovery) using the original key, or read calls only once that key is refused. |
 
 ## Choose the engine
 
@@ -112,7 +112,7 @@ For private repos use authorized repository access, e.g. `organization_github_ap
 - Accepted run record (`run.id`, `run.dashboard_url`, `run.billing.reserved_usd`, latest status, `run.version`) and per-run lock: `certora/runs/<run_id>.json` and `certora/runs/<run_id>.lock`.
 - Shared task checkpoint (`since` timestamp and active job IDs or `client_reference`s for `GET /jobs` resumption): `certora/runs/checkpoint.json`.
 
-Never write API keys, `ephemeral_token` or `source_token` into any file. Retrieve a fresh ephemeral source token when required for a retry.
+Never write API keys, `ephemeral_token` or `source_token` into any file. The one exception is the key file the [sign-in](sign-in.md#where-the-key-lives) writes outside the project. Retrieve a fresh ephemeral source token when required for a retry.
 
 ### Price approval
 
@@ -134,15 +134,24 @@ The user can authorize a cumulative USD amount for this task's hosted PropGen an
 
 ### Launch recovery
 
-Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved_usd` in `certora/runs/<run_id>.json`. To recover an ambiguous approved launch, reuse its endpoint, organization key, idempotency key and logical request body. Supply a fresh ephemeral source token when needed. For a quote launch, POST the same quote's `/launch` again. While the original authority still covers the attempt, recovery needs no new approval. After withdrawal or a tighter limit that no longer covers it, use only read calls to locate and follow the run. Never replay a launch that could now start unauthorized work. Check every new billable attempt separately.
+Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved_usd` in `certora/runs/<run_id>.json`. To recover an ambiguous approved launch, reuse its endpoint, organization key, idempotency key and logical request body. Supply a fresh ephemeral source token when needed. For a quote launch, POST the same quote's `/launch` again. While the original authority still covers the attempt, recovery needs no new approval. After withdrawal or a tighter limit that no longer covers it, or once the original key is refused with `401 invalid_api_key`, use only read calls to locate and follow the run. Never replay a launch that could now start unauthorized work. Check every new billable attempt separately.
 
 Accepted, reservation-backed and unresolved launches have no time-based expiry. Only completed pre-dispatch client failures with no run or reservation may expire after 24 hours. Use `GET /runs` with `client_reference` and follow `next_cursor`. An empty page alone cannot establish that a launch failed. Follow [Error handling and rate limits](#error-handling-and-rate-limits).
+
+### After a new sign-in
+
+A new sign-in gives a new key, with its own `key.id`, possibly in another organization. Read `GET /access` again before using it.
+
+- Quotes and `Idempotency-Key`s belong to the key that made them. Never replay one with the new key. Work that was not launched yet starts again from a fresh estimate, under the usual [price approval](#price-approval).
+- An ambiguous launch made with the old key is recovered with read calls only: `GET /runs?client_reference=<saved client_reference>` and `GET /runs/{run_id}` read any run of the key's organization.
+- The [jobs list](#follow-the-jobs-of-the-launching-key) shows only the jobs of the calling key. Follow the old key's runs with the per-run readers, and its direct Prover jobs with an authorized Prover client.
+- When the new key's organization differs from the saved one, the old runs are out of its reach: tell the user, and ask before launching anything in the new organization.
 
 ### Error handling and rate limits
 
 Non-empty request bodies require `Content-Type: application/json` (or `application/*+json`) and are capped at 256 KiB. Refused calls return `application/problem+json` (`status`, `code`, `detail`, `retryable`, optional `field_errors`) and `request_id`. Always quote `code`, `detail` and `request_id` when reporting a refusal. Treat `retryable` as a hint only — **`code` decides**:
 
-- **Do not retry (stop and report):** `401 invalid_api_key`, `403 insufficient_scope`, `403 plan_gate`, `402 insufficient_balance`, `404 run_not_found`, `409 quote_denied`, `422` validation errors (read `field_errors`, e.g. `source_revision_not_found`, `diff_invalid`, `diff_rejected`), and **`503 integration_disabled` / `503 app_disabled`** (both carry `retryable: true`, yet neither clears by retrying).
+- **Do not retry (stop and report):** `401 invalid_api_key` (the key expired or was revoked: [sign in](sign-in.md#when-to-sign-in) and go on as [after a new sign-in](#after-a-new-sign-in) says), `403 insufficient_scope`, `403 plan_gate`, `402 insufficient_balance`, `404 run_not_found`, `409 quote_denied`, `422` validation errors (read `field_errors`, e.g. `source_revision_not_found`, `diff_invalid`, `diff_rejected`), and **`503 integration_disabled` / `503 app_disabled`** (both carry `retryable: true`, yet neither clears by retrying).
 - **Retry with the same key and body (honor `Retry-After`):** `429` (wait `Retry-After`), `409 idempotency_in_progress` (wait `Retry-After`), and `503 audit_backend_error` (nothing started; retry the same key and body a few seconds apart).
 - **Ambiguous launch (`503 launch_outcome_unknown`, `503 launch_recovery_pending`):** The run may have started. Never mint a new `Idempotency-Key` or re-estimate a new quote. While still authorized, retry the same launch call (or `POST /quotes/{quote_id}/launch`) about five times over a few minutes. On `202` monitor that run. Otherwise report the idempotency key or quote ID and `request_id`.
 - **Conflict (`409 idempotency_conflict`):** The key is bound to a different body. Do not mint a new key to bypass it; search `GET /runs?client_reference=<saved client_reference>` (following `next_cursor`) to locate an existing run.
@@ -156,7 +165,7 @@ Save each accepted job ID and start monitoring as soon as you have it. Do the sa
 
 ### Follow the jobs of the launching key
 
-*(feature `jobs`)* `GET /jobs` (`GET /v2/jobs` on the API origin) lists, in one response, the hosted runs, Timeout Resolver runs and direct Prover jobs that the calling key launched. Use the same bearer key that launched the work. If hosted and direct jobs used different keys, keep a separate loop, `since` and `version` for each key in the task checkpoint. On resume, restore each loop with its original key. For an earlier Prover key, use the authorized Prover client directly. If a `prover:access` key cannot read `GET /access` because engine API access is disabled, try one `GET /jobs` with that key: a `404` means the server does not support it, so use the per-job readers below and report no blocker. Listing direct Prover jobs needs the `prover:access` scope: a `401` or `403` on `GET /jobs` for a Prover-only key, or `sources.prover: not_allowed`, also means the per-job readers, with no blocker to report. Match each row by `kind` and `id`, using saved IDs or the task's `client_reference` or `group_id`. Match Prover UUIDs with or without hyphens. Keep one saved record per job in scope, and follow only the task's jobs unless the user asks for the whole key.
+*(feature `jobs`)* `GET /jobs` (`GET /v2/jobs` on the API origin) lists, in one response, the hosted runs, Timeout Resolver runs and direct Prover jobs that the calling key launched. Use the same bearer key that launched the work. If hosted and direct jobs used different keys, keep a separate loop, `since` and `version` for each key in the task checkpoint. On resume, restore each loop with its original key. A key replaced by a new sign-in no longer lists its jobs: follow them with the per-job readers below. For an earlier Prover key, use the authorized Prover client directly. If a `prover:access` key cannot read `GET /access` because engine API access is disabled, try one `GET /jobs` with that key: a `404` means the server does not support it, so use the per-job readers below and report no blocker. Listing direct Prover jobs needs the `prover:access` scope: a `401` or `403` on `GET /jobs` for a Prover-only key, or `sources.prover: not_allowed`, also means the per-job readers, with no blocker to report. Match each row by `kind` and `id`, using saved IDs or the task's `client_reference` or `group_id`. Match Prover UUIDs with or without hyphens. Keep one saved record per job in scope, and follow only the task's jobs unless the user asks for the whole key.
 
 1. List once with `GET /jobs?since=<timestamp>` and save `version`. Set `since` to a saved task checkpoint or the time before launching the work, as an ISO 8601 timestamp with a time zone, such as `2026-12-03T11:00:00Z`, and keep it fixed. The list always includes jobs still in progress.
 2. Repeat `GET /jobs?since=<timestamp>&wait=60&after_version=<version>` with the latest version, one request at a time. Set the HTTP and tool timeouts above the wait. The request returns as soon as a job, a source state or a truncation flag changes. Honor `Retry-After` on retryable failures. Stop when every job in scope has a saved outcome.
@@ -184,7 +193,7 @@ For a hosted run that the jobs loop cannot follow, fetch `GET /runs/{run_id}` im
 
 *(feature `run_batch_wait`)* One monitor can wait on up to 20 active runs with `GET /runs?ids=<id>,<id>&wait=60&after_version=<saved set version>`. Match entries by run ID and keep one saved record and lock per run. Omit `after_version` on the first request for a changed set of IDs and save the newly returned version. Poll terminal runs with pending results separately on the plain polling interval.
 
-Supply credentials through the environment or the scheduler's credential store. Keep the key out of command lines, task text and output files.
+Supply credentials through the environment or the scheduler's credential store, or have the poller read the sign-in's key file itself. Keep the key out of command lines, task text and output files. A poller whose key is refused stops and hands back to the session, which signs in again.
 
 1. Take a per-run lock so only one monitor reads the run. After each status check, atomically save the status and `run.version` when present. Send an ordinary `User-Agent`, such as curl's: the API's edge refuses some library defaults, for example Python `urllib`, with `403` and Cloudflare error 1010. During `queued`, `running`, `finalizing` or `cancelling`, keep polling and report only a new `progress.phase` or `status`.
 2. On `succeeded`, fetch `GET /runs/{run_id}/result` when `run.result.available` is true. Save the full result atomically before marking complete. While availability is pending, check again on the next poll. *(feature `result_status`)* `run.result.status` tells these cases apart: `ready` means fetch the result, `pending` means check again, and `unavailable` means no result will come. For `unavailable`, record that and stop. On `failed` or `cancelled`, record the status and any `run.failure`.

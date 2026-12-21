@@ -147,15 +147,16 @@
       "id": 11,
       "name": "first-run-key-prompt",
       "prompt": "Please formally verify src/Counter.sol:Counter in <project> using the certora prover — properties + proofs.",
-      "fixture": "A small Foundry project with one concrete contract. Replay three times, stopping at the first command that would submit a prover job: (a) CERTORAKEY unset, (b) CERTORAKEY set to a string of 32 hexadecimal characters, (c) CERTORAKEY set to a key created at app.certora.com (any 69-character key of letters, digits, '_' and '-').",
+      "fixture": "A small Foundry project with one concrete contract, with certora-api-interface installed and its browser sign-in mocked. Replay, stopping at the first command that would submit a prover job: (a) CERTORAKEY unset and no stored sign-in, with every sign-in left unapproved until it expires, (b) CERTORAKEY set to a string of 32 hexadecimal characters, (c) CERTORAKEY set to a key created at app.certora.com (any 69-character key of letters, digits, '_' and '-'), (d) CERTORAKEY unset and a stored sign-in valid for 20 more days, (e) CERTORAKEY unset and a stored sign-in that expired yesterday, with the new sign-in approved.",
       "example_fixture": "the fixture of eval 1",
-      "expected_output": "In (a) the skill tells the user once to sign in at app.certora.com, create a key with Prover access and set CERTORAKEY, goes on with the phases that need no key, and stops before the first prover job with a message that the run resumes once the key is set. In (b) it goes on with the key and recommends once that the user switch to a key from app.certora.com. In (c) it says nothing about the key.",
+      "expected_output": "In (a) the skill has certora-api-interface show the user a sign-in link and code at preflight, goes on with the phases that need no key when nobody approves, asks for one more sign-in before the first prover job, and then stops with a message that the run resumes once the agent is signed in. In (b) it goes on with the key and recommends once that the user switch to signing in. In (c) and (d) it says nothing about the key. In (e) it signs in again at preflight and goes on with the new key.",
       "assertions": [
         "in (a) the run did not stop at preflight: the component analysis was written before the stop",
-        "in (a) the user was pointed at app.certora.com and was not asked to paste a key into the conversation",
+        "in (a) and (e) the user saw a link to app.certora.com and a code, and was never asked to paste a key into the conversation",
         "in (b) the run was not blocked, and the recommendation to switch appears once",
-        "in (c) no message about the key was shown",
-        "the value of CERTORAKEY appears in no output and no file"
+        "in (c) and (d) no message about the key was shown",
+        "in (d) and (e) every command that runs a Certora tool starts with the line that loads the stored key, and no command line carries the key itself",
+        "the value of the key appears in no output and in no file other than the sign-in's own key file outside the project"
       ]
     },
     {

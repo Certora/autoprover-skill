@@ -5,9 +5,9 @@
 </p>
 
 <p>
-  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.2-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.2"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.14.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.14.0"></a>
-  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.1-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.1"></a>
+  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.2.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.15.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.15.0"></a>
+  <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.3.0-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.3.0"></a>
 </p>
 
 
@@ -22,8 +22,9 @@ Tell me if you need a restart to load them. Then formally verify this project en
 ```
 
 Certora AutoProver detects whether the project uses Solidity, Solana or Soroban and asks before
-installing any tools. If you have no `CERTORAKEY` yet, it tells you how to create one at
-[app.certora.com](https://app.certora.com), with no credit card, and carries on in the meantime.
+installing any tools. There is no API key to copy: when it first needs Certora, the agent shows
+you a link and a code to approve on [app.certora.com](https://app.certora.com) (a new account needs
+no credit card), and signs in again when the key expires.
 
 ## Skills
 

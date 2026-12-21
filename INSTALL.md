@@ -42,26 +42,31 @@ A plugin or a skill installed during a session is usually loaded at the next sta
 
 ## The key
 
-You can start without one: the skills tell you when they need it.
+You need none to start. The first time a skill needs Certora, the agent signs in through the
+browser: it shows you a link and a code, you check the code on
+[app.certora.com](https://app.certora.com), pick the organization and approve. A new account needs
+no credit card. The agent then holds an organization API key that acts as you, stored in
+`~/.config/certora/api-key` (readable by you only, outside every project). It lasts 30 days, or 7
+or 90 if you pick so on the approval page. When it expires or you revoke it, the agent asks you to
+sign in again.
 
-`CERTORAKEY` is one organization API key, created on the API Access page at
-[app.certora.com](https://app.certora.com). A new account needs no credit card.
+The key is listed on your organization's API page as "Agent sign-in: `<machine>`". Revoke it there to
+cut the agent off. To sign the agent out, delete `~/.config/certora/api-key` and
+`~/.config/certora/api-key.json`, then revoke the key.
 
-- Tick "Use Certora Prover" to run the prover. `certora-autoprover` and `certora-prover-skill`
-  need nothing else.
-- For hosted runs, also tick "Create runs", "Read runs and results", "Cancel runs" and "Download
-  artifacts".
-
-Set it in the environment your agent runs in, and put `~/.local/bin`, where uv places its tools,
-on your PATH:
+Signing in needs `certora-api-interface`, which is why it installs first. Put `~/.local/bin`, where
+uv places its tools, on your PATH:
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
-export CERTORAKEY=...
 ```
 
-A key of the earlier Certora Prover account still runs the prover. The skills say so when they see
-one, and recommend a key from app.certora.com.
+**A key you create yourself** still works and takes precedence over the sign-in. Create it on the
+API page of your organization: tick "Use Certora Prover" to run the prover, and for hosted runs
+also "Create runs", "Read runs and results", "Cancel runs" and "Download artifacts". Then set it in
+the environment your agent runs in with `export CERTORAKEY=...`. A key of the earlier Certora
+Prover account still runs the prover. The skills say so when they see one, and recommend the
+sign-in instead.
 
 ## Prerequisites
 

@@ -89,7 +89,7 @@ Wherever this skill says `<job>`, take it from whichever shape certoraRun printe
 
 ### Checking a job on the server
 
-Ask the data API with `CERTORAKEY`, through the `prover-cli` that ships with autosetup. `<job>` is the job id in either form: the UUID from the app link, or the 32-hex `job_id` in `.certora_internal/.certora_recent_jobs.json`.
+Ask the data API with the Certora key, through the `prover-cli` that ships with autosetup, started like every Certora tool with the `export CERTORAKEY=…` line of `SKILL.md` (*Preflight*). `<job>` is the job id in either form: the UUID from the app link, or the 32-hex `job_id` in `.certora_internal/.certora_recent_jobs.json`.
 
 ```bash
 "$(uv tool dir)"/ai-composer/bin/prover-cli --job-id <job> --status-only --format json

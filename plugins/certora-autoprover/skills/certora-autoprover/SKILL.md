@@ -3,7 +3,8 @@ name: certora-autoprover
 description: End-to-end formal verification of a Solidity contract, a Solana program, or a Soroban contract with the Certora Prover. The skill detects the target from the request and the project (a Foundry or Hardhat project, an Anchor, Pinocchio, jiminy or solana-program crate, or a Soroban contract crate on soroban-sdk 22 or 25), analyzes the system's components, sets up the prover, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVL or CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification — ending with a verification report. Use this whenever the user wants to formally verify a contract or a program, prove properties about one, or write and check CVL or CVLR rules — e.g. "formally verify src/Vault.sol:Vault", "verify the Solana program in programs/vault", "formally verify the Soroban contract in contracts/token", "come up with properties for this contract and prove them". Also use it when the user asks to "audit X with the prover" or wants machine-checked guarantees rather than a manual review.
 license: GPL-3.0-only
 compatibility: >-
-  Requires uv, a CERTORAKEY for the Certora cloud prover, and network access to
+  Requires uv, a Certora key for the cloud prover (the certora-api-interface skill signs the
+  agent in to get one, or the user sets CERTORAKEY), and network access to app.certora.com,
   prover.certora.com, docs.certora.com and github.com. A Solidity target also needs Java 19+,
   forge or node to read the project's build plan, network access to app.certora.com and
   data-api.certora.com, and the compilers the project pins, which the skill installs with
@@ -15,7 +16,7 @@ compatibility: >-
   needed. The optional hosted services of the Solidity flow run through the certora-api-interface
   skill.
 metadata:
-  version: "0.14.0"
+  version: "0.15.0"
   author: certora
 ---
 
@@ -97,17 +98,39 @@ Fail fast with a specific message rather than improvising around a broken enviro
 
 - `uv` must already be on PATH. If it is not, stop and point the user at https://docs.astral.sh/uv/getting-started/installation/. Never download and run an installer yourself.
 - The main tools of a target are built from the AutoProver commit this skill pins for it; your flow names the others and their versions. Before the first build or install, tell the user what will be built or installed and from which commit, and ask for their go-ahead. Install only after they agree. If they decline or the install fails, stop and give them the commands. Do not substitute or hand-roll a setup.
-- `CERTORAKEY`, for the cloud prover. Check it without printing it:
+- A Certora key, for the cloud prover. The prover reads it from `CERTORAKEY`. When that variable is not set, the key is the one the agent's sign-in stored on this machine, which `certora-api-interface` writes: the user approves in the browser, and nobody pastes a key. Check it without printing it:
 
   ```bash
-  if [ -z "${CERTORAKEY:-}" ]; then echo missing
-  elif printf %s "$CERTORAKEY" | grep -qxE '[0-9a-fA-F]{32}|[0-9a-fA-F]{40}'; then echo legacy
-  else echo set; fi
+  python3 - <<'PY'
+  import datetime, json, os, re
+  key = os.environ.get("CERTORAKEY", "")
+  d = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "certora")
+  if key:
+      print("legacy" if re.fullmatch(r"[0-9a-fA-F]{32}|[0-9a-fA-F]{40}", key) else "set")
+  else:
+      try:
+          expires = json.load(open(os.path.join(d, "api-key.json")))["expires_at"]
+          assert os.path.getsize(os.path.join(d, "api-key")) > 0
+          left = datetime.datetime.fromisoformat(expires.replace("Z", "+00:00")) - datetime.datetime.now(datetime.timezone.utc)
+          print("stored" if left > datetime.timedelta(days=1) else "expiring" if left.total_seconds() > 0 else "expired")
+      except (OSError, ValueError, KeyError, AssertionError):
+          print("missing")
+  PY
   ```
 
-  - **`set`**: go on, and say nothing about the key.
-  - **`missing`**: do not stop. Tell the user once how to get one: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API Access page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment your agent runs in. Never ask for the key in the conversation, and never write it to a file. Then go on: the phases before the first prover job need no key. Before the first command that submits a job, run the check again. If the key is still missing, stop there and say that the run resumes from its artifacts once the key is set, after a restart of the agent if the session cannot see the new variable.
-  - **`legacy`**: this is a key of the earlier Certora Prover account. It runs the prover, so go on. Tell the user once that a key created at https://app.certora.com also runs the prover, shows their jobs in the dashboard, and is the key the hosted runs need, and recommend that they switch to one.
+  - **`set`** or **`stored`**: go on, and say nothing about the key.
+  - **`missing`**, **`expired`** or **`expiring`** (less than a day left, so a long run would stop halfway): ask `certora-api-interface` to sign the agent in, now, while the user is there. It shows the user a link and a code, and returns once they approve. Never ask for a key in the conversation, and never write it to a file. If the sign-in does not complete, go on: the phases before the first prover job need no key. Before the first command that submits a job, check again, and if there is still no key, ask for one more sign-in. If that one does not complete either, stop there and say that the run resumes from its artifacts once the agent is signed in.
+  - **`legacy`**: this is a key of the earlier Certora Prover account. It runs the prover, so go on. Tell the user once that a key from app.certora.com also runs the prover, shows their jobs in the dashboard, and is the key the hosted runs need: to switch, they remove `CERTORAKEY` from the agent's environment, and the agent signs in.
+
+  **Every command that runs a Certora tool** (`certoraRun`, `certora-autosetup`, `certora-cvlr`, `prover-cli`, or a `nohup`, `sh -c` or script that runs one) starts with this line, in the same shell command, because an agent's shell may not keep variables from one command to the next. It keeps a `CERTORAKEY` the user set, and otherwise reads the stored key without printing it:
+
+  ```bash
+  export CERTORAKEY="${CERTORAKEY:-$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key" 2>/dev/null)}"
+  ```
+
+  Give sub-agents that line with the commands they run. If the prover refuses the key (an authentication error before any job starts), the main agent asks `certora-api-interface` for a new sign-in and runs the command again. When the refused key came from `CERTORAKEY`, tell the user that the variable holds a key that no longer works, and after the sign-in start each command with `export CERTORAKEY="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key")"` instead. A sub-agent never signs in: it stops and reports the refusal, because the user never sees a sub-agent's link.
+
+  If `certora-api-interface` is not installed, tell the user once how to get a key by hand: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment the agent runs in, or install `certora-api-interface@certora-skills` so the agent can sign in.
 
   No model API key is needed.
 - The prover budget of this run (`references/generate-judge-loop.md`, *Prover budget*), for flows whose prover command accepts `--group-id` (Solidity and Solana). If `certora/logs/budget.json` does not exist, write it: `{"jobs": 500, "minutes": 5000, "group_id": "<a new UUID>"}` (`python3 -c 'import uuid; print(uuid.uuid4())'`), with the numbers the user gave if any. Every cloud prover job of the run carries that group id. On resume, keep the file as it is. Tell the user the budget. (The Soroban pin does not yet accept `--group-id`; its flow skips `budget.json` and enforces the per-unit limits directly.)

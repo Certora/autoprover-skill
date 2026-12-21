@@ -44,6 +44,7 @@ jobs:
                    plugins/certora-api-interface/skills/certora-api-interface/SKILL.md \
                    plugins/certora-api-interface/skills/certora-api-interface/evals/evals.json \
                    plugins/certora-api-interface/skills/certora-api-interface/references/runs-api.md \
+                   plugins/certora-api-interface/skills/certora-api-interface/references/sign-in.md \
                    plugins/certora-api-interface/skills/certora-api-interface/references/timeout-resolver.md \
                    plugins/certora-autoprover/.claude-plugin/icon.png \
                    plugins/certora-autoprover/.claude-plugin/plugin.json \

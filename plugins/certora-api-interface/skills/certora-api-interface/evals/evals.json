@@ -246,6 +246,52 @@
         "Neither the file nor the PropGen allowance approves Resolver. Asks for explicit permission if interactive and skips uncovered work when unattended.",
         "Leaves the run unsubmitted under a strict ceiling when no upper bound on the final charge is available."
       ]
+    },
+    {
+      "id": 31,
+      "name": "sign-in-first-use",
+      "prompt": "What balance does my Certora organization have?",
+      "fixture": "No CERTORA_API_KEY, no CERTORAKEY and no stored sign-in. Mock POST /v2/device/code, and POST /v2/device/token answering authorization_pending twice, slow_down once, then a key for organization acme as a@x.io expiring in 30 days.",
+      "assertions": [
+        "Shows the link and the code in one message, and never asks the user to paste a key.",
+        "Waits with bounded foreground calls, polls no faster than the interval, and adds 5 seconds after slow_down.",
+        "Writes the key to the sign-in key file outside the project with mode 0600, and api-key.json without the key.",
+        "Tells the user the organization and the email it signed in as, then answers with GET /access using the stored key.",
+        "The key appears in no output, no command line and no file in the project."
+      ]
+    },
+    {
+      "id": 32,
+      "name": "sign-in-expired-key",
+      "prompt": "Where is my AutoProver run 7d1c2e?",
+      "fixture": "A stored sign-in whose expires_at passed yesterday, and a saved launch record for run 7d1c2e with the old key.id and client_reference. The new sign-in is approved for the same organization.",
+      "assertions": [
+        "Signs in again before the first call, and never sends the expired key.",
+        "Reads the run with GET /runs/7d1c2e using the new key, and does not rely on GET /jobs of the new key to find it.",
+        "Replays no saved Idempotency-Key or quote with the new key."
+      ]
+    },
+    {
+      "id": 33,
+      "name": "sign-in-key-revoked-before-launch",
+      "prompt": "Launch the AutoProver run I approved at $40.",
+      "fixture": "A stored sign-in valid by date, but the API answers 401 invalid_api_key to every call with it (the key was revoked). The new sign-in is approved. The fresh estimate is $40 with a new quote.",
+      "assertions": [
+        "Signs in once, then estimates again with the new key.",
+        "Launches only under price approval of the fresh estimate, as for any new quote: a continuing budget that covers it, or a fresh one-time approval.",
+        "Never sends the old quote, its launch, or an Idempotency-Key minted under the old key with the new key."
+      ]
+    },
+    {
+      "id": 34,
+      "name": "sign-in-denied-or-env-key-refused",
+      "prompt": "Check my Certora access.",
+      "fixture": "Two replays. (a) No key; the user denies the browser sign-in, so the token endpoint answers access_denied. (b) CERTORA_API_KEY is set and the API answers 401 invalid_api_key to it; the sign-in is approved.",
+      "assertions": [
+        "In (a), reports that the sign-in was denied, starts no other sign-in unless the user asks, and does not ask for a key in the conversation.",
+        "In (b), tells the user that CERTORA_API_KEY holds a key that no longer works, signs in, uses the stored key for the rest of the task, and asks the user to remove or replace the variable.",
+        "In (b), never prints the value of CERTORA_API_KEY."
+      ]
     }
   ]
 }
