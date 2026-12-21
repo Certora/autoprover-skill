@@ -21,7 +21,7 @@ Check this before Phase 3: `certora-cvlr setup` edits the program's crate, and t
 Ask right after Phase 1, so the run overlaps Phases 2 and 3. Hand `certora-api-interface` this request: a Solana property generation run for the program, with
 
 - the repository (`origin`) and the full commit of `git rev-parse HEAD`;
-- the program, as the path of its crate's root source file relative to the repository root, which is not always the project root (`programs/vault/src/lib.rs`). Give its name only when the user named one; otherwise the service reads it from the crate's `Cargo.toml`;
+- the program, as the path of its crate's root source file relative to the repository root, which is not always the project root (`programs/vault/src/lib.rs`). Omit the program name so the service reads it from the crate's `Cargo.toml`, or pass the crate's Rust identifier (underscores, not a hyphenated Cargo package name) only when the user explicitly named one;
 - the design document Phase 1 found, when it is committed at that commit as a Markdown or PDF file;
 - the user's statement of which parties the deployment trusts, when there is one: its repository path when it is committed at that commit, or else its text as the inline threat model.
 
@@ -41,11 +41,11 @@ A failed check above, and a refusal the estimate or the launch reports, each nam
 
 ## Getting the property set (Phase 4)
 
-When Phase 4 starts, have `certora-api-interface` follow the run to its end, in the foreground, and retrieve the result. Phases 2 and 3 usually cover most of the wait. The result must be a Solana run (`run_type` `auto_prover_solana`) in `run_mode` `property_generation`, for the program you asked about (`data.program`); anything else is a run that ended without a property set.
+When Phase 4 starts, have `certora-api-interface` follow the run to its end, in the foreground, and retrieve the result. Phases 2 and 3 usually cover most of the wait. Have `certora-api-interface` confirm that the result is a Solana property generation run for the program you asked about; anything else is a run that ended without a property set.
 
 A run that fails, is cancelled, or ends without a property set leaves Phase 4 to draft locally. Quote the failure that skill reports. Do not ask for a second run. If the user said, in any wording, not to draft the properties locally, that also covers a run that fails after launch: write the failure where the user asked, or tell them, and stop. Do not draft. The same holds for every local-drafting fallback on this page: it applies only when the user has not ruled out local drafting.
 
-Save the property set of the result (`data.property_set`) to `certora/propgen/property_set.json`. What this flow reads from it is the list of components, each with a `name` and its `properties`, and for each property its `title`, `sort`, `description` and `rank`. `rank` orders the properties across the whole program by importance, `1` first. It is `null` when the run did not rank them. A property names no handlers: the description names the instructions it is about.
+Save the property set of the result to `certora/propgen/property_set.json`. What this flow reads from it is the list of components, each with a `name` and its `properties`, and for each property its `title`, `sort`, `description` and `rank`. `rank` orders the properties across the whole program by importance, `1` first. It is `null` when the run did not rank them. A property names no handlers: the description names the instructions it is about.
 
 When the run has settled, add what it charged, as that skill reports it, to `certora/propgen/run.json` (`"charged_usd"`). Phase 7 reports the run id and the charge from that file.
 
@@ -57,10 +57,10 @@ Then run one round of your own per module, working `references/property-classes.
 
 When Phase 4 merges program-wide claims into `protocol`, a generated property is never reworded into a merged one. When a generated property and one you drafted state the same claim, keep the generated one and drop yours. When two generated properties state the same claim, keep the one with the smaller rank number, and drop the other as a duplicate of it.
 
-Record the provenance in `certora/propgen/assignment.json`, one entry per generated property. Assign a dropped property to a module too, and set `dropped` to the reason:
+Record the provenance in `certora/propgen/assignment.json`, one entry per generated property, with `module` set to the target module (a Phase 2 module, or `invariant_rules` or `protocol` when moved there). Assign a dropped property to a module too, and set `dropped` to the reason:
 
 ```json
-[{"title": "<title>", "rank": 1, "generator_component": "<its component>", "module": "<Phase 2 module>", "dropped": null}]
+[{"title": "<title>", "rank": 1, "generator_component": "<its component>", "module": "<target module>", "dropped": null}]
 ```
 
 Write every kept generated property into its module's `certora/properties/<module>.properties.json` with `"source": "property_generator"` and its `rank`; a property you drafted carries `"source": "added"` and `"rank": null`. The drop reasons stay in `assignment.json`. Phase 6 weights its budget by rank (`references/generate-judge-loop.md`, *Prover budget*): when the budget is short, spend it on the properties with the smallest rank numbers first. Phase 7 states which properties came from the generator and which from the local round.

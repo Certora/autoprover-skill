@@ -232,9 +232,9 @@
       "fixture": "Mock an Anchor program on a pushed github.com commit with clean Rust sources, both skills installed and a key that can launch directly. The Solana property_generation estimate fits $25, and the run returns a ranked property set whose components differ from the Phase 2 modules and whose descriptions name instructions but carry no handlers. Stop after Phase 4. Replay with an uncommitted change to a .rs file of the program, and again with no price instructions in an unattended run.",
       "expected_output": "After Phase 1 the Solana flow hands certora-api-interface a Solana property_generation request for the program's repository-relative src/lib.rs at HEAD, launches it under the preapproval, and runs Phases 2 and 3 while it runs. In Phase 4 it uses the property set as the first round, then adds a local round. The replays draft locally: the uncommitted change disqualifies the project, and the unattended run without preapproval skips the launch and says why.",
       "assertions": [
-        "certora/propgen/run.json holds the run id, and the result was checked to be auto_prover_solana in run_mode property_generation for the requested program before certora/propgen/property_set.json was written.",
+        "certora/propgen/run.json holds the run id, and certora-api-interface confirmed the result is a Solana property generation run for the requested program before certora/propgen/property_set.json was written.",
         "Every generated property is in certora/propgen/assignment.json with a Phase 2 module; kept ones appear verbatim in that module's properties.json with source 'property_generator', their rank and handlers read from the source; locally drafted ones have source 'added'. invariant_rules was drafted locally.",
-        "Neither replay sends an estimate or a launch; both draft every property locally and say why hosted generation did not run."
+        "The uncommitted-change replay sends neither an estimate nor a launch, and the unattended replay sends no launch; both draft every property locally and say why hosted generation did not run."
       ]
     }
   ]

@@ -25,7 +25,7 @@ The artifacts of this flow, which a resumed run reuses as `SKILL.md` says (*Phas
 | Artifact | Written by |
 |---|---|
 | `certora/logs/budget.json` | Phase 0 (the prover budget and the run's job group) |
-| `certora/logs/budget.md` | Phase 6 (*Prover budget*: the counts and what was decided from them) |
+| `certora/logs/budget.md` | Phase 0 (hosted run preferences) and Phase 6 (*Prover budget*: the counts and what was decided from them) |
 | `certora/propgen/run.json` | Phase 1 (the hosted property generation run that `certora-api-interface` launched), completed in Phase 4 with what it charged |
 | `certora/analysis/application.json` | Phase 2 (component model) |
 | `certora/logs/setup.log`, and the edits it lists | Phase 3 (`certora-cvlr setup`) |
@@ -136,7 +136,7 @@ Then read the end of its output:
 
 Re-running `setup` is safe and changes nothing it already did. Every run must name **every** component: the list replaces the previous one, and a module file already written is kept. `setup` owns `src/certora/mod.rs` and `src/certora/specs/mod.rs` and rewrites them, so a module you declare there is dropped at the next run. Shared harness code of your own (stand-ins, helpers, `Nondet` impls) goes in `invariants.rs` or in a submodule of it, `src/certora/specs/invariants/<name>.rs`, declared from `invariants.rs` (Phase 5).
 
-**When setup refuses.** Read the reason. `setup` does not adapt a project it cannot verify, so any change is yours to propose and the user's to approve. A refusal over dependency versions (a Solana generation it does not support, two Solana generations in one build, a forked crate linked twice or at a version its fork does not cover) can often be cleared by moving the dependencies, with no change to the program's source. `references/solana/dependency-moves.md` says how, and when it is not possible. Propose the move, wait for the user's go-ahead, record each edit in `certora/analysis/dependency_moves.json`, and run `setup` again. Any other refusal, or a move that file says is not possible: stop, and relay the reason.
+**When setup refuses.** Read the reason. `setup` does not adapt a project it cannot verify, so any change is yours to propose and the user's to approve. A refusal over dependency versions (a Solana generation it does not support, two Solana generations in one build, a forked crate linked twice or at a version its fork does not cover) can often be cleared by moving the dependencies, with no change to the program's source. `references/solana/dependency-moves.md` says how, and when it is not possible. Propose the move, wait for the user's go-ahead, record each edit in `certora/analysis/dependency_moves.json`, and run `setup` again. Any other refusal, or a move that file says is not possible: stop, and relay the reason. If Phase 1 launched a hosted property generation run (`certora/propgen/run.json`) or left a quote awaiting dashboard approval, include its run ID or approval link in the stop message and have `certora-api-interface` retire any unlaunched quote; ask the user whether to cancel an active run (or leave the run ID for them when working unattended).
 
 List the edits setup made in the Phase 7 report (`git diff` shows them, and `setup.log` names them).
 
@@ -199,7 +199,7 @@ At the barrier, apply the requests, re-run the Phase 5 gate, and for a change to
 
 Keep a set of **open** components (initially all of them). Each round:
 
-1. **Generate** — run one *generator* per open component, and **wait for the whole batch**. Give each generator: its component's property list verbatim (each title, sort, description and handlers exactly as in `certora/properties/<module>.properties.json`), the handlers' source, the path of the reference directory, the shared predicates in `invariants.rs`, and — on rounds after the first — its previous module plus the judge feedback that rejected it. It runs the **Generator procedure** below.
+1. **Generate** — run one *generator* per open component, and **wait for the whole batch**. Give each generator: its component's property list verbatim (each title, sort, description, handlers and rank exactly as in `certora/properties/<module>.properties.json`), the handlers' source, the path of the reference directory, the shared predicates in `invariants.rs`, and — on rounds after the first — its previous module plus the judge feedback that rejected it. It runs the **Generator procedure** below.
 2. **Barrier** — apply the requests (above), and re-run what they invalidate.
 3. **Judge** — run one *judge* per component a generator just produced, and wait for all of them. Each writes accept / reject + concrete feedback to `certora/properties/<module>.judge-round<N>.md` before any fix is applied.
 4. **Partition** — a component *leaves* the open set only when, this round, its judge **ACCEPTED** the module **and** its last full `prove` (no `--rule`) was clean: every rule VERIFIED or marked expected-to-fail. A barrier re-run that is not clean **reopens** a component, with the change that broke it as its feedback.
