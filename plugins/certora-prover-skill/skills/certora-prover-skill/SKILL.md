@@ -34,7 +34,15 @@ If needed, install `certora-autoprover@certora-skills`, and invoke it the way yo
 export CERTORAKEY="${CERTORAKEY:-$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key" 2>/dev/null)}"
 ```
 
-When there is no key yet, the stored key has expired, or the prover refuses the key, ask `certora-api-interface` to sign the agent in before the first submission: it shows the user a link and a code to approve in the browser, and stores the key. Never ask for the key in the conversation, and never write it to a file. If `certora-api-interface` is not installed, tell the user once how to get a key by hand: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment the agent runs in, or install `certora-api-interface@certora-skills` so the agent can sign in. A key of 32 or 40 hexadecimal characters is a key of the earlier Certora Prover account: it runs the prover, so use it, and recommend once that the user switch to a key from https://app.certora.com, by removing `CERTORAKEY` and letting the agent sign in.
+When there is no key yet, the stored key has expired, or the prover refuses the key, ask `certora-api-interface` to sign the agent in before the first submission: it shows the user a link and a code to approve in the browser, and stores the key. Never ask for the key in the conversation, and never write it to a file.
+
+When the refused key came from `CERTORAKEY`, the line above would keep sending it. Tell the user that the variable holds a key that no longer works, and from then on start each command with this line instead, which reads the stored key:
+
+```bash
+export CERTORAKEY="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key")"
+```
+
+Sign in only when there is no valid stored key or the prover refuses it too. Give a sub-agent the line in use with each command it runs. A sub-agent never signs in: it stops and reports the refusal, because the user never sees a sub-agent's link. If `certora-api-interface` is not installed, tell the user once how to get a key by hand: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment the agent runs in, or install `certora-api-interface@certora-skills` so the agent can sign in. A key of 32 or 40 hexadecimal characters is a key of the earlier Certora Prover account: it runs the prover, so use it, and recommend once that the user switch to a key from https://app.certora.com, by removing `CERTORAKEY` and letting the agent sign in.
 
 ## From an English claim to a proof
 

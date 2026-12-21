@@ -102,24 +102,27 @@ Fail fast with a specific message rather than improvising around a broken enviro
 
   ```bash
   python3 - <<'PY'
-  import datetime, json, os, re
+  import datetime, hashlib, json, os, re
   key = os.environ.get("CERTORAKEY", "")
   d = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "certora")
   if key:
       print("legacy" if re.fullmatch(r"[0-9a-fA-F]{32}|[0-9a-fA-F]{40}", key) else "set")
   else:
       try:
-          expires = json.load(open(os.path.join(d, "api-key.json")))["expires_at"]
-          assert os.path.getsize(os.path.join(d, "api-key")) > 0
-          left = datetime.datetime.fromisoformat(expires.replace("Z", "+00:00")) - datetime.datetime.now(datetime.timezone.utc)
+          meta = json.load(open(os.path.join(d, "api-key.json")))
+          stored = open(os.path.join(d, "api-key"), "rb").read().strip()
+          if not stored or hashlib.sha256(stored).hexdigest()[:16] != meta["key_sha256"]:
+              raise ValueError("the key file does not match its metadata")
+          left = datetime.datetime.fromisoformat(meta["expires_at"].replace("Z", "+00:00")) - datetime.datetime.now(datetime.timezone.utc)
           print("stored" if left > datetime.timedelta(days=1) else "expiring" if left.total_seconds() > 0 else "expired")
-      except (OSError, ValueError, KeyError, AssertionError):
+      except (OSError, ValueError, KeyError, TypeError, AttributeError):
           print("missing")
   PY
   ```
 
   - **`set`** or **`stored`**: go on, and say nothing about the key.
-  - **`missing`**, **`expired`** or **`expiring`** (less than a day left, so a long run would stop halfway): ask `certora-api-interface` to sign the agent in, now, while the user is there. It shows the user a link and a code, and returns once they approve. Never ask for a key in the conversation, and never write it to a file. If the sign-in does not complete, go on: the phases before the first prover job need no key. Before the first command that submits a job, check again, and if there is still no key, ask for one more sign-in. If that one does not complete either, stop there and say that the run resumes from its artifacts once the agent is signed in.
+  - **`missing`**, **`expired`** or **`expiring`** (less than a day left, so a long run would stop halfway): ask `certora-api-interface` to start a sign-in now, while the user is there: the user sees a link and a code. Never ask for a key in the conversation, and never write it to a file. Do not wait for the approval: go on with the phases before the first prover job, which need no key, and run the sign-in's wait once between two phases until it reports an outcome. An approval made during a phase stays collectable until the sign-in expires, so the next wait still collects it. When the wait reports `expired` between phases, do not start another sign-in yet.
+    Before the first command that submits a job, check again. If the sign-in still waits, run its wait until it ends. If there is still no key, ask for one more sign-in and wait for it. If that one does not complete either, stop there and say that the run resumes from its artifacts once the agent is signed in.
   - **`legacy`**: this is a key of the earlier Certora Prover account. It runs the prover, so go on. Tell the user once that a key from app.certora.com also runs the prover, shows their jobs in the dashboard, and is the key the hosted runs need: to switch, they remove `CERTORAKEY` from the agent's environment, and the agent signs in.
 
   **Every command that runs a Certora tool** (`certoraRun`, `certora-autosetup`, `certora-cvlr`, `prover-cli`, or a `nohup`, `sh -c` or script that runs one) starts with this line, in the same shell command, because an agent's shell may not keep variables from one command to the next. It keeps a `CERTORAKEY` the user set, and otherwise reads the stored key without printing it:
@@ -128,7 +131,7 @@ Fail fast with a specific message rather than improvising around a broken enviro
   export CERTORAKEY="${CERTORAKEY:-$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key" 2>/dev/null)}"
   ```
 
-  Give sub-agents that line with the commands they run. If the prover refuses the key (an authentication error before any job starts), the main agent asks `certora-api-interface` for a new sign-in and runs the command again. When the refused key came from `CERTORAKEY`, tell the user that the variable holds a key that no longer works, and after the sign-in start each command with `export CERTORAKEY="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key")"` instead. A sub-agent never signs in: it stops and reports the refusal, because the user never sees a sub-agent's link.
+  If the prover refuses the key (an authentication error before any job starts), the main agent asks `certora-api-interface` for a new sign-in and runs the command again. When the refused key came from `CERTORAKEY`, that line would keep sending it: tell the user that the variable holds a key that no longer works, and from then on start each command with `export CERTORAKEY="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key")"` instead, which reads the stored key. Sign in only when there is no valid stored key or the prover refuses it too. Give sub-agents the line in use with the commands they run. A sub-agent never signs in: it stops and reports the refusal, because the user never sees a sub-agent's link.
 
   If `certora-api-interface` is not installed, tell the user once how to get a key by hand: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment the agent runs in, or install `certora-api-interface@certora-skills` so the agent can sign in.
 

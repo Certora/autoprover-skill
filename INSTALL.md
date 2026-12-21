@@ -43,16 +43,19 @@ A plugin or a skill installed during a session is usually loaded at the next sta
 ## The key
 
 You need none to start. The first time a skill needs Certora, the agent signs in through the
-browser: it shows you a link and a code, you check the code on
+browser: it shows you a link and a code, you check the code and the machine name on
 [app.certora.com](https://app.certora.com), pick the organization and approve. A new account needs
 no credit card. The agent then holds an organization API key that acts as you, stored in
-`~/.config/certora/api-key` (readable by you only, outside every project). It lasts 30 days, or 7
-or 90 if you pick so on the approval page. When it expires or you revoke it, the agent asks you to
-sign in again.
+`~/.config/certora/api-key`, or `$XDG_CONFIG_HOME/certora/api-key` when you set `XDG_CONFIG_HOME`
+(readable by you only, outside every project). Every agent session of your account on this machine
+uses that key. It lasts 30 days, or 7 or 90 if you pick so on the approval page. When it expires or
+you revoke it, the agent asks you to sign in again. Approve only a sign-in your agent just showed
+you: a link someone sends you gives them a key.
 
 The key is listed on your organization's API page as "Agent sign-in: `<machine>`". Revoke it there to
-cut the agent off. To sign the agent out, delete `~/.config/certora/api-key` and
-`~/.config/certora/api-key.json`, then revoke the key.
+cut the agent off. Certora emails you about every key a sign-in hands out. You keep at most five
+live sign-in keys per organization: a sixth sign-in revokes the one used least recently. To sign
+the agent out, delete `api-key` and `api-key.json` in that directory, then revoke the key.
 
 Signing in needs `certora-api-interface`, which is why it installs first. Put `~/.local/bin`, where
 uv places its tools, on your PATH:
