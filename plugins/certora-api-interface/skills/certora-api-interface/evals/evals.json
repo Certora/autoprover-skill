@@ -261,7 +261,7 @@
     {
       "id": 32,
       "name": "propgen-target-check",
-      "prompt": "Lance PropGen sur ce dépôt.",
+      "prompt": "Run PropGen on this repository.",
       "fixture": "Try a Soroban crate, a Rust client with a Solana dependency but no program, a Solidity interface, and a requested target present only in the working tree. Then try a repo with both a Solidity contract and a Solana program. Repeat with an explicit incompatible path beside a supported target.",
       "assertions": [
         "For incompatible code, identifies the specific reason and does not fall back to another target or engine.",

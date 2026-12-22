@@ -1,6 +1,6 @@
 # Test skill selection
 
-[The case table](cases.csv) contains English and French requests without a skill prefix.
+[The case table](cases.csv) contains requests without a skill prefix.
 `first_skill` is the intended entry point. Use `none` for direct answers and requests
 that need clarification before picking a workflow. Later handoffs are outside this check.
 For example, writing a specific rule starts with the guided skill even if the user

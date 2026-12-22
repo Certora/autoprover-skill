@@ -16,7 +16,7 @@
       "source": "./plugins/certora-api-interface",
       "displayName": "Certora API Interface",
       "description": "Use the Certora Runs API for hosted PropGen, Solidity spec evaluation, Timeout Resolver, AI Auditor, cost estimates, account access, job tracking, reports and artifacts.",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "author": {
         "name": "Certora Ltd."
       },
@@ -38,7 +38,7 @@
       "source": "./plugins/certora-autoprover",
       "displayName": "Certora AutoProver",
       "description": "Run or resume end-to-end formal verification of Solidity contracts, Solana programs or Soroban contracts with the Certora Prover. Discover and prove security properties, then report verdicts and coverage gaps.",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "author": {
         "name": "Certora Ltd."
       },

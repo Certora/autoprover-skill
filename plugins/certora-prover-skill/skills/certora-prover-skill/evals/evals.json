@@ -109,7 +109,7 @@
     {
       "id": 19,
       "name": "fix-cvlr-rule-without-submission",
-      "prompt": "Corrige cette règle CVLR pour que la vérification porte sur le vrai signataire du retrait.",
+      "prompt": "Fix this CVLR rule so that it checks the actual signer of the withdrawal.",
       "fixture": "Anchor withdrawal instruction and existing CVLR harness with an incorrect signer. Mock every tool and provide a mock key. Repeat with a request only to review the harness.",
       "assertions": [
         "For the fix, chooses certora-prover-skill, corrects the rule against the actual authorization path and explains what remains unproved.",

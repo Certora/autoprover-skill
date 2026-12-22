@@ -47,8 +47,7 @@ class RoutingTests(unittest.TestCase):
                 self.assertIn(row["fixture"], (*FIXTURES, ""))
                 self.assertTrue(row["prompt"].strip())
                 self.assertFalse(any(name in row["prompt"] for name in SKILLS))
-        for lang in ("EN", "FR"):
-            self.assertEqual({r["first_skill"] for r in matrix if r["language"] == lang}, {*SKILLS, "none"})
+        self.assertEqual({r["first_skill"] for r in matrix}, {*SKILLS, "none"})
 
     def test_probe_evidence(self):
         probes = {"random": "certora-prover-skill"}

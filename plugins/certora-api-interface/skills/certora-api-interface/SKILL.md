@@ -3,7 +3,7 @@ name: certora-api-interface
 description: Use the Certora Runs API for hosted PropGen, Solidity spec evaluation, Timeout Resolver, AI Auditor, cost estimates, account access, job tracking, reports and artifacts. Use for hosted launches, cancellations and GitHub delivery. Explain deprecations for AutoFuzzer and full hosted Certora AutoProver requests. Skip general code review, rule drafting and proof diagnostics.
 license: GPL-3.0-only
 metadata:
-  version: "0.1.3"
+  version: "0.1.4"
   author: certora
 ---
 

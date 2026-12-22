@@ -5,8 +5,8 @@
 </p>
 
 <p>
-  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.3-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.3"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.15.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.15.0"></a>
+  <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.1.4-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.1.4"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.16.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.16.0"></a>
   <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.2-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.2.2"></a>
 </p>
 
@@ -54,9 +54,11 @@ new runs. You can still follow existing runs and retrieve their results.
 
 PropGen detects the target from your code. It supports concrete Solidity contracts or one
 Solana program per run. It asks which target to use if several match and explains incompatible
-code before any pricing or launch request. Solana and Soroban verification draft properties
-locally by default.
-For Solidity, you can preapprove a total or separate amounts for PropGen and Timeout Resolver.
+code before any pricing or launch request.
+
+Solidity and Solana proofs start from hosted PropGen when the project is a GitHub commit the
+service can read, and draft properties locally otherwise. Soroban proofs draft them locally.
+You can preapprove a total or separate amounts for PropGen and, for Solidity, Timeout Resolver.
 A reservation limits the amount held at launch. Usage charges can exceed that amount.
 
 The local workflow sends the code needed for each Prover job to the Certora cloud. Its report in

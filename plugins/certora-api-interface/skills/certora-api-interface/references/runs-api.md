@@ -112,7 +112,7 @@ Example Solidity body, using repository-relative paths:
 }
 ```
 
-For private repos use authorized repository access, e.g. `organization_github_app`. Include committed design or threat-model files through `documents.design` and `documents.threat_model`. Store credential-free launch and monitoring state under `certora/runs/` by default (respecting any existing project verification layout):
+For private repos use authorized repository access, e.g. `organization_github_app`. Include committed design or threat-model files through `documents.design` and `documents.threat_model`. For Solana, an uncommitted threat model can be sent as inline Markdown (up to 64 KiB) through `documents.threat_model_text` instead of `documents.threat_model` (never both). Store credential-free launch and monitoring state under `certora/runs/` by default (respecting any existing project verification layout):
 
 - Pre-launch record (engine, endpoint, mode if applicable, `client_reference`, request body without credentials, pricing/approval, `Idempotency-Key` or `quote.id`): `certora/runs/<client_reference>.json`.
 - Accepted run record (`run.id`, `run.dashboard_url`, `run.billing.reserved_usd`, latest status, `run.version`) and per-run lock: `certora/runs/<run_id>.json` and `certora/runs/<run_id>.lock`.
