@@ -25,10 +25,12 @@ The artifacts of this flow, which a resumed run reuses as `SKILL.md` says (*Phas
 | Artifact | Written by |
 |---|---|
 | `certora/logs/budget.json` | Phase 0 (the prover budget and the run's job group) |
-| `certora/logs/budget.md` | Phase 6 (*Prover budget*: the counts and what was decided from them) |
+| `certora/logs/budget.md` | Phase 0 (hosted run preferences) and Phase 6 (*Prover budget*: the counts and what was decided from them) |
+| `certora/propgen/run.json` | Phase 1 (the hosted property generation run that `certora-api-interface` launched), completed in Phase 4 with what it charged |
 | `certora/analysis/application.json` | Phase 2 (component model) |
 | `certora/logs/setup.log`, and the edits it lists | Phase 3 (`certora-cvlr setup`) |
 | `certora/analysis/dependency_moves.json` | Phase 3, only when setup refused on dependency versions |
+| `certora/propgen/property_set.json`, `certora/propgen/assignment.json` | Phase 4 (hosted property set read and assigned) |
 | `certora/properties/<module>.properties.json`, `certora/properties/invariant_rules.properties.json`, `certora/analysis/phase4_classes.md` | Phase 4 |
 | `<package>/src/certora/specs/invariants.rs`, `invariant_rules.rs` | Phase 5 |
 | `<package>/src/certora/specs/<module>.rs`, `<package>/src/certora/summaries/<module>.txt`, `certora/properties/<module>.status.json`, `certora/properties/<module>.commentary.md`, `certora/properties/<module>.judge-round<N>.md` | Phase 6 |
@@ -39,7 +41,7 @@ On a resumed run, re-run `setup` naming every component before reusing anything:
 
 `<module>` is a component's rule module name: snake_case, a valid Rust module name, unique in the program. It names the component everywhere, including its artifacts. The shared invariants (Phase 5) are proved by the module `invariant_rules`, so their artifacts carry that name.
 
-Create the artifact directories up front: `mkdir -p certora/analysis certora/properties certora/report certora/logs`.
+Create the artifact directories up front: `mkdir -p certora/analysis certora/properties certora/report certora/logs certora/propgen`.
 
 **All mechanical work goes through one command, `certora-cvlr`,** from the AutoProver commit this skill pins for Solana. Never hand-write what it does: the scaffold, the cargo features, the build, the prover configuration, the rule list a job checks. Each of those fails quietly when done by hand. Its subcommands:
 
@@ -82,6 +84,7 @@ The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead b
   The first call builds the package, which takes a few minutes; later calls reuse the build. Before that first call, tell the user what will be built (`ai-composer` with `certora-cli`, from the AutoProver repository at the pinned commit) and ask for their go-ahead.
 - **The toolchain.** Run `certora-cvlr toolchain`. Every line must read `ok`. For a `MISSING` line with an `install:` command, show the user the commands and ask for their go-ahead, run them only after they agree, and run `toolchain` again. A `MISSING` line without one (rustup, a C compiler) is the user's to install: stop and tell them.
 - No model API key is needed: AutoProver makes no model call in this flow.
+- Optional: the `certora-api-interface` skill is installed. The hosted property generator (Phases 1 and 4) runs through it, and it checks the access of the key itself (`SKILL.md`, *Hosted runs go through `certora-api-interface`*). Its absence blocks nothing here: Phase 4 then drafts the properties itself. Note that it is missing, and tell the user once how to install it.
 - **`prover-cli`**, which counts the run's prover jobs against its budget. It is the `certora-prover-cli` package on PyPI, run through `uvx` like `certora-cvlr`. Write a second wrapper beside the first, and call it for every `prover-cli` command below:
 
   ```bash
@@ -99,6 +102,8 @@ The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead b
 ## Phase 1 — Design document (optional but valuable)
 
 Find the design document as `SKILL.md` says (*Design document*). For a program, look near the program too. Intended behavior includes the accounts and who may change them, and natural-language descriptions of instruction flows ("a pool's recorded deposits never exceed its vault balance" is an invariant a doc may state). An IDL does not qualify.
+
+**Then ask for hosted property generation** when the project qualifies (a GitHub commit the service can read, no uncommitted change to the workspace's Rust sources or manifests, and `certora-api-interface` installed). Pass the user's Phase 0 choices to `certora-api-interface` and follow `references/solana/property-generation.md` for the request, estimates, approval and fallback. Skip an extra price prompt when the user's preapproval covers the run. Continue Phases 2 and 3 while the run or dashboard approval is pending. In Phase 4, follow the run and use its property set or draft locally.
 
 ## Phase 2 — Component analysis
 
@@ -131,16 +136,20 @@ Then read the end of its output:
 
 Re-running `setup` is safe and changes nothing it already did. Every run must name **every** component: the list replaces the previous one, and a module file already written is kept. `setup` owns `src/certora/mod.rs` and `src/certora/specs/mod.rs` and rewrites them, so a module you declare there is dropped at the next run. Shared harness code of your own (stand-ins, helpers, `Nondet` impls) goes in `invariants.rs` or in a submodule of it, `src/certora/specs/invariants/<name>.rs`, declared from `invariants.rs` (Phase 5).
 
-**When setup refuses.** Read the reason. `setup` does not adapt a project it cannot verify, so any change is yours to propose and the user's to approve. A refusal over dependency versions (a Solana generation it does not support, two Solana generations in one build, a forked crate linked twice or at a version its fork does not cover) can often be cleared by moving the dependencies, with no change to the program's source. `references/solana/dependency-moves.md` says how, and when it is not possible. Propose the move, wait for the user's go-ahead, record each edit in `certora/analysis/dependency_moves.json`, and run `setup` again. Any other refusal, or a move that file says is not possible: stop, and relay the reason.
+**When setup refuses.** Read the reason. `setup` does not adapt a project it cannot verify, so any change is yours to propose and the user's to approve. A refusal over dependency versions (a Solana generation it does not support, two Solana generations in one build, a forked crate linked twice or at a version its fork does not cover) can often be cleared by moving the dependencies, with no change to the program's source. `references/solana/dependency-moves.md` says how, and when it is not possible. Propose the move, wait for the user's go-ahead, record each edit in `certora/analysis/dependency_moves.json`, and run `setup` again. Any other refusal, or a move that file says is not possible: stop, and relay the reason. If Phase 1 launched a hosted property generation run (`certora/propgen/run.json`) or left a quote awaiting dashboard approval, include its run ID or approval link in the stop message and have `certora-api-interface` retire any unlaunched quote; ask the user whether to cancel an active run (or leave the run ID for them when working unattended).
 
 List the edits setup made in the Phase 7 report (`git diff` shows them, and `setup.log` names them).
 
 ## Phase 4 — Property formulation (per component)
 
-Formulate the properties of each component as `SKILL.md` says (*Properties*): the three sorts, properties that state something must be possible, the classes of `references/property-classes.md` (the classes all targets share, then the section for a Solana program), the hard rules, the direction of formalization, and up to 3 rounds. In this flow:
+Formulate the properties of each component as `SKILL.md` says (*Properties*): the three sorts, properties that state something must be possible, the classes of `references/property-classes.md` (the classes all targets share, then the section for a Solana program), the hard rules, the direction of formalization, and up to 3 rounds.
+
+**When hosted property generation was requested in Phase 1**, get its property set first (`references/solana/property-generation.md`, *Getting the property set*). Its properties are the first round for each component: assign them to the Phase 2 modules as that page says, then run one round of your own per module against the rules below. When it was not launched or ended without a property set, draft every round yourself.
+
+In this flow:
 
 - **Read `reference/properties.md` first:** it says what makes a property checkable by a rule, which is narrower than what is true.
-- **A description names the instruction handlers the property is checked at.**
+- **A description names the instruction handlers the property is checked at.** A generated property keeps its description verbatim, and its `handlers` field names them (`references/solana/property-generation.md`).
 - **The three sorts, for a program:**
   1. **invariant** — a relationship among account fields that every instruction preserves. Good: "a pool's `total_shares` is zero exactly when its vault holds no tokens". Bad: "accounts are consistent".
   2. **safety_property** — a statement about what an instruction must (not) allow. Good: "`withdraw` rejects a signer who is not the position's owner"; "`deposit` mints shares in proportion to the vault's balance before the deposit". Bad: "users can't steal funds".
@@ -149,9 +158,9 @@ Formulate the properties of each component as `SKILL.md` says (*Properties*): th
 - **The record of the classes** goes to `certora/analysis/phase4_classes.md`, one section per component.
 - **Also excluded,** beside what `SKILL.md` lists: hash and signature collisions, log messages and events, client-side code, and "cannot panic" (a panic reverts the transaction; `reference/properties.md` has the reasons and what to state instead).
 
-Write the result to `certora/properties/<module>.properties.json` (`[{title, sort, description, handlers}]`).
+Write the result to `certora/properties/<module>.properties.json` (`[{title, sort, description, handlers, source, rank}]`). `source` is `property_generator` for a property of the hosted property generator and `added` for one you drafted. `rank` is the generator's rank, and `null` for a property you drafted or one the generator left unranked. Later phases never reword a property in the file.
 
-**Then merge what several components state.** Read every component's properties together. Where several state the same program-wide claim (lamport conservation, "no instruction lets a non-owner move a position's funds"), keep one statement of it, over every handler the members name, and move it to a component of its own, `protocol`. A merged property may state only what its members state: it names no handler none of them names, and covers every member. Remove the members from their components. A property about one component's handlers stays where it is. When you add `protocol`, re-run `setup` naming it too. A program-wide property is one rule instantiated per handler with `cvlr_rules!`, so stating it once costs one rule, not one per component.
+**Then merge what several components state.** Read every component's properties together. Where several state the same program-wide claim (lamport conservation, "no instruction lets a non-owner move a position's funds"), keep one statement of it, over every handler the members name, and move it to a component of its own, `protocol`. A merged property may state only what its members state: it names no handler none of them names, and covers every member. A generated property is never merged into a reworded one (`references/solana/property-generation.md`, *Using it in Phase 4*). Remove the members from their components. A property about one component's handlers stays where it is. When you add `protocol`, re-run `setup` naming it too. A program-wide property is one rule instantiated per handler with `cvlr_rules!`, so stating it once costs one rule, not one per component.
 
 Additionally formulate **shared invariants** as their own batch (`certora/properties/invariant_rules.properties.json`): "sane state" facts that rule out impossible starting states (a position with debt and no collateral) and so kill spurious counterexamples later. The header `setup` writes into `invariants.rs` calls them structural invariants; it is the same thing. Read `reference/invariants.md` for what makes a good candidate, and what an invariant may be about: one account's fields, or accounts every writer is given together. A relationship over every account of a type has no rule, since no handler sees them all; restate it as what each instruction does to the accounts it touches.
 
@@ -190,7 +199,7 @@ At the barrier, apply the requests, re-run the Phase 5 gate, and for a change to
 
 Keep a set of **open** components (initially all of them). Each round:
 
-1. **Generate** — run one *generator* per open component, and **wait for the whole batch**. Give each generator: its component's property list verbatim (each title, sort, description and handlers exactly as in `certora/properties/<module>.properties.json`), the handlers' source, the path of the reference directory, the shared predicates in `invariants.rs`, and — on rounds after the first — its previous module plus the judge feedback that rejected it. It runs the **Generator procedure** below.
+1. **Generate** — run one *generator* per open component, and **wait for the whole batch**. Give each generator: its component's property list verbatim (each title, sort, description, handlers and rank exactly as in `certora/properties/<module>.properties.json`), the handlers' source, the path of the reference directory, the shared predicates in `invariants.rs`, and — on rounds after the first — its previous module plus the judge feedback that rejected it. It runs the **Generator procedure** below.
 2. **Barrier** — apply the requests (above), and re-run what they invalidate.
 3. **Judge** — run one *judge* per component a generator just produced, and wait for all of them. Each writes accept / reject + concrete feedback to `certora/properties/<module>.judge-round<N>.md` before any fix is applied.
 4. **Partition** — a component *leaves* the open set only when, this round, its judge **ACCEPTED** the module **and** its last full `prove` (no `--rule`) was clean: every rule VERIFIED or marked expected-to-fail. A barrier re-run that is not clean **reopens** a component, with the change that broke it as its feedback.
@@ -272,6 +281,7 @@ The rules of the budget are in `references/generate-judge-loop.md` (*Prover budg
   ```
 - **Before Phase 6,** run it after Phase 5 (the shared invariants). If they took more than a quarter of the budget, say so to the user before the components start.
 - **A submission** is one job: `--more-jobs 1` before each `prove`. Iterate with `--rule` on the rules that failed or changed, and give no component less than one full `prove`.
+- **Rank.** When the property lists carry the generator's `rank`, weight by it as `references/generate-judge-loop.md` says, smallest rank numbers first.
 - **A rule that has timed out twice** is closed, expected-to-fail as a `prover limitation`, with what was tried. This flow has no further recourse for it.
 
 ### Completion (per component)
@@ -299,6 +309,7 @@ Write `certora/report/report.json` and a human-readable `certora/report/report.m
 - Coverage and confidence: totals per outcome, and everything that limits confidence: sanity failures, every summary with its reason and its component, every `optimistic_loop` with its reason, every bare `cvlr_assume!` that is not a proved invariant, and the functions the prover treated as external in verified rules. Name the property classes that produced no property for any component, with the one-line reason Phase 4 recorded.
   A summary applies to every rule of its component, at every call it matches, so a rule over a summarized function checked the summary, not the function. Where a summary covers code a property depends on, the rule passed having checked nothing: state the function writes keeps its old value, and an assertion that it is unchanged or within bounds holds trivially. For each summary, name the properties whose handlers reach it, and say next to their verdicts what the summary removed.
 - The changes made to the user's crate: the edits `setup` made, every dependency move from `certora/analysis/dependency_moves.json`, and every edit to the program's source from `certora/analysis/source_edits.json`, each with its reason. A `narrow_fixed` or `narrow_wide_int` edit bounds every verdict of its component: state the bound next to those verdicts. A property proved after a dependency move is a property of the build with the moved dependencies. Say so next to the verdicts. On an Anchor program, say also that every verdict is about the build with Certora's fork of Anchor; from Anchor 0.29.0 on, its `require!` macros panic instead of returning `Err` (`reference/cvlr.md`). Name the fork branch the build used and, where its `require!` panics, the properties whose rules that changes.
+- Property sources: when the hosted property generator ran, say which properties it produced and which the local round added, the properties it produced that Phase 4 dropped with the reason for each (`certora/propgen/assignment.json`), and its run id and the amount it charged, both from `certora/propgen/run.json`. When it did not run, say why in one line.
 - How to re-run: `certora-cvlr prove <project> --component <module>` for each component, with the settings each one needs.
 
 Finish by telling the user: counts per outcome, suspected bugs (genuine-issue findings) first, `unprivileged` before `trusted_party` and `self_harm`, then prover-limitation gaps and skips with reasons, and links to the prover jobs.
