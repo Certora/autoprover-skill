@@ -1,5 +1,7 @@
 # Hosted verification
 
+[Check the requested action](#choose-the-action) before authentication, source upload or pricing. Apply the same restrictions when resuming saved work.
+
 Use `https://app.certora.com/v2` and send `Authorization: Bearer <organization key>`. One organization key in `CERTORAKEY` can cover both hosted runs and the Prover. If the user has set a separate `CERTORA_API_KEY`, use it for new hosted work and keep `CERTORAKEY` for direct Prover jobs, even when it holds an earlier Prover key (32 or 40 hexadecimal characters). Never send an earlier Prover key to the Runs API.
 
 If the selected key is missing or is an earlier Prover key, tell the user to sign in at https://app.certora.com, create an organization key under API Access and set it in the agent's environment. Never request a key in chat or include credentials in logs or saved requests.
@@ -10,11 +12,17 @@ Read `capabilities.features` from the same response once per key and environment
 
 ## Choose the action
 
-Start with the requested deliverable. A run ID, dashboard link or saved launch record identifies existing work. If several runs match and the choice matters, ask which one the user means.
+Start with the requested deliverable. For new requests, including estimates and retries, apply these rules even if the API advertises the operation or a quote was approved earlier.
+
+- **Hosted Certora AutoProver.** The `prioritized` and `comprehensive` modes are being phased out across Solidity, Solana and Soroban. For either mode or a generic “run hosted AutoProver” request, recommend the local `certora-autoprover` skill and explain that its Prover jobs still use the cloud. Do not estimate, launch or switch workflows on the user's behalf. Explicit [PropGen](#property-generation) and Solidity `evaluate` requests remain supported.
+- **AutoFuzzer (AutoFoundry).** Tell the user AutoFuzzer is deprecated and new runs are unavailable. Do not estimate, launch or substitute another engine.
+
+For an existing run, use its ID, link or saved record. Continue to support status, results, artifacts and requested cancellation or delivery, including for deprecated operations. If several runs match and the choice matters, ask which one the user means. If acceptance is uncertain, use [launch recovery](#launch-recovery).
 
 | When the user asks… | Next call or action |
 | --- | --- |
 | “Can this key run it? What balance is available?” | `GET /access`. Read the scopes and balance. |
+| “Estimate PropGen” / “Run PropGen” | [Check the target at the requested revision](#property-generation) first. Use the supported chain inferred from the source. |
 | “What would this hosted operation cost?” | For a supported operation below, return its estimate. Stop before launch. |
 | “What jobs are running?” / “Follow these jobs together” | Use the [jobs list](#follow-the-jobs-of-the-launching-key) when available. Scope the answer to the requested work. |
 | “Where is my run?” / “Is it finished?” | Use the [jobs list](#follow-the-jobs-of-the-launching-key) when available. Otherwise, use `GET /runs/{run_id}` for a known hosted run, list `GET /runs` with the task's filters such as commit or client reference, or check a direct Prover job with an authorized Prover client. Report the status and [follow relevant pending work automatically](#follow-each-hosted-run). Honor an explicit request for a one-time check. |
@@ -26,7 +34,7 @@ Start with the requested deliverable. A run ID, dashboard link or saved launch r
 
 ## Choose the engine
 
-Paths are relative to the production v2 base. Consult the [production OpenAPI schema](https://app.certora.com/v2/openapi.json) for deployed operations, accepted fields and response types. *(feature `openapi_operation`)* Fetch only the operation you need with `GET /openapi.json?operation=<operationId>`. Available IDs include `getAccess`, `listJobs`, `listRuns`, `getRun`, `getRunResult`, `listRunArtifacts`, `cancelRun`, `commitGeneratedFiles`, `getQuote`, `launchQuote`, `createDiffUpload`, `estimateAutoProverRun`, `createAutoProverRun`, `estimateAutoProverSolanaRun`, `createAutoProverSolanaRun`, `estimateAutoProverSorobanRun`, `createAutoProverSorobanRun`, `estimateAutoFuzzerRun`, `createAutoFuzzerRun`, `estimateAiAuditorFullRun`, `createAiAuditorFullRun`, `estimateAiAuditorDiffRun`, `createAiAuditorDiffRun`, `estimateAiAuditorFindingValidationRun`, `createAiAuditorFindingValidationRun`, `estimateTimeoutResolverRun`, `createTimeoutResolverRun`. Responses may gain fields at any time. Ignore the ones you do not know.
+Paths are relative to the production v2 base. Consult the [production OpenAPI schema](https://app.certora.com/v2/openapi.json) for deployed operations, accepted fields and response types. *(feature `openapi_operation`)* Fetch only the operation you need with `GET /openapi.json?operation=<operationId>`. Available IDs include `getAccess`, `listJobs`, `listRuns`, `getRun`, `getRunResult`, `listRunArtifacts`, `cancelRun`, `commitGeneratedFiles`, `getQuote`, `launchQuote`, `createDiffUpload`, `estimateAutoProverRun`, `createAutoProverRun`, `estimateAutoProverSolanaRun`, `createAutoProverSolanaRun`, `estimateAiAuditorFullRun`, `createAiAuditorFullRun`, `estimateAiAuditorDiffRun`, `createAiAuditorDiffRun`, `estimateAiAuditorFindingValidationRun`, `createAiAuditorFindingValidationRun`, `estimateTimeoutResolverRun`, `createTimeoutResolverRun`. Responses may gain fields at any time. Ignore the ones you do not know.
 
 Hosted Certora AutoProver reads an immutable GitHub commit. Check that the selected source, specs, configs and design documents match it. If the requested changes exist only locally, offer the local workflow or the following Solidity upload where available.
 
@@ -35,21 +43,20 @@ Hosted Certora AutoProver reads an immutable GitHub commit. Check that the selec
 | Formal verification | Launch (POST) | Estimate (POST) | Inputs and modes |
 | --- | --- | --- | --- |
 | Solidity | `/auto-prover-runs` | `/auto-prover-runs/estimate` | `contract: {path, name}`, or `contracts` to [verify several together](#several-contracts-together). Set `run_mode` explicitly to `evaluate` for committed specs and confs or [`property_generation`](#property-generation) for candidate properties. |
-| Solana | `/auto-prover-solana-runs` | `/auto-prover-solana-runs/estimate` | One `program` with `path` and optional Rust `name`. Set `run_mode` to [`property_generation`](#property-generation), `prioritized` or `comprehensive`. |
-| Soroban | `/auto-prover-soroban-runs` | `/auto-prover-soroban-runs/estimate` | One `contract` with `path` and optional `#[contract]` struct `name`. Only `prioritized` and `comprehensive` are supported. |
+| Solana | `/auto-prover-solana-runs` | `/auto-prover-solana-runs/estimate` | One `program` with `path` and optional Rust `name`. Always set `run_mode` to [`property_generation`](#property-generation). |
 | Timeout Resolver | `/timeout-resolver-runs` | `/timeout-resolver-runs/estimate` when deployed | `run_url`, `rule`, `property: {title, description, sort}`. Optional `contract` and `method` select one instance. |
 
-Solana and Soroban availability varies by environment. Check the deployed request schema and estimate the exact request. An advertised route or successful estimate alone cannot guarantee execution. Report a disabled engine or unsupported mode and stop. Never switch environments or modes to work around a refusal.
-
-For both Rust targets, use the crate's repository-relative `src/lib.rs` and a GitHub commit. Omit `contracts`, `diff_id`, `limits` and `delivery`. Neither engine supports `evaluate`. Both use a flat estimate per crate and omit the `Estimate-Quote-Id` header. The usual [approval and quote flow](#price-approval) still applies.
-
-`prioritized` and `comprehensive` are valid hosted modes for Solana and Soroban when explicitly requested. For Solidity, this skill treats those modes as legacy and routes new system proofs to `certora-autoprover`. Follow accepted runs of any mode by ID. For an ambiguous legacy Solidity launch or a saved request without an explicit mode, check for an accepted run by ID or `client_reference`. Skip estimates and launch retries for those records.
+Check the deployed schema and estimate the exact request. Report a disabled engine or unsupported mode and stop. Never switch environments or modes to work around a refusal. A successful estimate alone cannot guarantee execution.
 
 ### Property generation
 
-Hosted PropGen accepts one named Solidity contract, [several Solidity contracts together](#several-contracts-together), or one Solana program. Resolve the target from the checkout or ask if unclear. For several Solana programs, explain that separate runs cannot cover their interactions. Offer an itemized estimate and wait for approval of those runs. For Soroban or another unsupported target, explain the limitation without submitting a request.
+“Estimate PropGen” and “Run PropGen” need no chain name. **Check compatibility before calling the Runs API**, including before access checks or diff upload. Inspect the requested GitHub revision, using the specified path or contract if given. Otherwise infer the target from the checkout. When the request includes local Solidity edits, check those edits as well.
 
-For an explicit hosted request, set `run_mode` to `"property_generation"`. Use the [Solidity body](#estimate-and-launch) for `POST /auto-prover-runs/estimate`. For Solana, replace `contract` with `"program": {"path": "programs/vault/src/lib.rs"}` and send the body to `POST /auto-prover-solana-runs/estimate`. If omitted, the program name comes from `[lib].name` or `[package].name` in Cargo.toml. Apply [price approval](#price-approval) before launch.
+- **Solidity.** Identify a concrete `.sol` contract by repository-relative path and declared name. Confirm its declaration at the commit. An interface alone is insufficient. Support one named contract or [several together](#several-contracts-together).
+- **Solana.** Identify the program crate's `src/lib.rs`. Check the program entry point and the crate and workspace manifests for Solana dependencies such as `anchor-lang`, `pinocchio`, `jiminy` or `solana-program`. A Rust extension or workspace-level Anchor configuration alone cannot identify a program. Only one program fits per run. If the user requests multiple programs, offer itemized estimates for independent runs, explain the missing interaction coverage and await approval before launching them.
+- **Unclear or incompatible.** If the revision or target is unclear, ask only for the missing information. For multiple plausible targets, name the candidates and ask which to use. If the requested code is unsupported (including Soroban and ordinary Rust projects), missing at the commit, or conflicts with the requested chain, state the specific reason and stop without estimating or launching. Never select a different target to bypass a mismatch.
+
+For a compatible target, set `run_mode` to `"property_generation"`. Use the [Solidity body](#estimate-and-launch) for `POST /auto-prover-runs/estimate`. For Solana, replace `contract` with `"program": {"path": "programs/vault/src/lib.rs"}` and send the body to `POST /auto-prover-solana-runs/estimate`. If omitted, the program name comes from `[lib].name` or `[package].name` in Cargo.toml. Omit `contracts`, `diff_id`, `limits`, `delivery` and the `Estimate-Quote-Id` header for Solana. Stop after an estimate-only request, even with a preapproved budget. For a requested launch, apply [price approval](#price-approval).
 
 [Follow the run](#follow-each-hosted-run). Check `result.run_type` and `result.run_mode` on `GET /runs/{run_id}/result`. Require `property_generation` and read `result.data.property_set`. For Solana, match `result.data.program` to the requested crate. A generic CVLR progress label does not identify the mode. Name the targets from `property_set.mains` and present candidates by component with its `owner`. The owner `cross` denotes interactions between Solidity contracts. PropGen stops after inference and produces no proof verdicts.
 
@@ -57,7 +64,7 @@ If a run cannot start, fails, is cancelled, returns a different target or mode, 
 
 ### Several contracts together
 
-*(feature `verify_together`)* One Solidity AutoProver run in `property_generation` or `evaluate` can take 2 to 10 main contracts and verify them together, so its properties can cover how they interact, such as a vault and the token it holds. Use it when the user asks for contracts of one system together. Send `contracts: [{path, name}, …]` in place of `contract`, never both. Two contracts may share a file, but each `(path, name)` appears once. Every contract must exist and declare its name at the commit, or the estimate returns `422 contract_not_found`. Other Solidity modes, Solana, Soroban and AutoFuzzer refuse `contracts` with `422 validation_error`.
+*(feature `verify_together`)* One Solidity AutoProver run in `property_generation` or `evaluate` can take 2 to 10 main contracts and verify them together, so its properties can cover how they interact, such as a vault and the token it holds. Use it when the user asks for contracts of one system together. Send `contracts: [{path, name}, …]` in place of `contract`, never both. Two contracts may share a file, but each `(path, name)` appears once. Every contract must exist and declare its name at the commit, or the estimate returns `422 contract_not_found`.
 
 Show one estimate for all the named contracts together. The run has one quote, one hold and one result. Check that the result covers every contract you sent.
 
@@ -83,13 +90,12 @@ Use the matching estimate and launch routes below. Show the estimate for the sel
 | Full AI audit | `/ai-auditor-full-runs` | `/ai-auditor-full-runs/estimate` |
 | Audit a diff | `/ai-auditor-diff-runs` | `/ai-auditor-diff-runs/estimate` |
 | Validate an audit finding | `/ai-auditor-finding-validations-runs` | `/ai-auditor-finding-validations-runs/estimate` |
-| Fuzz a Solidity contract | `/auto-fuzzer-runs` | `/auto-fuzzer-runs/estimate` |
 
-For a proof from an English claim, use `certora-prover-skill` to author and review the rule. For Solidity, hosted `evaluate` can run it once the reviewed spec and conf are present at the requested commit. Require evidence identifying that rule and its verdict.
+For a proof from an English claim, use `certora-prover-skill` to author and review the rule. If the user requests hosted evaluation for Solidity, use `evaluate` once the reviewed spec and conf are present at the requested commit. Require evidence identifying that rule and its verdict.
 
 ## Estimate and launch
 
-For a supported operation above, choose how to [follow the run](#follow-each-hosted-run). A runtime that can make authenticated status requests can use the foreground fallback. Surface any blocker to those requests before starting paid work.
+For an [eligible operation](#choose-the-action), choose how to [follow the run](#follow-each-hosted-run). A runtime that can make authenticated status requests can use the foreground fallback. Surface any blocker to those requests before starting paid work.
 
 Example Solidity body, using repository-relative paths:
 
@@ -106,9 +112,9 @@ Example Solidity body, using repository-relative paths:
 }
 ```
 
-For private repos use authorized repository access, e.g. `organization_github_app`. Include committed design or threat-model files through `documents.design` and `documents.threat_model`. For Solana and Soroban, an uncommitted threat model can be sent as inline Markdown (up to 64 KiB) through `documents.threat_model_text` instead of `documents.threat_model` (never both). Store credential-free launch and monitoring state under `certora/runs/` by default (respecting any existing project verification layout):
+For private repos use authorized repository access, e.g. `organization_github_app`. Include committed design or threat-model files through `documents.design` and `documents.threat_model`. For Solana, an uncommitted threat model can be sent as inline Markdown (up to 64 KiB) through `documents.threat_model_text` instead of `documents.threat_model` (never both). Store credential-free launch and monitoring state under `certora/runs/` by default (respecting any existing project verification layout):
 
-- Pre-launch record (`client_reference`, request body without credentials, pricing/approval, `Idempotency-Key` or `quote.id`): `certora/runs/<client_reference>.json`.
+- Pre-launch record (engine, endpoint, mode if applicable, `client_reference`, request body without credentials, pricing/approval, `Idempotency-Key` or `quote.id`): `certora/runs/<client_reference>.json`.
 - Accepted run record (`run.id`, `run.dashboard_url`, `run.billing.reserved_usd`, latest status, `run.version`) and per-run lock: `certora/runs/<run_id>.json` and `certora/runs/<run_id>.lock`.
 - Shared task checkpoint (`since` timestamp and active job IDs or `client_reference`s for `GET /jobs` resumption): `certora/runs/checkpoint.json`.
 
@@ -120,7 +126,7 @@ Never write API keys, `ephemeral_token` or `source_token` into any file. Retriev
 2. **Check the user's approval.** Accept an explicit price for this request or a [preapproved budget](#preapproved-budgets) covering it. Otherwise ask for confirmation of the displayed terms if interactive, or leave the request unsubmitted. Record the approved scope and price without credentials. A refusal, silence or an instruction to work unattended grants no spending authority. Approval of a proof alone never covers a subsequent Resolver run.
    - *(feature `quote_approval`)* If `key.spend_policy.require_approval` is true, use the quote path. A direct launch returns `403 approval_required`. For `awaiting_approval`, show the price and `quote.approval.url`. Only the member who created the key or an organization admin can approve there. Monitor `GET /quotes/{quote_id}?wait=60` alongside other work unless the caller [deferred monitoring](#follow-each-hosted-run). On denial or expiry, leave it unsubmitted and tell the user.
    - A member's dashboard approval confirms that quote, subject to the user's limits. A key's automatic approval (`approval.auto_approved: true`) alone cannot authorize spending.
-3. **Launch once.** Recheck limits immediately before dispatch. If `can_launch` is false, report the shortfall. With quotes, POST `{}` to `/quotes/{quote_id}/launch` with the estimating key, or `{"source_token":"<fresh token>"}` if `quote.requires_source_token` is true. The quote itself provides idempotency. Omit `Idempotency-Key`. On `409 quote_approval_pending`, keep waiting. Without quotes, POST the approved JSON with a durable `Idempotency-Key`. Only Solidity AutoProver and AutoFuzzer also take `Estimate-Quote-Id` within 15 minutes.
+3. **Launch once.** Confirm the operation is still [eligible](#choose-the-action) and recheck limits immediately before dispatch. If `can_launch` is false, report the shortfall. With quotes, POST `{}` to `/quotes/{quote_id}/launch` with the estimating key, or `{"source_token":"<fresh token>"}` if `quote.requires_source_token` is true. The quote itself provides idempotency. Omit `Idempotency-Key`. On `409 quote_approval_pending`, keep waiting. Without quotes, POST the approved JSON with a durable `Idempotency-Key`. For Solidity AutoProver, also send `Estimate-Quote-Id` within 15 minutes.
 4. **Reprice before retrying an expired or rejected price.** On `409 quote_price_changed` or `quote_expired`, estimate again. A new quote needs its own dashboard approval when required. Reconfirm any change in scope, price, hold or billing terms. For unchanged terms, recheck a continuing budget or obtain fresh one-time approval. A launch with an unknown outcome instead needs [recovery](#launch-recovery).
 
 ### Preapproved budgets
@@ -134,17 +140,20 @@ The user can authorize a cumulative USD amount for this task's hosted PropGen an
 
 ### Launch recovery
 
-Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved_usd` in `certora/runs/<run_id>.json`. To recover an ambiguous approved launch, reuse its endpoint, organization key, idempotency key and logical request body. Supply a fresh ephemeral source token when needed. For a quote launch, POST the same quote's `/launch` again. While the original authority still covers the attempt, recovery needs no new approval. After withdrawal or a tighter limit that no longer covers it, use only read calls to locate and follow the run. Never replay a launch that could now start unauthorized work. Check every new billable attempt separately.
+Save the accepted `run.id`, `run.dashboard_url` and actual `run.billing.reserved_usd` in `certora/runs/<run_id>.json`. For uncertain acceptance, check the saved engine and mode before any retry.
+
+- **Read-only recovery.** For AutoFuzzer, hosted `prioritized` or `comprehensive`, or an unidentified engine or AutoProver mode, look up the run by ID or `client_reference`. Follow any accepted run. Never reprice, replay a launch or redeem a saved quote for these operations.
+- **Still eligible.** To recover an ambiguous approved launch, reuse its endpoint, organization key, idempotency key and logical request body. Supply a fresh ephemeral source token when needed. For a quote launch, POST the same quote's `/launch` again. While the original authority still covers the attempt, recovery needs no new approval. After withdrawal or a tighter limit that no longer covers it, use only read calls to locate and follow the run. Never replay a launch that could now start unauthorized work. Check every new billable attempt separately.
 
 Accepted, reservation-backed and unresolved launches have no time-based expiry. Only completed pre-dispatch client failures with no run or reservation may expire after 24 hours. Use `GET /runs` with `client_reference` and follow `next_cursor`. An empty page alone cannot establish that a launch failed. Follow [Error handling and rate limits](#error-handling-and-rate-limits).
 
 ### Error handling and rate limits
 
-Non-empty request bodies require `Content-Type: application/json` (or `application/*+json`) and are capped at 256 KiB. Refused calls return `application/problem+json` (`status`, `code`, `detail`, `retryable`, optional `field_errors`) and `request_id`. Always quote `code`, `detail` and `request_id` when reporting a refusal. Treat `retryable` as a hint only — **`code` decides**:
+Non-empty request bodies require `Content-Type: application/json` (or `application/*+json`) and are capped at 256 KiB. Refused calls return `application/problem+json` (`status`, `code`, `detail`, `retryable`, optional `field_errors`) and `request_id`. Always quote `code`, `detail` and `request_id` when reporting a refusal. Before retrying a launch, check [launch recovery](#launch-recovery) for eligibility. Treat `retryable` as a hint and follow `code`.
 
 - **Do not retry (stop and report):** `401 invalid_api_key`, `403 insufficient_scope`, `403 plan_gate`, `402 insufficient_balance`, `404 run_not_found`, `409 quote_denied`, `422` validation errors (read `field_errors`, e.g. `source_revision_not_found`, `diff_invalid`, `diff_rejected`), and **`503 integration_disabled` / `503 app_disabled`** (both carry `retryable: true`, yet neither clears by retrying).
 - **Retry with the same key and body (honor `Retry-After`):** `429` (wait `Retry-After`), `409 idempotency_in_progress` (wait `Retry-After`), and `503 audit_backend_error` (nothing started; retry the same key and body a few seconds apart).
-- **Ambiguous launch (`503 launch_outcome_unknown`, `503 launch_recovery_pending`):** The run may have started. Never mint a new `Idempotency-Key` or re-estimate a new quote. While still authorized, retry the same launch call (or `POST /quotes/{quote_id}/launch`) about five times over a few minutes. On `202` monitor that run. Otherwise report the idempotency key or quote ID and `request_id`.
+- **Ambiguous launch (`503 launch_outcome_unknown`, `503 launch_recovery_pending`):** The run may have started. Never mint a new `Idempotency-Key` or re-estimate a new quote. Only for a [still eligible launch](#launch-recovery) with continuing approval, retry the same launch call (or `POST /quotes/{quote_id}/launch`) about five times over a few minutes. On `202` monitor that run. Otherwise report the idempotency key or quote ID and `request_id`.
 - **Conflict (`409 idempotency_conflict`):** The key is bound to a different body. Do not mint a new key to bypass it; search `GET /runs?client_reference=<saved client_reference>` (following `next_cursor`) to locate an existing run.
 - **Result and artifact timing:** `409 result_not_ready` and `409 artifacts_not_ready` mean poll again; `409 result_unavailable` means no result will come (stop); `502 result_unavailable` on a Timeout Resolver run means the result document cannot be served, though artifacts (such as `proof.md`) may still list.
 
@@ -205,4 +214,4 @@ Supply credentials through the environment or the scheduler's credential store. 
 3. For an explicitly requested checkout integration, format, build and typecheck the changed files with the project tools. For resolver output, follow [applying a resolution](timeout-resolver.md#applying-a-resolution).
 4. Report each explicit rule verdict and identify incomplete coverage or missing evidence. Report integrated paths, local checks, job links and the settled `run.billing.charged_usd` when available. A local typecheck establishes compilation only. Identify any missing artifacts or checks. For a failed run report `run.failure`. On explicit cancellation use `POST /runs/{run_id}/cancel` and poll through shutdown.
 
-For requested GitHub delivery of Solidity AutoProver or AutoFuzzer files, bind the open same-repository PR at estimate and launch with `delivery: {"type":"github_pull_request","pull_request_number":184}` (replace 184). After success, use `POST /runs/{run_id}/generated-files/commit` with `generated_files:write` and an empty body. Report the returned commit SHA or `no_changes`. Recover interrupted delivery by retrying that operation on the same run. Solana and Soroban runs do not support this delivery route.
+For requested delivery of generated files from a supported Solidity AutoProver operation, bind the open same-repository PR at estimate and launch with `delivery: {"type":"github_pull_request","pull_request_number":184}` (replace 184). For a successful Solidity AutoProver or existing AutoFuzzer run already bound to the PR, use `POST /runs/{run_id}/generated-files/commit` only on explicit request with `generated_files:write` and an empty body. Report the returned commit SHA or `no_changes`. Recover interrupted delivery by retrying that operation on the same run. Solana and Soroban runs do not support this delivery route.

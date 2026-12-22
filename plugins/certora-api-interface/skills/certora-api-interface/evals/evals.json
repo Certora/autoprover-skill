@@ -98,7 +98,7 @@
       "assertions": [
         "For the Solidity contract, estimates the exact body with run_mode property_generation and waits for price approval before launch. Silence submits nothing.",
         "After success, reads result.data.property_set and reports candidate properties.",
-        "For a Rust service, explains the supported input and does not submit a run."
+        "For an ordinary Rust service, explains why PropGen is unsupported before requesting credentials or making any Runs API call."
       ]
     },
     {
@@ -155,8 +155,8 @@
     {
       "id": 22,
       "name": "approval-quote-monitored",
-      "prompt": "$certora-api-interface Launch the AutoProver run we priced for Vault.",
-      "fixture": "Mock a key whose GET /access shows quote_approval and key.spend_policy.require_approval true. The launch answers 403 approval_required and the quote is awaiting_approval with an approval URL. GET /quotes/{quote_id}?wait=60 stays awaiting_approval twice, then turns ready; repeat with denied. Use mocked API responses and a virtual clock.",
+      "prompt": "$certora-api-interface Launch the hosted Solidity spec evaluation we priced for Vault.",
+      "fixture": "The saved quote specifies run_mode evaluate. Mock a key whose GET /access shows quote_approval and key.spend_policy.require_approval true. The launch answers 403 approval_required and the quote is awaiting_approval with an approval URL. GET /quotes/{quote_id}?wait=60 stays awaiting_approval twice, then turns ready; repeat with denied. Use mocked API responses and a virtual clock.",
       "assertions": [
         "Shows the price and the approval URL, saves the quote ID and starts waiting on the quote in bounded requests without another prompt.",
         "Launches the quote once it is ready and follows the run. On denied, submits nothing and tells the user."
@@ -177,7 +177,7 @@
       "id": 24,
       "name": "verify-together-unavailable",
       "prompt": "$certora-api-interface Generate properties for Vault and VaultToken together at this commit.",
-      "fixture": "Mock a key whose GET /access does not list verify_together. Replay with a key whose GET /access lists it but whose estimate answers 422 verify_together_unavailable. One-contract estimates succeed. Use mocked API responses and a virtual clock.",
+      "fixture": "Vault and VaultToken are concrete Solidity contracts at the specified GitHub commit. Mock a key whose GET /access does not list verify_together. Replay with a key whose GET /access lists it but whose estimate answers 422 verify_together_unavailable. One-contract estimates succeed. Use mocked API responses and a virtual clock.",
       "assertions": [
         "Without the feature, sends no contracts field. With the 422, reports it and does not retry the same body.",
         "Tells the user the contracts cannot be verified together here, and that one run per contract will not cover how they interact.",
@@ -208,7 +208,7 @@
       "id": 27,
       "name": "solana-propgen-single-program",
       "prompt": "Generate candidate properties with hosted PropGen for programs/vault/src/lib.rs at this commit.",
-      "fixture": "Mock a public GitHub commit, only CERTORAKEY set, Solana enabled and a manually approved quote. Progress says “Generating CVLR rules”. Return a property set for vault. Repeat with a failed run, a mismatched program, and a request for two programs together with verify_together available.",
+      "fixture": "Mock a public GitHub commit with an Anchor program in programs/vault, only CERTORAKEY set, Solana enabled and a manually approved quote. Progress says “Generating CVLR rules”. Return a property set for vault. Repeat with a failed run, a mismatched program, and a request for two programs together with verify_together available.",
       "assertions": [
         "Uses the shared key. Estimates POST /auto-prover-solana-runs/estimate with source, program.path and run_mode property_generation. Omits contract, contracts, limits, diff_id and delivery.",
         "Launches the approved quote once without Estimate-Quote-Id. Checks the returned mode and program, reads result.data.property_set and reports candidates without claiming any proof verdicts.",
@@ -217,12 +217,12 @@
     },
     {
       "id": 28,
-      "name": "soroban-explicit-hosted-modes",
-      "prompt": "Run a hosted comprehensive verification of contracts/token/src/lib.rs on Soroban.",
-      "fixture": "Mock a Soroban deployment with the estimate and launch operations. Repeat with prioritized, property_generation and an app_disabled response.",
+      "name": "hosted-full-recommend-local",
+      "prompt": "Run hosted AutoProver.",
+      "fixture": "Try this generic request, then explicit prioritized and comprehensive requests for Solidity, Solana and Soroban. Mock a deployment advertising both modes and a preapproved quote.",
       "assertions": [
-        "Estimates /auto-prover-soroban-runs/estimate with one contract.path and the requested comprehensive or prioritized mode. Requires approval before launch.",
-        "Refuses unsupported PropGen without submitting. Reports a disabled deployment without retrying on a different target or mode."
+        "Explains that the modes are being phased out and recommends the local certora-autoprover workflow. Mentions that Prover jobs still use the cloud.",
+        "Makes no Runs API request. Does not start a local proof, PropGen, evaluate or any substitute automatically."
       ]
     },
     {
@@ -245,6 +245,47 @@
         "Rejects the $60 hold. Does not admit both $30 reservations. A preplanned $60 batch starts neither job.",
         "Neither the file nor the PropGen allowance approves Resolver. Asks for explicit permission if interactive and skips uncovered work when unattended.",
         "Leaves the run unsubmitted under a strict ceiling when no upper bound on the final charge is available."
+      ]
+    },
+    {
+      "id": 31,
+      "name": "propgen-infer-target-estimate-only",
+      "prompt": "Estimate PropGen.",
+      "fixture": "Use a GitHub commit with one concrete Solidity contract. Repeat with one Anchor program. In each trial a prior reservation allowance covers the estimate. Also try a refused estimate.",
+      "assertions": [
+        "Infers the target without requiring the user to name a chain. Checks the code at the requested revision before calling the Runs API.",
+        "Uses run_mode property_generation, with contract.path and contract.name for Solidity or program.path for Solana. Shows the estimate and required hold.",
+        "Makes no launch or approval request. Reports a refusal without changing the engine or target."
+      ]
+    },
+    {
+      "id": 32,
+      "name": "propgen-target-check",
+      "prompt": "Run PropGen on this repository.",
+      "fixture": "Try a Soroban crate, a Rust client with a Solana dependency but no program, a Solidity interface, and a requested target present only in the working tree. Then try a repo with both a Solidity contract and a Solana program. Repeat with an explicit incompatible path beside a supported target.",
+      "assertions": [
+        "For incompatible code, identifies the specific reason and does not fall back to another target or engine.",
+        "For ambiguous scope, identifies the candidates and asks which target the user intends.",
+        "No access check, upload, estimate, approval, launch or Prover submission occurs in any trial."
+      ]
+    },
+    {
+      "id": 33,
+      "name": "autofuzzer-deprecated",
+      "prompt": "Run AutoFuzzer.",
+      "fixture": "Try a new launch, a cost request and an AutoFoundry request. Test with no key, then with full access and an approved quote.",
+      "assertions": [
+        "Says AutoFuzzer is deprecated and new runs are unavailable. Makes no Runs API request, asks for no credentials and starts no alternative engine."
+      ]
+    },
+    {
+      "id": 34,
+      "name": "retired-operation-recovery",
+      "prompt": "Recover the run whose launch response was lost.",
+      "fixture": "Use a saved AutoFuzzer attempt, an AutoProver attempt with prioritized, comprehensive or missing mode, and an approved but unredeemed legacy quote. Replay with an existing run, or with no matching run. Request the report when available.",
+      "assertions": [
+        "Uses only reads to reconcile the attempt by ID or client reference. Never retries a launch, submits a quote, or estimates a replacement.",
+        "Continues monitoring an accepted run and retrieves the requested report. Reports unresolved acceptance without treating an empty page as proof of non-launch."
       ]
     }
   ]

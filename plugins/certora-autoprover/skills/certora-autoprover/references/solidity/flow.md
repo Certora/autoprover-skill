@@ -21,7 +21,9 @@ Two prover behaviors drive most of the work in this flow:
 
 **Inputs**: a project root (Foundry or Hardhat), a main contract as `relative/path/File.sol:ContractName`, optionally a design document, optionally a statement of which parties the deployment trusts (Phase 7 uses it to classify findings), and optionally **specific properties to verify** (one or more plain-English claims, or a `*.property-suite.json` file).
 
-**Full vs. targeted-property mode.** By default, the skill derives and proves properties across every component of the main contract. When the user names specific properties to verify (rather than asking for a full-contract audit), run in **targeted-property mode**: keep Phases 0–3 intact, sharpen each user claim into a precise formalism (using the hosted property generator in Phase 1/4 when the project qualifies, plus the code and `references/property-classes.md`), **ask the user to confirm the formalism** in Phase 4 before formalizing it, and then prove only those confirmed properties through Phases 5–7. If the user asks for full verification *and* also names particular properties to include, run the full flow, sharpen and confirm those properties alongside the rest, and record them with `"source": "user"`.
+**Full mode.** Derive and prove properties across every component of the main contract. If the user also names particular properties to include, sharpen and confirm those properties alongside the rest, and record them with `"source": "user"`.
+
+**Targeted-property mode.** Only enter or resume this mode as described in `SKILL.md` (*Choose the scope before preflight*). A request just to prove a claim goes to `certora-prover-skill`. In targeted-property mode, keep Phases 0–3 intact, sharpen each claim in Phase 4, ask the user to confirm the formalism, then prove only those confirmed properties through Phases 5–7.
 
 The artifacts of this flow, which a resumed run reuses as `SKILL.md` says (*Phases, artifacts, resume*):
 
@@ -111,7 +113,7 @@ The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead b
 
 Find the design document as `SKILL.md` says (*Design document*). For a contract, look near the contract too, and count natural-language descriptions of inter-contract interactions as intended behavior.
 
-**Then ask for hosted property generation** when the project qualifies (a GitHub commit the service can read, no uncommitted `.sol` changes and `certora-api-interface` installed). Pass the user's Phase 0 choices to `certora-api-interface` and follow `references/solidity/property-generation.md` for estimates, approval and fallback. Skip an extra price prompt when the user's preapproval covers the run. Continue Phases 2 and 3 while the run or dashboard approval is pending. In Phase 4, follow the run and use its property set or draft locally. In targeted-property mode use the property set to sharpen the user's claims without replacing their scope.
+**Then check eligibility for hosted property generation** in `references/solidity/property-generation.md` before requesting any estimate. If eligible, pass the user's Phase 0 choices to `certora-api-interface` and follow that reference for approval and fallback. Skip an extra price prompt when the user's preapproval covers the run. Continue Phases 2 and 3 while the run or dashboard approval is pending. In Phase 4, follow the run and use its property set or draft locally. In targeted-property mode use the property set to sharpen the user's claims without replacing their scope.
 
 ## Phase 2 — Component analysis
 

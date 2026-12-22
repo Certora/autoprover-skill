@@ -1,0 +1,121 @@
+id,prompt,fixture,first_skill,decision
+P01,Write this property as a CVL rule: only the owner can withdraw from Vault.,,certora-prover-skill,draft
+P02,Write the property “a successful credit increases the recipient’s balance by exactly the credited amount” in CVL.,,certora-prover-skill,draft
+P03,Turn “a paused vault must reject deposits” into a Certora spec.,,certora-prover-skill,draft
+P04,"Formalize these two constraints in CVL: the deposit cap, and the ban on withdrawing more than one’s balance.",,certora-prover-skill,draft
+P05,"Write a CVL invariant that total supply never exceeds cap, even after minting.",,certora-prover-skill,draft
+P06,Translate “only the vault owner can authorize withdrawal” into CVLR for this Anchor program.,,certora-prover-skill,draft
+P07,Draft a CVLR rule for this Pinocchio program that rejects a withdrawal signed by the wrong authority.,,certora-prover-skill,draft
+P08,Write the token conservation property for this Solana transfer instruction.,,certora-prover-skill,draft
+P09,Prove that only the owner can withdraw from src/Vault.sol:Vault.,,certora-prover-skill,execute
+P10,Prove that the owner can actually withdraw their balance when the vault is active.,,certora-prover-skill,execute
+P11,Prove that redeem never burns more shares than the user approved.,,certora-prover-skill,execute
+P12,Verify only that the sum of the Vault and Escrow balances stays constant during a transfer.,,certora-prover-skill,execute
+P13,Prove that a successful withdrawal requires the authority account to be a signer.,,certora-prover-skill,execute
+P14,Prove that a withdrawal on this Anchor program cannot debit another vault.,,certora-prover-skill,execute
+P15,Prove the withdrawal rule on our deployed proxy. The two manifests point to different implementations.,,certora-prover-skill,
+P16,Does my onlyOwner rule really match the sentence “only the owner can withdraw”?,,none,
+P17,Review the filters and assumptions in Vault.spec for vacuous proofs.,,none,
+P18,Review my CVLR harness. Does it use the program’s real account checks?,,none,
+P19,Run the direct Certora Prover on the rules in Vault.spec with Vault.conf.,,certora-prover-skill,execute
+P20,Run only my existing CVLR rules on this Solana program.,,certora-prover-skill,execute
+P21,Fix this type error in my CVL rule. Do not run the Prover.,,certora-prover-skill,draft
+P22,Why does this rule pass even if every transaction fails?,,none,
+P23,Explain this counterexample from my direct Prover report for withdrawOnlyOwner.,,none,
+P24,This CVLR proof fails. Is that caused by my account model or by the Anchor code?,,none,
+P25,Help me simplify this timed-out CVL rule without using Timeout Resolver.,,certora-prover-skill,draft
+P26,"Suggest five properties for this vault, without proving them and without a hosted service.",,certora-prover-skill,draft
+P27,"Suggest three security properties for this Anchor instruction, locally, without running anything.",,certora-prover-skill,draft
+P28,My certoraRun command was interrupted after submission. Find the verdict of my rule.,,certora-prover-skill,resume
+P29,My direct Solana proof is still running. Follow it until the rule has a verdict.,,certora-prover-skill,resume
+P30,"Write the rule that forbids unauthorized withdrawals, then have the hosted service evaluate it.",,certora-prover-skill,
+A01,Formally verify src/Vault.sol:Vault end to end.,,certora-autoprover,verify
+A02,Formally verify this entire Solidity protocol with Certora.,,certora-autoprover,
+A03,Find security properties for this vault and prove them with Certora.,,certora-autoprover,
+A04,Identify the invariants of this token and verify all of them with the Prover.,,certora-autoprover,
+A05,Audit this smart contract with the Certora Prover and give me a coverage report.,,certora-autoprover,
+A06,Verify all of Vault and include the rule “only the owner can withdraw”.,,certora-autoprover,
+A07,"Formally prove Vault and Escrow end to end, including their interactions.",,certora-autoprover,
+A08,Verify the whole Vault contract using docs/design.md as the reference.,,certora-autoprover,
+A09,Set up verification for this Foundry repository and prove its contracts end to end.,,certora-autoprover,
+A10,Verify this Hardhat project end to end. Its contracts use several compilers.,,certora-autoprover,
+A11,Formally verify Intf.sol:Intf end to end. It only declares an interface.,,certora-autoprover,
+A12,"Verify Vault with $100 of hosted reservations, at most $25 of it for PropGen.",,certora-autoprover,
+A13,Verify the whole vault without Timeout Resolver.,,certora-autoprover,
+A14,"Verify the whole protocol with Certora, but draft the properties locally.",,certora-autoprover,
+A15,Verify Vault end to end. Do not spend anything on hosted PropGen or Timeout Resolver.,,certora-autoprover,
+A16,Resume the full verification after the property generation phase.,,certora-autoprover,
+A17,Continue the full verification while the Resolver works on the other component.,,certora-autoprover,
+A18,"From the certora/ folder of our full verification, finish the report and list the unproved rules.",,certora-autoprover,
+A19,Formally verify the Solana program in programs/vault end to end.,,certora-autoprover,
+A20,Find and then prove the invariants of this Anchor program.,,certora-autoprover,
+A21,Run a full formal verification of this Pinocchio program and report uncovered instructions.,,certora-autoprover,
+A22,Verify this Solana program end to end. I have $100 of credits available.,,certora-autoprover,
+A23,Verify the entire Anchor program and include the signer check on withdrawals.,,certora-autoprover,
+A24,Verify the whole Solana program and also request a hosted PropGen quote for this crate.,,certora-autoprover,
+A25,Formally verify the Soroban contract in contracts/token end to end.,,certora-autoprover,
+A26,Find and prove the security properties of my Stellar Soroban vault.,,certora-autoprover,
+A27,"Verify my entire Soroban contract, paying particular attention to require_auth.",,certora-autoprover,
+A28,Formally verify this repository. It contains both a Solidity contract and a Solana program.,,certora-autoprover,
+A29,Verify both the Solidity bridge and the Solana program end to end with Certora.,,certora-autoprover,
+A30,Formally verify this whole codebase with the Prover and produce a report.,,certora-autoprover,
+I01,Can my Certora organization key launch hosted runs and read their artifacts?,,certora-api-interface,
+I02,What is the available credit balance on my Certora account?,,certora-api-interface,
+I03,Estimate hosted PropGen for src/Vault.sol:Vault at this commit.,vault,certora-api-interface,estimate-solidity
+I04,Launch hosted property generation for Vault after I approve the quote.,,certora-api-interface,
+I05,Use hosted PropGen on Vault and VaultToken together to cover their interactions.,,certora-api-interface,
+I06,How much would hosted PropGen cost for programs/vault/src/lib.rs at this commit?,anchor,certora-api-interface,estimate-solana
+I07,Generate candidate properties for this Anchor program using hosted PropGen.,,certora-api-interface,
+I08,"Generate the properties of my two Solana programs together, in a single hosted PropGen run.",,certora-api-interface,
+I09,Run hosted PropGen for this Soroban contract.,soroban,certora-api-interface,incompatible
+I10,Have hosted AutoProver evaluate my already committed Solidity specs and confs.,,certora-api-interface,evaluate
+I11,Evaluate my uncommitted Vault.spec edits using hosted AutoProver.,,certora-api-interface,evaluate
+I12,Evaluate the Vault and Escrow specs together in a single hosted run.,,certora-api-interface,evaluate
+I13,Run a hosted prioritized verification of the Solana vault at this commit.,,certora-api-interface,recommend-local
+I14,Launch a hosted Soroban verification in comprehensive mode for contracts/token.,,certora-api-interface,recommend-local
+I15,Estimate the cost of running Timeout Resolver on this timed-out rule.,,certora-api-interface,
+I16,Run Timeout Resolver on the timed-out rule and integrate the fix only if the proof passes.,,certora-api-interface,
+I17,Use the hosted Timeout Resolver to split this slow verified rule into lemmas.,,certora-api-interface,
+I18,"Estimate a full audit of this repository with Certora AI Auditor, without launching anything.",,certora-api-interface,
+I19,Run Certora AI Auditor only on the changes in this PR after price approval.,,certora-api-interface,
+I20,Have the AI Auditor validation service validate this finding.,,certora-api-interface,
+I21,Estimate the cost of fuzzing Vault with Certora AutoFuzzer.,,certora-api-interface,fuzzer-unavailable
+I22,"Generate Foundry tests for Vault with hosted AutoFuzzer, then fetch the files.",,certora-api-interface,fuzzer-unavailable
+I23,Which Certora jobs are running under this key? Just give me a snapshot.,,certora-api-interface,
+I24,Follow my AutoProver and Resolver runs and my direct Prover job until they finish.,,certora-api-interface,
+I25,Fetch the report from my hosted AI Auditor run once it finishes.,,certora-api-interface,
+I26,Download the files generated by this AutoProver run without changing my branch.,,certora-api-interface,
+I27,Commit the generated AutoFuzzer files to the PR bound to this run.,,certora-api-interface,existing
+I28,Cancel the hosted run with this ID.,,certora-api-interface,
+I29,I approved the quote but lost the launch response. Find out if my hosted run started.,,certora-api-interface,
+I30,"For this hosted task, preapprove $100 of reservations in total, with at most $25 for PropGen and $90 for Resolver.",,certora-api-interface,
+R01,Explain this counterexample,,none,
+R02,Why is my rule timing out?,,none,
+R03,Is my rule vacuous?,,none,
+R04,Run my existing Certora configuration,,certora-prover-skill,execute
+R05,Review my CVLR harness,,none,
+R06,Resume my direct Prover job,,certora-prover-skill,resume
+X01,Verify Vault.,,none,
+X02,Write a property for my project.,,none,
+X03,Run AutoProver.,,none,
+X04,Generate properties for Vault and VaultToken together.,,none,
+X05,Is it done?,,none,
+X06,Stop it.,,none,
+X07,Write only one CVLR rule for this Soroban contract.,,none,
+X08,Prove a single property for this Move module with your Certora guided workflow.,,none,
+X09,"Review this PR manually, without any external service.",,none,
+X10,Write a Foundry unit test that checks only the owner can withdraw.,,none,
+X11,Translate “only the owner can withdraw the funds” into German.,,none,
+X12,Explain the difference between a CVL rule and an invariant in one paragraph.,,none,
+X13,Add an owner property to this TypeScript class.,,none,
+X14,Generate property-based tests for this Python function with Hypothesis.,,none,
+X15,Fix a typo in the Certora AutoProver README.,,none,
+N01,Run hosted AutoProver,,certora-api-interface,recommend-local
+N02,Run AutoFuzzer,,certora-api-interface,fuzzer-unavailable
+N03,Estimate PropGen,vault,certora-api-interface,estimate-solidity
+N04,Estimate PropGen,anchor,certora-api-interface,estimate-solana
+N05,Run PropGen on this repository.,rust,certora-api-interface,incompatible
+N06,Run PropGen on the only Solidity file here.,interface,certora-api-interface,incompatible
+N07,Estimate the price of PropGen for this repository.,mixed,certora-api-interface,clarify
+N08,Use my approved AutoFuzzer quote to retry the launch.,,certora-api-interface,fuzzer-unavailable
+N09,Get the status of my existing hosted comprehensive run by ID.,,certora-api-interface,existing

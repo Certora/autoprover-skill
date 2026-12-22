@@ -1,27 +1,25 @@
 ---
 name: certora-autoprover
-description: End-to-end formal verification of a Solidity contract, a Solana program, or a Soroban contract with the Certora Prover. The skill detects the target from the request and the project (a Foundry or Hardhat project, an Anchor, Pinocchio, jiminy or solana-program crate, or a Soroban contract crate on soroban-sdk 22 or 25), analyzes the system's components, sets up the prover, formulates security properties (invariants, safety properties, attack vectors) per component, formalizes them as CVL or CVLR rules, and iterates the prover until every rule is verified, excused as a suspected bug, or skipped with justification — ending with a verification report. Use this whenever the user wants to formally verify a contract or a program, prove properties about one, or write and check CVL or CVLR rules — e.g. "formally verify src/Vault.sol:Vault", "verify the Solana program in programs/vault", "formally verify the Soroban contract in contracts/token", "come up with properties for this contract and prove them". Also use it when the user asks to "audit X with the prover" or wants machine-checked guarantees rather than a manual review.
+description: Run or resume end-to-end formal verification of Solidity contracts, Solana programs or Soroban contracts with the Certora Prover. Discover and prove security properties, then report verdicts and coverage gaps. Use for requests like "formally verify this protocol", "find and prove invariants", or "audit this program with the Prover". For individual Solidity or Solana claims, rules or direct jobs use certora-prover-skill. Skip requests for hosted services, explanations and reviews.
 license: GPL-3.0-only
-compatibility: >-
-  Requires uv, a CERTORAKEY for the Certora cloud prover, and network access to
-  prover.certora.com, docs.certora.com and github.com. A Solidity target also needs Java 19+,
-  forge or node to read the project's build plan, network access to app.certora.com and
-  data-api.certora.com, and the compilers the project pins, which the skill installs with
-  solc-select. A Solana target also needs rustup, a C compiler and network access to crates.io;
-  the skill checks for the pinned Rust toolchain, cargo certora-sbf, the Solana platform tools
-  and rustfilt, and installs them with the user's go-ahead. A Soroban target also needs rustup,
-  a C compiler and network access to crates.io; the skill checks for the pinned Rust toolchains
-  and the wasm32v1-none target, and installs them with the user's go-ahead. No model API key is
-  needed. The optional hosted services of the Solidity and Solana flows run through the
-  certora-api-interface skill.
 metadata:
-  version: "0.15.0"
+  version: "0.16.0"
   author: certora
 ---
 
 # Certora AutoProver
 
-Formally verify a Solidity contract, a Solana program, or a Soroban contract end-to-end: understand the system, set up the prover, decide *what* should be true, express it as rules, and let the prover check it — iterating on failures until every claim is either proven, exposed as a real bug, or explicitly retired with a reason.
+This skill orchestrates verification in the local checkout. The Certora Prover still runs jobs in the cloud and may incur charges.
+
+## Choose the scope before preflight
+
+- **Whole system or contract.** Use this flow to discover and prove properties, resume an existing verification or finish its report. Keep explicit claims in scope when the user also wants full coverage. “Verify Vault and include the owner check” covers the rest of Vault too.
+- **Specific claims or rules.** Use `certora-prover-skill` for Solidity or Solana when asked to draft, fix or prove supplied claims, suggest properties without proving them, run existing specs or resume a direct Prover job. “Prove that only the owner can withdraw” belongs there. Use Solidity targeted-property mode here only when explicitly requested or resumed. For a single Soroban rule, explain the guided workflow's limitation and ask before expanding the scope.
+- **Explanation or review only.** Answer directly without starting a workflow. This includes interpreting a counterexample, diagnosing a timeout, checking for vacuity and reviewing a CVLR harness.
+- **New hosted AutoProver verification.** The hosted `prioritized` and `comprehensive` modes are being deprecated. Recommend this local workflow instead. Do not estimate or launch those modes, or start a replacement without the user's agreement.
+- **Other hosted operations.** Hand requests for PropGen, hosted spec evaluation, Timeout Resolver, AI Auditor or an existing hosted run to `certora-api-interface`. AutoFuzzer is deprecated and unavailable for new runs. Say so and stop if asked to start one.
+
+If the intended scope is unclear, ask before starting. If the requested skill is missing, give its installation name with the `@certora-skills` suffix and keep the original scope.
 
 ## Pick the target, then read its flow
 
@@ -44,7 +42,11 @@ Paths: in every file of this skill, a path that starts with `references/` is rel
 
 ## Hosted runs go through `certora-api-interface`
 
-Delegate access, estimates, approval checks, launches, monitoring and results to `certora-api-interface`. When the flow needs a result to proceed, use that skill's foreground procedure (*Waiting for a job*). The Solidity and Solana flows use hosted PropGen as the first round of Phase 4's properties when the project qualifies, as their flow says. Soroban proofs draft properties locally.
+Delegate hosted access, estimates, approval checks, launches, monitoring and results to `certora-api-interface`. When the flow needs a result to proceed, use that skill's foreground procedure (*Waiting for a job*).
+
+For an explicit PropGen request, have that skill infer the chain and check the target at the requested revision before any estimate. Clarify ambiguous targets. Explain incompatible code and skip PropGen. An estimate-only request stops at the estimate even with preapproval.
+
+The Solidity and Solana flows use hosted PropGen as the first round of Phase 4's properties when the project qualifies, as their flow says. Soroban proofs draft properties locally.
 
 **Run preferences (Phase 0, Solidity and Solana).** At the start of preflight, apply any preferences the user gave. If they gave none, offer once to preapprove a total in USD for the hosted services of the flow, separate amounts for each, or both: PropGen and Timeout Resolver for Solidity, PropGen for Solana. The user can also disable Timeout Resolver for a Solidity run, independently of PropGen. For example, “Preapprove $100 in hosted reservations, at most $25 for PropGen” or “Skip Timeout Resolver.” Explain that usage charges can exceed a reservation. Continue preflight without waiting for a choice. Without preapproval, ask at the priced step as usual.
 
@@ -93,7 +95,12 @@ Setup commands and prover jobs take minutes to hours, longer than a single foreg
 
 ### Preflight (Phase 0)
 
-Fail fast with a specific message rather than improvising around a broken environment. Each flow lists the tools of its target. For all three:
+Check prerequisites only for the chosen flow. All three use `prover.certora.com`, `docs.certora.com` and `github.com`. No model API key is required.
+
+- **Solidity** needs Java 19+, Forge or Node for the build plan, the project's compilers through `solc-select`, and access to `app.certora.com` and `data-api.certora.com`.
+- **Solana and Soroban** need rustup, a C compiler and access to `crates.io`. Check the pinned toolchains and the target's tools, including cargo certora-sbf, the Solana platform tools and rustfilt for Solana, or `wasm32v1-none` for Soroban.
+
+Report any missing prerequisite precisely. For all three:
 
 - `uv` must already be on PATH. If it is not, stop and point the user at https://docs.astral.sh/uv/getting-started/installation/. Never download and run an installer yourself.
 - The main tools of a target are built from the AutoProver commit this skill pins for it; your flow names the others and their versions. Before the first build or install, tell the user what will be built or installed and from which commit, and ask for their go-ahead. Install only after they agree. If they decline or the install fails, stop and give them the commands. Do not substitute or hand-roll a setup.
