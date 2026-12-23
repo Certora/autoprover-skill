@@ -69,7 +69,7 @@ You may start the command with your agent's own background-execution facility, b
 
 ## Phase 0 — Preflight
 
-The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead before any install, `CERTORAKEY`, and the prover budget. This flow adds:
+The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead before any install, the Certora key (and the line that loads it before each Certora command), and the prover budget. This flow adds:
 
 - `certoraRun`, `certora-autosetup`, `validate-properties` and `certora-results-check` on PATH (`which certoraRun certora-autosetup validate-properties certora-results-check`), built from the AutoProver commit this skill pins. If they are missing or stale, you install them as described here. There is no separate installer. `certoraRun` comes from `pip install certora-cli`; `certora-autosetup` is the CLI of the `ai-composer` package (https://github.com/Certora/AutoProver), which is not published on PyPI. One uv command brings in all four: `validate-properties` and `certora-results-check` are two more CLIs of `ai-composer`. `certora-cli` arrives through the `[certora-cli]` extra, and `--with-executables-from` is what puts its commands on PATH: `uv tool install` otherwise links only the console scripts of the package you named, not those of its dependencies.
 
@@ -90,7 +90,7 @@ The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead b
   Before you install or reinstall, tell the user what you will install: `ai-composer` with `certora-cli` from the AutoProver repository at that commit, and later `solc-select` and the project's compilers. Say that uv builds it and that it takes a few minutes. Ask for their go-ahead, and install only after they agree.
 
   Then re-run `which certoraRun certora-autosetup validate-properties certora-results-check`. If uv reports that the executables already exist, a separate `certora-cli` tool owns those names: `uv tool uninstall certora-cli` first, or add `--force` to let uv take them over. uv names the directory where it puts the tools, usually `~/.local/bin`. If that directory is not on PATH, use the full path for this session. Tell the user to add the directory to PATH. If the user declines or the install fails, stop and give the user the commands. Do not substitute or hand-roll a setup.
-- `CERTORAKEY`, checked as `SKILL.md` says (*Preflight*): a missing key does not stop this phase. No Anthropic key is required: **autosetup runs with `--skip-llm` by default in this flow**, which switches off every LLM call it would make.
+- The Certora key, checked as `SKILL.md` says (*Preflight*): a missing key does not stop this phase, and every Certora command starts with the `export CERTORAKEY=…` line given there. No Anthropic key is required: **autosetup runs with `--skip-llm` by default in this flow**, which switches off every LLM call it would make.
 
   autosetup still reads `ANTHROPIC_API_KEY` while importing its summary module, and it checks only that the value is non-empty, never that it is a working key; a `.env` in the working directory is loaded instead and then nothing is checked at all. Nothing in this flow sends the value anywhere, so set the literal placeholder and move on. Do not read, copy or pass on whatever the user may already have in that variable:
 

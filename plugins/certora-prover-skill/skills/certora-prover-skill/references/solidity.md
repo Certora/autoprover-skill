@@ -1,6 +1,6 @@
 # Solidity · author and run CVL
 
-Use the project's existing spec, deployment configuration and prover command when they cover the requested claim. Run from the project root with Java 19+, the project's Solidity compiler(s) and `CERTORAKEY` for cloud submissions.
+Use the project's existing spec, deployment configuration and prover command when they cover the requested claim. Run from the project root with Java 19+, the project's Solidity compiler(s) and the Certora key for cloud submissions, loaded by the `export CERTORAKEY=…` line of [SKILL.md](../SKILL.md) in front of each `certoraRun` and `prover-cli` command.
 
 ## Build the scene
 

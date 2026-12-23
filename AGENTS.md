@@ -89,9 +89,10 @@ Most of its evals submit real cloud prover jobs and cost money; its notes say wh
 ## Environment
 
 Each flow opens by checking the machine and stops with a specific message if something is
-missing. A missing `CERTORAKEY` is the exception: the flow says how to create one at
-`app.certora.com` and goes on until the first prover job needs it. When a tool is missing, it says what it will install and asks before it installs it.
-All three need `uv` and `CERTORAKEY`. The Solidity flow also needs `certoraRun`,
+missing. A missing key is the exception: the flow asks `certora-api-interface` to sign the agent
+in (the user approves a link and a code in the browser) and goes on until the first prover job
+needs the key. When a tool is missing, it says what it will install and asks before it installs it.
+All three need `uv` and a Certora key. The Solidity flow also needs `certoraRun`,
 `certora-autosetup`, Java 19 or newer, and a compiler manager. The Solana flow also needs
 rustup, a C compiler, and the Rust and Solana toolchain `certora-cvlr toolchain` lists. The
 Soroban flow also needs rustup, a C compiler, and the Rust toolchains and `wasm32v1-none`
@@ -99,8 +100,10 @@ target `certora-cvlr toolchain --chain soroban` lists.
 
 Three things to know before you stop over them:
 
-- `CERTORAKEY` carries one organization API key. The flows use it for the prover. What a hosted
-  run needs from a key is `certora-api-interface`'s to check and to report.
+- The Certora key is one organization API key. The prover reads it from `CERTORAKEY`; when that
+  is not set, every Certora command loads the key the sign-in stored in
+  `${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key`. The sign-in, and what a hosted run needs
+  from a key, are `certora-api-interface`'s to handle and to report.
 - No model API key is needed. The Solana and Soroban flows make no model call. The Solidity flow runs
   `certora-autosetup --skip-llm`, which turns off every LLM call autosetup makes. The
   `ANTHROPIC_API_KEY` variable is still read at import and only its non-emptiness is checked,

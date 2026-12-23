@@ -61,7 +61,7 @@ Create the artifact directories up front: `mkdir -p certora/analysis certora/pro
 
 ## Phase 0 — Preflight
 
-The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead before any build or install, `CERTORAKEY`, and the prover budget. This flow adds:
+The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead before any build or install, the Certora key (and the line that loads it before each Certora command), and the prover budget. This flow adds:
 
 - **`certora-cvlr`.** It is a command of the `ai-composer` package (https://github.com/Certora/AutoProver), which is not on PyPI. The commit is pinned because this skill names its subcommands and flags: it is the single line in `SOLANA_AUTOPROVER_REF.txt`, in the skill directory beside `SKILL.md`. Run it through `uvx`, never `uv tool install`: the Solidity flow of this skill installs the same package as a tool at its own pin (`AUTOPROVER_REF.txt`), and the Soroban flow runs it through `uvx` at `SOROBAN_AUTOPROVER_REF.txt`; installs at different pins would replace each other.
 

@@ -1,6 +1,6 @@
 # Solana · author and run CVLR
 
-Follow the project's existing CVLR harness when it models the deployed program. Otherwise use the pinned `certora-cvlr` for Anchor, Pinocchio, jiminy or solana-program. Set `SKILL_DIR` to the installed skill directory. For new tool installations, explain the changes and obtain approval first. Use `CERTORAKEY` for cloud jobs.
+Follow the project's existing CVLR harness when it models the deployed program. Otherwise use the pinned `certora-cvlr` for Anchor, Pinocchio, jiminy or solana-program. Set `SKILL_DIR` to the installed skill directory. For new tool installations, explain the changes and obtain approval first. Use the Certora key for cloud jobs, loaded by the `export CERTORAKEY=…` line of [SKILL.md](../SKILL.md) in front of each command that runs `certora-cvlr` or `prover-cli`.
 
 ```bash
 solana_ref=$(cat "$SKILL_DIR/SOLANA_AUTOPROVER_REF.txt")
@@ -33,7 +33,7 @@ Save the returned report link and job ID, and start monitoring automatically in 
 cvlr wait "$report_url" --for 20
 ```
 
-If you recovered only the job ID, look for the original link in the saved submission output. With `prover-cli` available from the [installed AutoProver tools](solidity.md#build-the-scene) and the launching key in `CERTORAKEY`, you can read rule verdicts by ID, and wait by ID for a job the jobs list cannot follow.
+If you recovered only the job ID, look for the original link in the saved submission output. With `prover-cli` available from the [installed AutoProver tools](solidity.md#build-the-scene) and the launching key in `CERTORAKEY` (loaded as [SKILL.md](../SKILL.md) says), you can read rule verdicts by ID, and wait by ID for a job the jobs list cannot follow.
 
 ```bash
 "$(uv tool dir)"/ai-composer/bin/prover-cli --wait "$job_id" --timeout 45

@@ -4,7 +4,7 @@ description: Guide an interactive Certora proof for Solidity or Solana. Refine a
 license: GPL-3.0-only
 disable-model-invocation: true
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
   author: certora
 ---
 
@@ -28,7 +28,21 @@ If needed, install `certora-autoprover@certora-skills`, and invoke it the way yo
 
 **Automatically monitor every pending Prover job in the task.** Start or resume monitoring for accepted and existing jobs as soon as you have their link or ID, in the foreground. Keep following each job through its verdict or a concrete monitoring blocker. When the `certora-api-interface` skill is installed, have it follow them together through the jobs of the launching key: give it the saved job IDs or the task's group ID. Otherwise, and for a job that skill reports it cannot follow, use the [Solidity](references/solidity.md#follow-the-prover-jobs) or [Solana](references/solana.md#follow-the-prover-jobs) wait. A missing `certora-api-interface` is not a blocker. Keep monitoring the outstanding jobs after each update. Report phase changes and results, including the job link and the checks you ran.
 
-**A missing `CERTORAKEY` does not stop the work.** Define the claim and write the rule first: only a submission to the prover needs the key. Tell the user once how to get one: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API Access page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment your agent runs in. Never ask for the key in the conversation. A key of 32 or 40 hexadecimal characters is a key of the earlier Certora Prover account: it runs the prover, so use it, and recommend once that the user switch to a key from https://app.certora.com.
+**A missing key does not stop the work.** Define the claim and write the rule first: only a submission to the prover needs the key. The prover reads it from `CERTORAKEY`. When that variable is not set, use the key the agent's sign-in stored on this machine, and start every command that runs a Certora tool (`certoraRun`, `certora-cvlr`, `prover-cli`) with this line, in the same shell command, because an agent's shell may not keep variables between commands:
+
+```bash
+export CERTORAKEY="${CERTORAKEY:-$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key" 2>/dev/null)}"
+```
+
+When there is no key yet, the stored key has expired, or the prover refuses the key, ask `certora-api-interface` to sign the agent in before the first submission: it shows the user a link and a code to approve in the browser, and stores the key. Never ask for the key in the conversation, and never write it to a file.
+
+When the refused key came from `CERTORAKEY`, the line above would keep sending it. Tell the user that the variable holds a key that no longer works, and from then on start each command with this line instead, which reads the stored key:
+
+```bash
+export CERTORAKEY="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key")"
+```
+
+Sign in only when there is no valid stored key or the prover refuses it too. Give a sub-agent the line in use with each command it runs. A sub-agent never signs in: it stops and reports the refusal, because the user never sees a sub-agent's link. If `certora-api-interface` is not installed, tell the user once how to get a key by hand: sign in at https://app.certora.com (a new account needs no credit card), create a key on its API page with "Use Certora Prover" ticked, and set it as `CERTORAKEY` in the environment the agent runs in, or install `certora-api-interface@certora-skills` so the agent can sign in. A key of 32 or 40 hexadecimal characters is a key of the earlier Certora Prover account: it runs the prover, so use it, and recommend once that the user switch to a key from https://app.certora.com, by removing `CERTORAKEY` and letting the agent sign in.
 
 ## From an English claim to a proof
 
