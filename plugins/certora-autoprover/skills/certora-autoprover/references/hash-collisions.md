@@ -4,26 +4,42 @@ A hash collision is two different inputs with the same hash value. The feasibili
 
 ## What the prover assumes
 
-The prover treats the full 256-bit `keccak256` as injective (distinct inputs give distinct outputs). A rule over full hashes of fixed-size values gets no collision counterexample, and needs no `require` against one. A hash over a `bytes` or `string` value whose length is not a multiple of 32 is the exception: see *Hashes over variable-length bytes* below.
+The prover treats the full 256-bit `keccak256` as injective (distinct inputs give distinct outputs). A rule over full hashes of fixed-size values gets no collision counterexample, and needs no `require` against one. This holds for `bytes` and `string` values of any length too. A counterexample that looks like a collision of a full `keccak256` over bytes usually comes from how the bytes are read: see *Reads that do not match the last write* below.
 
 When the code keeps only part of a hash, that part is not injective. Examples are a cast to `uint128`, `bytes20` or `address`, a mask, a shift, and a `%`. The prover can then pick two inputs whose kept bits are equal. A counterexample that demonstrates such a pair is not spurious by default. It is a collision, and this file decides whether an attacker can find it.
 
 An encoding ambiguity is not a hash collision. Examples are `abi.encodePacked` over two dynamic values, or a key that leaves out a field that tells two records apart. The two inputs to the hash are then already the same bytes, so the collision costs nothing. Never assume it away.
 
-## Hashes over variable-length bytes
+## Reads that do not match the last write
 
-The prover hashes memory word by word. When a `bytes` or `string` value has a length that is not a multiple of 32, its last word is only partly data. The prover then models the bits that the hash keeps from that word imprecisely. So the prover can report two different inputs with the same full `keccak256`. This is a modeling artifact, not a collision an attacker can find. It typically appears where code copies or masks calldata word by word and then hashes the result: Merkle leaves over call data, signed payloads and permission masks. A constraint such as `data.length % 32 == 0` makes such a rule pass, and so do the lengths 32 and 64. That only confirms the cause: it does not cover the calls that matter, because ABI calls with arguments are 4 + 32k bytes long.
+The prover is imprecise when code reads memory or calldata at an offset that does not match the last write to that region. It models the read exactly only when the read starts where the last write started. Examples of reads that do not match:
 
-Do not try to fix this with conf options. `precise_bitwise_ops`, bitvector encoding and a different `hashing_length_bound` do not remove the cause. Do not close the property with proofs at a few chosen lengths either.
+- a single byte `a[i]` with `i` not 0, or a slice such as `a[4:36]`, of bytes that were written as whole words, for example ABI-encoded calldata;
+- `mload(p + k)` after `mstore(p, v)`, for any `k` other than 0;
+- a word read inside a buffer that a copy or `abi.encodePacked` wrote at another offset;
+- a word read that spans two earlier writes.
+
+Such a read can return a value that the written bytes do not allow. The alignment to 32 bytes does not matter: a read at `p + 1` after a write at `p + 1` is exact, and a read at `p` after a write at `p + 1` is not.
+
+The full `keccak256` over bytes is still injective. But two inputs can look different in the misaligned reads while the hashed bytes are the same, so the counterexample looks like a hash collision. It typically appears where code copies or masks calldata word by word and then hashes it: Merkle leaves over call data, signed payloads and permission masks. Byte-copy code that writes a word and then reads it at another offset, such as a plan that copies a range of bytes after an `mstore`, has the same problem without a hash.
+
+Do not try to fix this with conf options: `precise_bitwise_ops`, bitvector encoding and `hashing_length_bound` do not change how the read is modeled. Do not close the property with proofs at a few chosen lengths either.
+
+What to do, by case:
+
+- **The rule or a harness helper makes the misaligned read.** Rewrite it to read whole words at the offsets where they were written. For calldata `bytes a`, these are the words at `a.offset + 32k`. Compare words, not single bytes or slices. To state a property about a byte, extract it from the word with arithmetic, for example `(w >> (8 * (31 - i))) % 256`.
+- **The code under verification makes the misaligned read, and the result is hashed.** Summarize the hashing and prove the parts separately (below).
+- **The code under verification makes the misaligned read, and no hash is involved.** Summarize the function that does the byte handling, with a ghost of the fixed-size values it returns. Prove what the summary claims in separate rules over the cases where every read matches its write, such as a copy that starts at the offset of the source write. List the other cases as a coverage gap.
+- **None of the above applies, or the rewrite still fails.** Mark the rule expected-to-fail with the reason "prover limitation: read that does not match the last write". This is a coverage gap in the report, not a finding.
 
 Summarize the hashing and prove the parts separately:
 
-1. **Summarize the hash.** Replace the function that computes the hash with a CVL summary that returns a ghost, an uninterpreted function of fixed-size values: the fields, and the hash of each `bytes` part that the code hashes whole. Summarize at the point where the inputs are fixed-size values, not inside the byte handling.
-2. **State injectivity as a trust assumption.** Equal ghost outputs imply equal inputs. This is the 2^128 collision bound for a full `keccak256`, so it is safe under *The rule* below. List it under trust assumptions in the report.
-3. **Prove the byte handling without hashing, for every length.** Prove how the code builds the bytes that it hashes. For example, prove that each word of the masked data equals `data & ~mask` for that word. This rule has no hash in it, so the prover handles any length.
+1. **Summarize the hash.** Replace the function that computes the hash with a CVL summary that returns a ghost, an uninterpreted function of fixed-size values. A ghost cannot take `bytes`. Pass the length and the words of each `bytes` part instead, with a bound on the length, for example 4 words for at most 128 bytes. If the code hashes a `bytes` part on its own first, move that inner hash into a function that takes the length and the words too, and summarize it the same way. Summarize at the point where the inputs are fixed-size values, not inside the byte handling.
+2. **State injectivity as a trust assumption.** Equal ghost outputs imply equal inputs. First read the summarized code, and make sure that it hashes every input that the ghost takes and encodes them without ambiguity: no `abi.encodePacked` over two dynamic values, and no field left out (see *What the prover assumes* above). Only then is injectivity the 2^128 collision bound for a full `keccak256`, which is safe under *The rule* below. List it under trust assumptions in the report.
+3. **Prove the byte handling without hashing, for every length up to the bound.** Prove how the code builds the words that it hashes. For example, prove that each word of the masked data equals `data & ~mask` for that word. Read each word where it was written. This rule has no hash in it.
 4. **Prove the property on the summary.** For example: equal leaves imply equal target, value class and mask, and equal masked data. With step 3, equal masked data implies that the two inputs agree on every fixed bit.
 
-Write in the commentary how the three parts compose into the property. A rule with a counterexample from this artifact is not a "prover limitation" until this split is done.
+Write in the commentary how the injectivity assumption, the byte-handling rule and the property rule compose into the property, and state the length bound as a coverage gap for longer inputs. A rule with a counterexample from a misaligned read is not a "prover limitation" until the case list above is worked through.
 
 An example is a spec for an order exchange. It replaces the internal order-hash function with a ghost of the signed order fields. It replaces the signature verifier with an arbitrary but fixed verdict per hash. Then it proves that no fill path gets around the verdict for the hash.
 

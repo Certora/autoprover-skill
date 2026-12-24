@@ -26,7 +26,7 @@ Distilled tribal knowledge — traps that are NOT obvious from any single docs p
 - **`require_` casts silently drop counterexamples** out of range; prefer `assert_` casts unless deliberately assuming.
 - **`mathint` never overflows** — do arithmetic in mathint, compare against `max_uint256` explicitly if overflow is the property.
 - **Out-of-bounds CVL array reads are undefined values, not reverts** — guard indices with requires.
-- **Bitwise ops are over-approximated** by default, and this can give spurious CEXes. Do not set `precise_bitwise_ops` as the fix: it is a costly encoding that we do not recommend. Find the spec or summary problem, or summarize the code that does the bitwise work, with a separate rule for what the summary claims. For a hash over masked or copied bytes, see `hash-collisions.md`.
+- **Bitwise ops are over-approximated** by default, and this can give spurious CEXes. Do not set `precise_bitwise_ops` as the fix for a suite: it is a costly encoding, and across many rules it causes timeouts. Find the spec or summary problem, or summarize the code that does the bitwise work, with a separate rule for what the summary claims. If that separate rule itself fails only because of the over-approximation, you can set `precise_bitwise_ops` in a conf of its own that runs only that small rule. Never set it in a conf that runs other rules. For a hash over masked or copied bytes, see `hash-collisions.md`.
 - **Parametric rules/invariants cover ALL scene contracts' methods** (CLI ≥5) — a rule may fail on a secondary contract's method. Filter `f.contract == currentContract` only if that scope is genuinely wrong; the wider check often exposes real issues.
 
 ## Invariants
