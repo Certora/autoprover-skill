@@ -42,6 +42,7 @@ Distilled tribal knowledge — traps that are NOT obvious from any single docs p
 - **Non-persistent ghosts are havoced together with storage** on unresolved-call havocs — a hook-maintained mirror can be trashed mid-rule. But do NOT reach for `persistent` to dodge a havoc: persistent ghosts are for *event* tracking ("a call happened"), never for state mirrors — fix the havoc with a proper summary instead.
 - **Hooks don't fire recursively**, and don't fire from CVL storage reads at all — only contract code triggers them.
 - **Prefer direct storage access** (`currentContract.x`, `token.balanceOf[user]`-style) over ghost mirrors when you only read the value.
+- **Sum ghosts + `unchecked` Solidity arithmetic** — always declare sum/accumulator ghosts as `ghost mathint` (`gSum = gSum + newVal - oldVal;`), never `ghost uint256` wrapped with `% (2^256)` or `require_uint256(...)`. If an `unchecked` `transfer`/`mint` produces a wraparound CEX, keep `gSum` in `mathint` and add `hook Sload` (`to_mathint(val) <= gSum`), pairwise non-negativity in `preserved` (`from != to => bal[from] + bal[to] <= gSum`), and `requireInvariant` for checked supply caps.
 
 ## Types & syntax
 

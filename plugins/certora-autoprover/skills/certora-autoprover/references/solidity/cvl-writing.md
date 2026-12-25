@@ -34,7 +34,7 @@ Retrieve a page with whatever your agent has: a built-in web-fetch or browse too
 - `https://docs.certora.com/en/latest/docs/prover/checking/sanity.html` — what `rule_sanity` failures mean.
 - `https://docs.certora.com/en/latest/docs/user-guide/` — spec-writing patterns, timeout troubleshooting (`out-of-resources/timeout.html`), glossary.
 
-## CVL guidelines (26 rules)
+## CVL guidelines (27 rules)
 
 1. Every rule ends in an `assert` or `satisfy` statement (a conditional containing them is not enough).
 2. The CVL must be well-typed.
@@ -74,6 +74,7 @@ Retrieve a page with whatever your agent has: a built-in web-fetch or browse too
        - *At each external call* (a lock is held, state is already updated, what the callee can read back): hook the call opcodes and check every call, not just the last one. Assert in the hook itself, or record into a ghost that accumulates across calls (a flag that is set and never cleared, a count) and assert on it after `foo`. A ghost overwritten at each call keeps only the last one.
        - *After `foo()` returns*: on its return value, on storage, and with `@withrevert` on whether it reverted.
     2. **The rule starts mid-`foo()`.** The rule does not call `foo`. It starts from a state `require`d to be the one at `foo`'s external call, and calls the contract's entry point the callback would use, or a parametric `f` for all of them. Use it when the callee is arbitrary and no code or summary can stand for it soundly. It is weaker: it cannot state `foo`'s preconditions before the call or its postconditions after it. Its start state must include every context a callback can run in. Build that state from what holds at `foo`'s external calls: a rule of the first kind that asserts at each call proves it, so the start state rests on a proven fact rather than an assumption.
+27. **Sum and accumulator ghosts MUST use `ghost mathint` — never `uint256` with modulo `2^256` wraparound.** Declare balance, share, or debt sum ghosts as `ghost mathint gSum { init_state axiom gSum == 0; }` updated in `hook Sstore` with `gSum = gSum + newVal - oldVal;`. Never type a sum ghost as `uint256` or wrap it with `% (2^256)` / `require_uint256(...)` to silence an `unchecked` Solidity overflow counterexample — that hides real overflow bugs and breaks `balance <= totalSupply` reasoning. Instead, keep the ghost in `mathint` and provide the non-negativity bounds (`hook Sload uint256 val bal[KEY address a] { require to_mathint(val) <= gSum; }`, distinct-pair `bal[from] + bal[to] <= gSum` in `preserved` for `unchecked` transfers, and `requireInvariant` for checked supply caps).
 
 Casts — these are the ones that actually exist; verify against `types.html` and `cvl2/changes.html` in the CVL reference above before using an unusual one:
 - `require_(u)intK` / `assert_(u)intK` — narrow `mathint` (or a wider/narrower `(u)intJ`) to `(u)intK`. Casting an `address` or `bytesN` **to** an integer type is NOT supported.
