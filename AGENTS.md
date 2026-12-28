@@ -55,11 +55,12 @@ The Solidity flow names seven more, each read when its phase needs it:
 - `references/solidity/timeout-resolver.md`, when a timed-out rule is handed to the hosted Timeout Resolver and how a resolution is applied
 - `references/solidity/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
 
-The Solana flow names three more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
+The Solana flow names four more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
 
 - `references/solana/dependency-moves.md`, dependency changes that let a refused project verify
 - `references/solana/source-edits.md`, the source edits a timeout may call for, and what each costs a verdict
 - `references/solana/prover-blockers.md`, prover blockers and what to do about each
+- `references/solana/property-generation.md`, when the flow asks for hosted property generation and how it uses the property set
 
 The Soroban flow names one more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
 
@@ -80,17 +81,18 @@ Most of its evals submit real cloud prover jobs and cost money; its notes say wh
   them separate: the generation pass never accepts its own work, and the judging pass re-reads
   the rules, the source and the recorded prover status from disk rather than from memory. A
   second session is the stronger separation where you can get one.
-- The `certora-api-interface` skill, for the hosted services of the Solidity flow: hosted
-  property generation and the Timeout Resolver. This skill calls no hosted service itself and
-  never approves a price for the user. Without that skill the flow still runs: it says so once
-  and drafts the properties itself.
+- The `certora-api-interface` skill, for the hosted services of the Solidity and Solana flows:
+  hosted property generation, and the Timeout Resolver for Solidity. This skill calls no hosted
+  service itself and never approves a price for the user. Without that skill the flow still
+  runs: it says so once and drafts the properties itself.
 
 ## Environment
 
 Each flow opens by checking the machine and stops with a specific message if something is
-missing. A missing `CERTORAKEY` is the exception: the flow says how to create one at
-`app.certora.com` and goes on until the first prover job needs it. When a tool is missing, it says what it will install and asks before it installs it.
-All three need `uv` and `CERTORAKEY`. The Solidity flow also needs `certoraRun`,
+missing. A missing key is the exception: the flow asks `certora-api-interface` to sign the agent
+in (the user approves a link and a code in the browser) and goes on until the first prover job
+needs the key. When a tool is missing, it says what it will install and asks before it installs it.
+All three need `uv` and a Certora key. The Solidity flow also needs `certoraRun`,
 `certora-autosetup`, Java 19 or newer, and a compiler manager. The Solana flow also needs
 rustup, a C compiler, and the Rust and Solana toolchain `certora-cvlr toolchain` lists. The
 Soroban flow also needs rustup, a C compiler, and the Rust toolchains and `wasm32v1-none`
@@ -98,8 +100,10 @@ target `certora-cvlr toolchain --chain soroban` lists.
 
 Three things to know before you stop over them:
 
-- `CERTORAKEY` carries one organization API key. The flows use it for the prover. What a hosted
-  run needs from a key is `certora-api-interface`'s to check and to report.
+- The Certora key is one organization API key. The prover reads it from `CERTORAKEY`; when that
+  is not set, every Certora command loads the key the sign-in stored in
+  `${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key`. The sign-in, and what a hosted run needs
+  from a key, are `certora-api-interface`'s to handle and to report.
 - No model API key is needed. The Solana and Soroban flows make no model call. The Solidity flow runs
   `certora-autosetup --skip-llm`, which turns off every LLM call autosetup makes. The
   `ANTHROPIC_API_KEY` variable is still read at import and only its non-emptiness is checked,

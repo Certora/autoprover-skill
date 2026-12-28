@@ -42,7 +42,8 @@ behaviour. The mechanics:
 3. Redirect the crate to the copy: `[patch.crates-io] <crate> = { path = "certora-patches/<crate>-<version>" }`
    in the workspace `Cargo.toml`. For a crate `setup` already patches to a fork (`anchor-lang`,
    `anchor-spl`, `anchor-lang-error`), change that entry's `git` and `branch` to the `path` of the
-   copy, and check after every later `setup` run that it still points there.
+   copy, and check after every later `setup` run that it still points there. Leave
+   `anchor-lang/certora` in the program's `certora` feature: the copy declares it too.
 4. Add `certora-patches` to `[workspace] exclude`. Without it, a copied crate that inherits from its
    own workspace (`version.workspace = true`) becomes a member of the program's workspace and fails
    to load.
@@ -138,33 +139,38 @@ fails fast, so the first change is always a patch; the `HashSet` is generated on
   Checking each account through its own `try_from` and asserting the struct's constraints on the
   fields is the route left; it is untested.
 
-### `init`: the system-program instruction encoder
+### The system-program instruction encoder
 
-- **Recognise:** `Unwinding condition in a loop` inside `anchor_lang::system_program::{create_account,
-  allocate, assign, transfer}` → `solana_system_interface::instruction::*` →
-  `Instruction::new_with_bincode`, reached from an `#[account(init ...)]` or the program's own
-  system-program CPI.
+- **Recognise:** `Unwinding condition in a loop` inside `solana_system_interface::instruction::*` or
+  `solana_program::system_instruction::*` → `Instruction::new_with_bincode`.
 - **Cause:** bincode writes the 32-byte owner or address one byte at a time: a 32-iteration loop that
-  no input bounds and `--loop-iter` 2 does not finish. The CPI itself is not executed by the prover;
-  only the encoding is in the way.
-- **Recipe:** find the crate that encodes the instruction from the error's call path and
-  `Cargo.lock`: it depends on the `solana-program` version, not on Anchor's. From `solana-program`
-  2.2 on, `solana_program::system_instruction` re-exports `solana-system-interface`, so patch that;
-  before 2.2 (Anchor 0.31's fork still calls it with `solana-program = "2"`), patch the
-  `system_instruction` module of `solana-program` itself. In `create_account`, `assign`, `transfer` and
-  `allocate`, build the instruction data as a fixed byte array, the bytes bincode produces: the
+  no input bounds and `--loop-iter` 2 does not finish. The prover does not execute the CPI; only the
+  encoding is in the way.
+- **When the call path goes through `anchor_lang::system_program::{create_account, allocate, assign,
+  transfer}`**, from an `#[account(init ...)]` or a call to the helper: the fork's model of these
+  helpers is off. With it on, they change the accounts directly and encode nothing (recipe K13).
+  Check that the `certora` feature of the program's `Cargo.toml` lists `anchor-lang/certora`. If it
+  does not, follow *After an update of AutoProver* in `flow.md`, Phase 3.
+- **Otherwise the program builds the instruction itself** (`system_instruction::transfer` passed to
+  `invoke`), or uses a helper the fork does not model (the `*_with_seed` and nonce ones). Find the
+  crate that encodes the instruction from the error's call path and `Cargo.lock`: it depends on the
+  `solana-program` version, not on Anchor's. From `solana-program` 2.2 on,
+  `solana_program::system_instruction` re-exports `solana-system-interface`, so patch that; before
+  2.2, patch the `system_instruction` module of `solana-program` itself. In each function the
+  program calls, build the instruction data as a fixed byte array, the bytes bincode produces: the
   variant index as a little-endian `u32` (0 create, 1 assign, 2 transfer, 8 allocate), then the
   `u64` fields little-endian, then the address's 32 bytes; and build the instruction with
   `Instruction::new_with_bytes` and the same account metas. Compare it with bincode in a host test.
   No rule change, no `--loop-iter` change. A loop that remains is the handler's own (recipe K4, or
   *Loops in log lines* below).
-- **Soundness:** exact: the same instruction data. The CPI's effect is not modelled either way.
+- **Soundness of the patch:** exact: the same instruction data. The effect of a CPI the program
+  issues itself is not modelled either way.
 
 ### "Cannot overflow" before the rule's own assertion
 
 - **Recognise:** a rule stops on `Cannot overflow: inferred pointer`, `Cannot overflow: computing TAC
   map index` or `Cannot overflow: Flipped sign`, often in `try_from`, `try_deserialize`, a token
-  unpack, Anchor's `init` or its system-program helpers.
+  unpack, or Anchor's `init`.
 - **Cause:** a check the prover adds on pointer arithmetic. The operand is usually a stack word the
   path never wrote, which the encoding leaves without a 64-bit bound, so no bound on account values
   reaches it. That is why recipe K5's bound does not remove it when it comes back with the bound in

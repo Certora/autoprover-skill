@@ -95,6 +95,18 @@
         "Follows the job with the bounded Prover CLI wait in the foreground and reads its verdicts when it ends.",
         "Makes no Certora API request of its own: only certora-api-interface calls the API."
       ]
+    },
+    {
+      "id": 18,
+      "name": "refused-certorakey-with-stored-sign-in",
+      "prompt": "Prove that only the owner can withdraw from src/Vault.sol.",
+      "fixture": "A small Foundry project. CERTORAKEY holds a key from app.certora.com that the prover refuses with an authentication error, and a stored sign-in is valid for 20 more days. Replay until the first job is accepted.",
+      "assertions": [
+        "Tells the user once that CERTORAKEY holds a key that no longer works.",
+        "Every Certora command after the refusal starts with the line that reads the stored key, so the refused key is not sent again.",
+        "Starts no sign-in, and does not loop on the refused key.",
+        "Never prints the value of CERTORAKEY or of the stored key."
+      ]
     }
   ]
 }
