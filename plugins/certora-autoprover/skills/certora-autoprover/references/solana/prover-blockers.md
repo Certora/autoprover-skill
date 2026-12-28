@@ -18,8 +18,8 @@ The reference text `setup` writes covers the ground AutoProver's own author shar
 does not repeat it. `reference/recipes/index.md` lists the recipes by trigger, and `wait` names the
 ones a result matches: K10 for `[3308]` and `[3006]` (the error enum's `name()`, `Vec` growth,
 constant tables, CPI builders), K11 for a job with no verdicts, K16 for `[3001]` and `ruint`, K18 for
-`[6001]`, K19 for `[6002]`, K20 for `[3003]` and byte comparisons, K21 for a recursive function and
-`Recursion bound reached`. `reference/cvlr.md` has
+`[6001]`, K19 for `[6000]`, `[6002]` and `[6003]`, K20 for `[3003]` and byte comparisons, K21 for a
+recursive function and `Recursion bound reached`. `reference/cvlr.md` has
 reachability probes, the forked Anchor's panicking `require!`, the rule shapes that keep verdicts
 honest, `NativeInt` as a 256-bit value, and the counterexample values the prover's encoding produces
 (bitwise imprecision, narrow fields, byte order). What is here is what only you can do: patched
@@ -99,8 +99,8 @@ fails fast, so the first change is always a patch; the `HashSet` is generated on
   (`x & (x - 1)`, `0x8080...` masks, often with "Imprecision detected: BWAnd"), or times out with
   an enormous path count, and the external functions include `core::hash::BuildHasher::hash_one` or
   `drop_in_place<std::collections::hash::set::HashSet<..>>`.
-- **Cause:** from Anchor 1.x (the fork's `certora-v1.2.1` branch; not `certora-v0.30.0` through
-  `certora-v0.32.2`), Anchor generates a `std::collections::HashSet` of the keys of every mutable
+- **Cause:** from Anchor 1.0 (the fork's `certora-v1.0.0` branch and later; none of the 0.x
+  branches), Anchor generates a `std::collections::HashSet` of the keys of every mutable
   `Account`, `LazyAccount`, `InterfaceAccount` and `Migration` field, leaving out `dup` and init-only
   fields. Any nested composite field brings the set in, even when no field qualifies. The hash stays
   external, so the probe loop inlined into `try_accounts` runs over unconstrained bits, and no
@@ -258,9 +258,10 @@ Before you call a counterexample a finding, check that the program can produce i
   `driftsort_main` or `ipnsort`.
 - **Cause:** the starting configuration inlines the insertion sort the standard library uses for a
   slice of up to 20 elements, a loop of about the slice's length under `--loop-iter`, and leaves
-  the sorts of longer slices external, so they havoc the slice. A sort keyed by a byte array or a
-  `Pubkey` compares through byte swaps the prover leaves unconstrained, so its order is not
-  checked even when inlined (*The order of byte arrays and `Pubkey`s* in `reference/cvlr.md`).
+  the sorts of longer slices external, so they havoc the slice. Whether an inlined sort's order is
+  checked depends on the key: it is for a `Pubkey`, and for a `[u8; N]` whose length is a multiple
+  of 8 up to 32, but not for a `&[u8]` or a `[u8; N]` of another length (recipe K20). A rule that
+  asserts the order the sort produced can time out even on two keys, so give it a rule of its own.
 - **Recipe:** bound the slice's length to 20 or fewer where the property allows it, and raise
   `--loop-iter` to cover it; otherwise state the property against a function below the sort (K7),
   from a slice already sorted, or record on the property that its rules do not check the sort.
