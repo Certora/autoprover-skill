@@ -58,6 +58,7 @@ jobs:
                    plugins/certora-autoprover/skills/certora-autoprover/references/property-classes.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/solana/dependency-moves.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/solana/flow.md \
+                   plugins/certora-autoprover/skills/certora-autoprover/references/solana/lusterna.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/solana/prover-blockers.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/solana/property-generation.md \
                    plugins/certora-autoprover/skills/certora-autoprover/references/solana/source-edits.md \

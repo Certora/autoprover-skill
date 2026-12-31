@@ -6,7 +6,7 @@
 
 <p>
   <a href="plugins/certora-api-interface/skills/certora-api-interface/SKILL.md"><img src="https://img.shields.io/badge/version-0.2.0-blue?style=flat&amp;label=API%20Interface" alt="API Interface version 0.2.0"></a>
-  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.16.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.16.0"></a>
+  <a href="plugins/certora-autoprover/skills/certora-autoprover/SKILL.md"><img src="https://img.shields.io/badge/version-0.17.0-blue?style=flat&amp;label=Certora%20AutoProver" alt="Certora AutoProver version 0.17.0"></a>
   <a href="plugins/certora-prover-skill/skills/certora-prover-skill/SKILL.md"><img src="https://img.shields.io/badge/version-0.3.0-blue?style=flat&amp;label=Certora%20Prover" alt="Certora Prover version 0.3.0"></a>
 </p>
 
@@ -41,6 +41,7 @@ no credit card), and signs in again when the key expires.
 - “Verify Vault. Preapprove $100 in hosted reservations, with at most $25 for PropGen.”
 - “Verify Vault without Timeout Resolver.”
 - “Verify the program in `programs/vault` end to end.”
+- “Verify `programs/vault`. Use Lusterna for what times out, up to $25.”
 - “Estimate hosted PropGen for `programs/vault/src/lib.rs` at this commit.”
 - “Verify the Soroban contract in `contracts/token` end to end.”
 - “Help me write and prove a rule that only the owner can withdraw from `src/Vault.sol:Vault`.”
@@ -51,6 +52,11 @@ service can read, and draft properties locally otherwise. Hosted Solana PropGen 
 per run. You can preapprove a total or separate amounts for PropGen and, for Solidity, Timeout
 Resolver.
 A reservation limits the amount held at launch. Usage charges can exceed that amount.
+
+For Solana programs, Certora AutoProver can also use [Lusterna](https://github.com/Certora/lusterna),
+if you have installed it, to prove claims in Lean about core functions behind properties that time
+out. It runs on your machine and uses your Claude account, so the agent asks first and stays within
+the amount you agree to. The report keeps these results apart from the Prover verdicts.
 
 Certora AutoProver sends the code needed for each Prover job to the Certora cloud. Its report in
 `certora/report/` records the checked properties, their assumptions and bounds, and any coverage gaps.
