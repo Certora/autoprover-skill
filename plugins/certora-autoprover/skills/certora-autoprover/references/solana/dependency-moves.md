@@ -90,8 +90,9 @@ Try these in order, and stop at the first that leaves one line:
 
 `setup` also refuses a program that links one of its forked crates more than once (for
 example, two `anchor-lang` releases). For that refusal, use the same steps to merge them onto
-one release. When the refusal offers a second `[patch.crates-io]` entry for the other release instead,
-that keeps both versions and is the smaller change: propose it first.
+one release. When the workspace already patches the crate for another release, the refusal can
+offer a second `[patch.crates-io]` entry. That keeps both versions and is the smaller change:
+propose it first.
 
 ## Build failures after a move
 

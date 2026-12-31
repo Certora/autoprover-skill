@@ -157,9 +157,11 @@ fails fast, so the first change is always a patch; the `HashSet` is generated on
   `solana-program` version, not on Anchor's. From `solana-program` 2.2 on,
   `solana_program::system_instruction` re-exports `solana-system-interface`, so patch that; before
   2.2, patch the `system_instruction` module of `solana-program` itself. In each function the
-  program calls, build the instruction data as a fixed byte array, the bytes bincode produces: the
+  program calls, build the instruction data as a byte array, the bytes bincode produces: the
   variant index as a little-endian `u32` (0 create, 1 assign, 2 transfer, 8 allocate), then the
-  `u64` fields little-endian, then the address's 32 bytes; and build the instruction with
+  `u64` fields little-endian, then the address's 32 bytes. For any other instruction, follow the
+  variant's index and field order in `SystemInstruction`; a seed is its length as a `u64`, then its
+  bytes, so that data is not fixed-size. Build the instruction with
   `Instruction::new_with_bytes` and the same account metas. Compare it with bincode in a host test.
   No rule change, no `--loop-iter` change. A loop that remains is the handler's own (recipe K4, or
   *Loops in log lines* below).
