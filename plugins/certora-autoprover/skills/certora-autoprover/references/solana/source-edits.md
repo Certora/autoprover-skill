@@ -2,7 +2,7 @@
 
 `reference/author.md`, `reference/judge.md` and the recipes name the edits AutoProver's own
 editor makes to a program's source: `mock_fn`, `mock_method`, `redirect_module`, `exact_fixed`,
-`narrow_fixed`, `native_muldiv`, `narrow_wide_int` and others. That editor's instructions are not
+`narrow_fixed`, `native_math`, `native_muldiv`, `narrow_wide_int` and others. That editor's instructions are not
 in `reference/`, and in this skill you make the edit yourself, at the barrier. This file gives the
 shape of each edit the recipes send you to for a timeout, and what each one costs a verdict.
 
@@ -174,6 +174,62 @@ It re-scales every value in the component, so it cannot be slipped under rules a
 Once it is in, re-check every rule of the component against it, and rewrite those that build
 values by hand. Rules build values through the program's type and constants (`Fraction::ONE`,
 `from_num`, the program's scale constants), never raw encodings computed by hand.
+
+## `native_math`: the standard library's checked and saturating arithmetic, exactly
+
+A helper routes the program's arithmetic through the standard library's checked or saturating
+operations (a `SafeMath` trait whose `safe_mul` is `self.checked_mul(v).ok_or(..)`), and a rule
+through it times out with the statistics in the helper. To the prover each call is a bit-vector
+operation with an overflow test, and for `i128` a call into compiler-rt.
+`cvlr::mathint::native_math` has a namesake for each of these, which returns exactly what the
+standard library returns, `None` and the saturated value included, and panics where it panics,
+computed on the prover's mathematical integers:
+
+| types | operations |
+|---|---|
+| `i64`, `i128` | `checked_` and `saturating_` `add`, `sub`, `mul`, `div`, `abs`; `saturating_neg`, `wrapping_sub`, `unsigned_abs`, `is_positive`, `is_negative` |
+| `u64`, `u128` | `checked_` and `saturating_` `add`, `sub`, `mul`, `div` |
+
+Duplicate the function holding the calls, and in the gated copy replace each such call with its
+namesake in the module for the operand's type (`i64_ops`, `i128_ops`, `u64_ops`, `u128_ops`), the
+receiver first:
+
+```rust
+impl SafeMath for i128 {
+    #[cfg(not(feature = "certora_unit_<module>"))]
+    fn safe_mul(self, v: Self) -> Result<Self> {
+        self.checked_mul(v).ok_or(ErrorCode::MathOverflow.into())
+    }
+    #[cfg(feature = "certora_unit_<module>")]
+    fn safe_mul(self, v: Self) -> Result<Self> {
+        cvlr::mathint::native_math::i128_ops::checked_mul(self, v).ok_or(ErrorCode::MathOverflow.into())
+    }
+}
+```
+
+Where the body is generic over the type, typically an impl written once in a `macro_rules!` for
+several types, call the trait method instead, the same function with an `n_` prefix:
+`cvlr::mathint::native_math::NativeSignedMath::n_checked_mul(self, v)` for `i64` and `i128`,
+`NativeUnsignedMath` for `u64` and `u128`. A macro whose types are not all signed or all unsigned
+has no shared body one trait method compiles in, and a function whose calls are all on other
+widths (`u32`, `usize`) has nothing in the table to replace: neither takes this edit. Replace only
+the calls in the table; every other operation (`checked_neg`, `checked_rem`, `checked_pow`,
+`overflowing_`, the plain operators) and the error mapping stay as written. Prefer the innermost
+function the calls are in, the helper rather than its callers.
+
+The program reaches `cvlr` behind `certora`. A local library crate holding the helper needs an
+optional `cvlr` dependency written the way the program's entry is, and its `certora` feature to
+enable it (`certora = ["dep:cvlr"]`); that dependency line is the one ungated edit.
+
+Ask for it only after a timeout, before any `redirect_module` of the helper: it is not cheaper
+across the board. On one program it turned two timeouts into proofs, and three violations the
+standard library's operations found in under 70 minutes into timeouts. If the rules still do not
+finish, a `redirect_module` that assumes the failures away goes further, at the cost of every
+overflow property.
+
+Cost: none. Every result and every failure is the original's, so a property that something cannot
+overflow is still proved. The record names the functions duplicated and the operations replaced in
+each.
 
 ## `native_muldiv`: one multiply-then-divide through a wide intermediate (recipe K17)
 

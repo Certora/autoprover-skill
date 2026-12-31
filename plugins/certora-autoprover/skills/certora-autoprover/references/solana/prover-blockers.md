@@ -18,7 +18,8 @@ The reference text `setup` writes covers the ground AutoProver's own author shar
 does not repeat it. `reference/recipes/index.md` lists the recipes by trigger, and `wait` names the
 ones a result matches: K10 for `[3308]` and `[3006]` (the error enum's `name()`, `Vec` growth,
 constant tables, CPI builders), K11 for a job with no verdicts, K16 for `[3001]` and `ruint`, K18 for
-`[6001]`, K19 for `[6002]`, K20 for `[3003]` and byte comparisons. `reference/cvlr.md` has
+`[6001]`, K19 for `[6000]`, `[6002]` and `[6003]`, K20 for `[3003]` and byte comparisons, K21 for a
+recursive function and `Recursion bound reached`. `reference/cvlr.md` has
 reachability probes, the forked Anchor's panicking `require!`, the rule shapes that keep verdicts
 honest, `NativeInt` as a 256-bit value, and the counterexample values the prover's encoding produces
 (bitwise imprecision, narrow fields, byte order). What is here is what only you can do: patched
@@ -41,7 +42,8 @@ behaviour. The mechanics:
 3. Redirect the crate to the copy: `[patch.crates-io] <crate> = { path = "certora-patches/<crate>-<version>" }`
    in the workspace `Cargo.toml`. For a crate `setup` already patches to a fork (`anchor-lang`,
    `anchor-spl`, `anchor-lang-error`), change that entry's `git` and `branch` to the `path` of the
-   copy, and check after every later `setup` run that it still points there.
+   copy, and check after every later `setup` run that it still points there. Leave
+   `anchor-lang/certora` in the program's `certora` feature: the copy declares it too.
 4. Add `certora-patches` to `[workspace] exclude`. Without it, a copied crate that inherits from its
    own workspace (`version.workspace = true`) becomes a member of the program's workspace and fails
    to load.
@@ -97,8 +99,8 @@ fails fast, so the first change is always a patch; the `HashSet` is generated on
   (`x & (x - 1)`, `0x8080...` masks, often with "Imprecision detected: BWAnd"), or times out with
   an enormous path count, and the external functions include `core::hash::BuildHasher::hash_one` or
   `drop_in_place<std::collections::hash::set::HashSet<..>>`.
-- **Cause:** from Anchor 1.x (the fork's `certora-v1.2.1` branch; not `certora-v0.30.0` through
-  `certora-v0.32.2`), Anchor generates a `std::collections::HashSet` of the keys of every mutable
+- **Cause:** from Anchor 1.0 (the fork's `certora-v1.0.0` branch and later; none of the 0.x
+  branches), Anchor generates a `std::collections::HashSet` of the keys of every mutable
   `Account`, `LazyAccount`, `InterfaceAccount` and `Migration` field, leaving out `dup` and init-only
   fields. Any nested composite field brings the set in, even when no field qualifies. The hash stays
   external, so the probe loop inlined into `try_accounts` runs over unconstrained bits, and no
@@ -116,50 +118,61 @@ fails fast, so the first change is always a patch; the `HashSet` is generated on
 ### Framework functions left external
 
 - **Recognise:** the functions `wait` lists as treated as external include
-  `<Interface<T> as TryFrom<..>>::try_from`, `CheckOwner::check_owner`, `CheckId::check_id`,
-  `AccountsExit::exit`, `AccountsClose::close`, `anchor_lang::common::close`, `reload`, or the
+  `CheckOwner::check_owner`, `AccountsExit::exit`, `AccountsClose::close`, `reload`, or the
   `Box<T>`/`Option<T>` impls of `try_accounts` (spelled
   `anchor_lang::accounts::boxed::<impl anchor_lang::Accounts<B> for alloc::boxed::Box<T>>::try_accounts`).
+  The starting configuration now analyses `Interface<T>::try_from` with `CheckId::check_id`,
+  `InterfaceAccount<T>::try_from_unchecked`, `SystemAccount::try_from`,
+  `AccountLoader<T>::load_init` and `anchor_lang::common::close`; one of those still listed has a
+  symbol the configuration's patterns miss, which is worth recording with the job.
 - **Cause:** the starting configuration leaves most of `anchor_lang` unanalysed; these are outside
   its list of exceptions, and `prove` takes no inlining directives from you. An external function
-  writes nothing: the check it makes is not analysed, and the `Result` it returns through memory is
-  arbitrary.
+  may write anything its pointer arguments reach: the check it makes is not analysed, the `Result`
+  it returns through memory is arbitrary, and so is what it reaches (`exit` leaves the account data
+  arbitrary).
 - **Recipe:** none from the rule side. In the commentary of every rule whose external list names
-  one, say which check was not analysed: an `InterfaceAccount` owner or program-id check, a close,
-  a boxed field's constraints. For a whole-struct rule over a struct whose boxed `InterfaceAccount`
+  one, say which check was not analysed: an `InterfaceAccount` owner check, a close, a boxed
+  field's constraints. For a whole-struct rule over a struct whose boxed `InterfaceAccount`
   fields are external, do not try to make the wrapper analysed (for example with `#[inline(always)]`
   on the fork's `Box<T>`/`Option<T>` impls in a patched copy). Measured: with it analysed, the
   struct had no accepted path, and every rule over it was vacuous. Skip the whole-struct rule, citing the job.
   Checking each account through its own `try_from` and asserting the struct's constraints on the
   fields is the route left; it is untested.
 
-### `init`: the system-program instruction encoder
+### The system-program instruction encoder
 
-- **Recognise:** `Unwinding condition in a loop` inside `anchor_lang::system_program::{create_account,
-  allocate, assign, transfer}` → `solana_system_interface::instruction::*` →
-  `Instruction::new_with_bincode`, reached from an `#[account(init ...)]` or the program's own
-  system-program CPI.
+- **Recognise:** `Unwinding condition in a loop` inside `solana_system_interface::instruction::*` or
+  `solana_program::system_instruction::*` → `Instruction::new_with_bincode`.
 - **Cause:** bincode writes the 32-byte owner or address one byte at a time: a 32-iteration loop that
-  no input bounds and `--loop-iter` 2 does not finish. The CPI itself is not executed by the prover;
-  only the encoding is in the way.
-- **Recipe:** find the crate that encodes the instruction from the error's call path and
-  `Cargo.lock`: it depends on the `solana-program` version, not on Anchor's. From `solana-program`
-  2.2 on, `solana_program::system_instruction` re-exports `solana-system-interface`, so patch that;
-  before 2.2 (Anchor 0.31's fork still calls it with `solana-program = "2"`), patch the
-  `system_instruction` module of `solana-program` itself. In `create_account`, `assign`, `transfer` and
-  `allocate`, build the instruction data as a fixed byte array, the bytes bincode produces: the
+  no input bounds and `--loop-iter` 2 does not finish. The prover does not execute the CPI; only the
+  encoding is in the way.
+- **When the call path goes through `anchor_lang::system_program::{create_account, allocate, assign,
+  transfer}`**, from an `#[account(init ...)]` or a call to the helper: the fork's model of these
+  helpers is off. With it on, they change the accounts directly and encode nothing (recipe K13).
+  Check that the `certora` feature of the program's `Cargo.toml` lists `anchor-lang/certora`. If it
+  does not, follow *After an update of AutoProver* in `flow.md`, Phase 3.
+- **Otherwise the program builds the instruction itself** (`system_instruction::transfer` passed to
+  `invoke`), or uses a helper the fork does not model (the `*_with_seed` and nonce ones). Find the
+  crate that encodes the instruction from the error's call path and `Cargo.lock`: it depends on the
+  `solana-program` version, not on Anchor's. From `solana-program` 2.2 on,
+  `solana_program::system_instruction` re-exports `solana-system-interface`, so patch that; before
+  2.2, patch the `system_instruction` module of `solana-program` itself. In each function the
+  program calls, build the instruction data as a byte array, the bytes bincode produces: the
   variant index as a little-endian `u32` (0 create, 1 assign, 2 transfer, 8 allocate), then the
-  `u64` fields little-endian, then the address's 32 bytes; and build the instruction with
+  `u64` fields little-endian, then the address's 32 bytes. For any other instruction, follow the
+  variant's index and field order in `SystemInstruction`; a seed is its length as a `u64`, then its
+  bytes, so that data is not fixed-size. Build the instruction with
   `Instruction::new_with_bytes` and the same account metas. Compare it with bincode in a host test.
   No rule change, no `--loop-iter` change. A loop that remains is the handler's own (recipe K4, or
   *Loops in log lines* below).
-- **Soundness:** exact: the same instruction data. The CPI's effect is not modelled either way.
+- **Soundness of the patch:** exact: the same instruction data. The effect of a CPI the program
+  issues itself is not modelled either way.
 
 ### "Cannot overflow" before the rule's own assertion
 
 - **Recognise:** a rule stops on `Cannot overflow: inferred pointer`, `Cannot overflow: computing TAC
   map index` or `Cannot overflow: Flipped sign`, often in `try_from`, `try_deserialize`, a token
-  unpack, Anchor's `init` or its system-program helpers.
+  unpack, or Anchor's `init`.
 - **Cause:** a check the prover adds on pointer arithmetic. The operand is usually a stack word the
   path never wrote, which the encoding leaves without a 64-bit bound, so no bound on account values
   reaches it. That is why recipe K5's bound does not remove it when it comes back with the bound in
@@ -210,7 +223,7 @@ Before you call a counterexample a finding, check that the program can produce i
 - **Recognise:** an `is_ok()` or "never returns `Err`" rule VERIFIED on inputs where the code returns
   `Err`, or a counterexample that goes on past an `unwrap()` with values that contradict the code.
 - **Cause:** one of two. The `Err` path is pruned, because a narrow steering field is misread
-  (*Values the program cannot produce* in `reference/cvlr.md`). Or an external conversion that should build the `Err` writes nothing, so the
+  (*Values the program cannot produce* in `reference/cvlr.md`). Or an external conversion that should build the `Err` is not analysed, so the
   `Result`'s tag is arbitrary; the external functions then include a `From<..> for
   anchor_lang::error::Error` conversion. Error formatting alone (`Display::fmt`,
   `alloc::fmt::format`) does not cause it.
@@ -239,6 +252,23 @@ Before you call a counterexample a finding, check that the program can produce i
   that calls the concrete type's method directly. Re-run every rule whose path crosses it: a rule
   that verified only because the call was skipped can change its verdict or time out.
 - **Soundness:** exact.
+
+### A slice after a sort
+
+- **Recognise:** a rule that reads a slice after the program sorts it (`sort`, `sort_unstable`,
+  `sort_by_key`) fails with the slice's contents arbitrary, and the external functions include
+  `driftsort_main` or `ipnsort`.
+- **Cause:** the starting configuration inlines the insertion sort the standard library uses for a
+  slice of up to 20 elements, a loop of about the slice's length under `--loop-iter`, and leaves
+  the sorts of longer slices external, so they havoc the slice. Whether an inlined sort's order is
+  checked depends on the key: it is for a `Pubkey`, and for a `[u8; N]` whose length is a multiple
+  of 8 up to 32, but not for a `&[u8]` or a `[u8; N]` of another length (recipe K20). A rule that
+  asserts the order the sort produced can time out even on two keys, so give it a rule of its own.
+- **Recipe:** bound the slice's length to 20 or fewer where the property allows it, and raise
+  `--loop-iter` to cover it; otherwise state the property against a function below the sort (K7),
+  from a slice already sorted, or record on the property that its rules do not check the sort.
+- **Soundness:** the length bound is a precondition on every verdict it reaches; the descent leaves
+  the sort itself unchecked, and the commentary says so.
 
 ### Writable globals start arbitrary
 

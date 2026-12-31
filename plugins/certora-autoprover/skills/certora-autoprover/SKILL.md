@@ -16,7 +16,7 @@ compatibility: >-
   needed. The optional hosted services of the Solidity and Solana flows run through the
   certora-api-interface skill.
 metadata:
-  version: "0.16.0"
+  version: "0.16.1"
   author: certora
 ---
 
