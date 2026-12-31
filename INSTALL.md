@@ -91,7 +91,9 @@ asks you before it runs anything:
   1.2.0, from PyPI, with the compiler versions your project's build configuration names.
 - **Solana.** `certora-cvlr`, run through `uvx` from `Certora/AutoProver` at the commit in
   `plugins/certora-autoprover/skills/certora-autoprover/SOLANA_AUTOPROVER_REF.txt`, and the
-  pinned Rust toolchain, `cargo certora-sbf`, the Solana platform tools and `rustfilt`.
+  pinned Rust toolchain, `cargo certora-sbf`, the Solana platform tools and `rustfilt`. Optional, and never installed for
+  you: [Lusterna](https://github.com/Certora/lusterna) with the `claude` CLI, for proofs in Lean about
+  core functions when the Prover times out.
 - **Soroban.** `certora-cvlr`, run through `uvx` from `Certora/AutoProver` at the commit in
   `plugins/certora-autoprover/skills/certora-autoprover/SOROBAN_AUTOPROVER_REF.txt`, and the
   pinned Rust toolchains and the `wasm32v1-none` target.

@@ -55,12 +55,13 @@ The Solidity flow names seven more, each read when its phase needs it:
 - `references/solidity/timeout-resolver.md`, when a timed-out rule is handed to the hosted Timeout Resolver and how a resolution is applied
 - `references/solidity/hash-collisions.md`, which hash collisions to assume away and which to report, by bits kept and who picks the inputs
 
-The Solana flow names four more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
+The Solana flow names five more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
 
 - `references/solana/dependency-moves.md`, dependency changes that let a refused project verify
 - `references/solana/source-edits.md`, the source edits a timeout may call for, and what each costs a verdict
 - `references/solana/prover-blockers.md`, prover blockers and what to do about each
 - `references/solana/property-generation.md`, when the flow asks for hosted property generation and how it uses the property set
+- `references/solana/lusterna.md`, optional proofs in Lean about core functions when the Prover times out: when to offer them, what the user must agree to, and what a result means
 
 The Soroban flow names one more and reads its CVLR reference from the commit it pins in `Certora/AutoProver`.
 
@@ -104,7 +105,8 @@ Three things to know before you stop over them:
   is not set, every Certora command loads the key the sign-in stored in
   `${XDG_CONFIG_HOME:-$HOME/.config}/certora/api-key`. The sign-in, and what a hosted run needs
   from a key, are `certora-api-interface`'s to handle and to report.
-- No model API key is needed. The Solana and Soroban flows make no model call. The Solidity flow runs
+- No model API key is needed. The Solana and Soroban flows make no model call, except through
+  Lusterna, an optional tool the user installs and agrees to, which uses their Claude account. The Solidity flow runs
   `certora-autosetup --skip-llm`, which turns off every LLM call autosetup makes. The
   `ANTHROPIC_API_KEY` variable is still read at import and only its non-emptiness is checked,
   never the value, so export a placeholder and move on. Summaries

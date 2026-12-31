@@ -35,6 +35,7 @@ The artifacts of this flow, which a resumed run reuses as `SKILL.md` says (*Phas
 | `<package>/src/certora/specs/invariants.rs`, `invariant_rules.rs` | Phase 5 |
 | `<package>/src/certora/specs/<module>.rs`, `<package>/src/certora/summaries/<module>.txt`, `certora/properties/<module>.status.json`, `certora/properties/<module>.commentary.md`, `certora/properties/<module>.judge-round<N>.md` | Phase 6 |
 | `certora/analysis/source_edits.json` | Phase 6 barrier, only when the program's source was edited |
+| `certora/lusterna/<run>.claims.json`, `<run>.review.md`, `<run>/` | Phase 6, only when Lusterna ran |
 | `certora/report/report.json`, `certora/report/report.md` | Phase 7 |
 
 On a resumed run, re-run `setup` naming every component before reusing anything: it is safe, and it refreshes what `certora-cvlr` writes into the project (the Prover summaries `prove` composes, `reference/`, and any CVLR crate added since the project was set up), which an upgrade of this skill changes.
@@ -54,6 +55,7 @@ Create the artifact directories up front: `mkdir -p certora/analysis certora/pro
 | `wait <link> --for S` | waits at most `S` seconds, then prints `RUNNING`, or `FINISHED` and every rule's verdict, or `FAILED` |
 | `cex <link> --rule R` | prints the counterexample of each violated instance of a rule: the call trace and the values the rule logged with `clog!` |
 | `vacuity <link> --rule R` | prints the unsat core of a `prove --unsat-core` job, and whether the rule's assertion is in it |
+| `lusterna ...` | optional: proofs in Lean about core functions of properties that time out (`references/solana/lusterna.md`) |
 
 `setup`, `check` and `prove` take `--package P` where the workspace has more than one program. Each subcommand's `--help` lists its other flags.
 
@@ -96,6 +98,7 @@ The checks the flows share are in `SKILL.md` (*Preflight*): `uv`, the go-ahead b
   ```
 
   Below, `prover-cli` means this wrapper; give sub-agents its absolute path.
+- Optional: **Lusterna**, which can prove claims about a program's core functions when the Prover times out. If `lusterna` is on PATH, or the user asked for it, read *Whether to use it* in `references/solana/lusterna.md`. It spends money and runs agents on this machine, so it is used only when the user agrees. Its absence blocks nothing.
 - **The prover budget.** Every `prove` of the run passes the group id of `certora/logs/budget.json` (`SKILL.md`, *Preflight*).
 - **The program.** The project builds with `cargo`, and the program's package has a library target and is an Anchor, Pinocchio (0.8 to 0.12), jiminy or plain `solana-program` program. Other frameworks are not supported yet. `setup` refuses a project on a Solana platform generation this AutoProver does not support, or one that links two generations, with the reason. Many such projects verify after a change to their dependency versions alone: see *When setup refuses* in Phase 3.
 
@@ -195,6 +198,8 @@ Each component's rules go in its module, `<package>/src/certora/specs/<module>.r
 
 At the barrier, apply the requests, re-run the Phase 5 gate, and for a change to the program's source, re-run the full `prove` of every component whose build it reaches, including those already accepted: a clean run against source that has since changed is not evidence. A change to the program's source is made only behind a feature where it can be, never changes what the property is about, and is recorded with its reason in `certora/analysis/source_edits.json` for the report. An edit one component asked for, such as a stand-in for a method or a cheaper computation of the program's fixed-point or wide-integer arithmetic, is gated on that component's own feature, `certora_unit_<module>`, so it reaches that component's build alone; only an edit every component needs, or one inside a local library crate (which sees only `certora`), goes behind `certora`. `references/solana/source-edits.md` gives the shape of each edit the recipes name and what it costs the component's verdicts. Record that cost with the edit.
 
+**Lusterna**, when Phase 0 found it usable: every step of it is taken at the barrier, by you. After the requests are applied, choose claims from the properties that timed out, or check on the run under way, as `references/solana/lusterna.md` says (*Where it fits in Phase 6*). It changes no rule, no verdict and no gate.
+
 ### The ping-pong loop
 
 Keep a set of **open** components (initially all of them). Each round:
@@ -282,7 +287,7 @@ The rules of the budget are in `references/generate-judge-loop.md` (*Prover budg
 - **Before Phase 6,** run it after Phase 5 (the shared invariants). If they took more than a quarter of the budget, say so to the user before the components start.
 - **A submission** is one job: `--more-jobs 1` before each `prove`. Iterate with `--rule` on the rules that failed or changed, and give no component less than one full `prove`.
 - **Rank.** When the property lists carry the generator's `rank`, weight by it as `references/generate-judge-loop.md` says, smallest rank numbers first.
-- **A rule that has timed out twice** is closed, expected-to-fail as a `prover limitation`, with what was tried. This flow has no further recourse for it.
+- **A rule that has timed out twice** is closed, expected-to-fail as a `prover limitation`, with what was tried. No further `prove` is spent on it. When Lusterna is in use, the property is a candidate for it (`references/solana/lusterna.md`), and the rule is closed all the same.
 
 ### Completion (per component)
 
@@ -310,6 +315,7 @@ Write `certora/report/report.json` and a human-readable `certora/report/report.m
   A summary applies to every rule of its component, at every call it matches, so a rule over a summarized function checked the summary, not the function. Where a summary covers code a property depends on, the rule passed having checked nothing: state the function writes keeps its old value, and an assertion that it is unchanged or within bounds holds trivially. For each summary, name the properties whose handlers reach it, and say next to their verdicts what the summary removed.
 - The changes made to the user's crate: the edits `setup` made, every dependency move from `certora/analysis/dependency_moves.json`, and every edit to the program's source from `certora/analysis/source_edits.json`, each with its reason. A `narrow_fixed` or `narrow_wide_int` edit bounds every verdict of its component: state the bound next to those verdicts. A property proved after a dependency move is a property of the build with the moved dependencies. Say so next to the verdicts. On an Anchor program, say also that every verdict is about the build with Certora's fork of Anchor; from Anchor 0.29.0 on, its `require!` macros panic instead of returning `Err` (`reference/cvlr.md`). Name the fork branch the build used and, where its `require!` panics, the properties whose rules that changes.
 - Property sources: when the hosted property generator ran, say which properties it produced and which the local round added, the properties it produced that Phase 4 dropped with the reason for each (`certora/propgen/assignment.json`), and its run id and the amount it charged, both from `certora/propgen/run.json`. When it did not run, say why in one line.
+- Lean results, when Lusterna ran: a section of their own, as `references/solana/lusterna.md` says (*In the report*). They never change a property's outcome from the Prover and are not in its totals.
 - How to re-run: `certora-cvlr prove <project> --component <module>` for each component, with the settings each one needs.
 
-Finish by telling the user: counts per outcome, suspected bugs (genuine-issue findings) first, `unprivileged` before `trusted_party` and `self_harm`, then prover-limitation gaps and skips with reasons, and links to the prover jobs.
+Finish by telling the user: counts per outcome, suspected bugs (genuine-issue findings) first, `unprivileged` before `trusted_party` and `self_harm`, then prover-limitation gaps and skips with reasons, Lean results when there are any, and links to the prover jobs.
